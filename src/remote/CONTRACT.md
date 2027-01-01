@@ -501,10 +501,33 @@ The line is what strangers reach first, so the kernel's firewall holds it
 as well as its seal and the app firewall, with a relay or without (since
 0.9.14; before, only a line through a relay was): the app firewall's
 engine lets everything through when it stops (its queue has bypass), and
-OpenSnitch's rules aren't Zirah's. The rules are /etc/nftables.conf's, in
-inet zirah: the set `remote_line` (type cgroupsv2), the sets
-`remote_line4` / `remote_line6` (address . protocol . port) and the chain
-`remote_line_out`, jumped to from the output chain.
+OpenSnitch's rules aren't Zirah's. The rules are in a table of the
+security service's own, `inet zirah_line` (src/securityd/linerules.h), not
+/etc/nftables.conf's: the set `remote_line` (type cgroupsv2), the sets
+`remote_line4` / `remote_line6` (address . protocol . port), the chain
+`remote_line_out`, and the base chain `output` (filter hook at priority
+filter, policy accept) that jumps to it. Its drop holds whatever another
+table's chains accept.
+
+- **The service's own table.** It has the kernel's flags `owner` and
+  `persist` (Linux 6.9 and later; Debian 13's is 6.12): only the netlink
+  socket that owns it may change it, so `flush ruleset` (nftables.conf's
+  first line, so every load of the firewall: `systemctl restart` or
+  `reload nftables`, `nft -f /etc/nftables.conf`) leaves it whole, and
+  `nft` by hand, root's too, gets "Operation not permitted" for any
+  change to it (reading it works). The service writes to it through one
+  libnftables context that it keeps for its whole life (libnftables.so.1,
+  the nftables package's own library, opened at run time), each write led
+  by `add table inet zirah_line { flags owner, persist; }`: a no-op while
+  it owns the table, taking it again when it has no owner. When the
+  service stops, `persist` keeps the table, its rules and its sets as
+  they were, with no owner; the first thing it does when it starts, before
+  anything slower, is take it again and make it as Zirah has it in one go
+  (the sets made if they aren't there, their elements kept; both chains'
+  rules written again), so a line held before the restart stays held
+  through it. While it has no owner, root can change it or take it away
+  (`flush ruleset` then does); "The service gone" below is why no line
+  runs then.
 
 - **Its scope.** The shell starts every line in a scope of its own:
   `systemd-run --user --scope --unit=zirah-remote-line-<6 digits>
@@ -525,8 +548,8 @@ inet zirah: the set `remote_line` (type cgroupsv2), the sets
   the process has started, and keeps `start` (and anything else for the
   line) until the answer: the line opens no socket before `start`. The
   security service checks the pid is the shell's own child, its person's,
-  and in such a scope; checks the rules that hold it are as nftables.conf
-  has them (below); then adds the scope to `remote_line`. The set is never
+  and in such a scope; checks its table is its own and as Zirah has it
+  (below); then adds the scope to `remote_line`. The set is never
   emptied for that, or for anything else the service does: a scope in it
   stays held (another line's, one stopping while the next starts). Any
   other answer: the line is stopped, never started without it, and
@@ -543,13 +566,14 @@ inet zirah: the set `remote_line` (type cgroupsv2), the sets
   desktop is turned on.
 - **nft takes a cgroup's number when it's added**, so a path must be
   there then: the rule (`socket cgroupv2 level 5 @remote_line jump
-  remote_line_out`, in the output chain) is loaded at boot with the set
-  empty, and the scope is added each time a line starts (another scope,
-  another number). A scope gone leaves a number that matches nothing
-  (cgroup numbers aren't used again); nft can't name a gone cgroup to
-  take it out, so it stays until the firewall is loaded again. Whether a
+  remote_line_out`, in the output chain) is made with the set empty, and
+  the scope is added each time a line starts (another scope, another
+  number). A scope gone leaves a number that matches nothing (cgroup
+  numbers aren't used again); nft can't name a gone cgroup to take it
+  out, so it stays until the table is made again from nothing (after a
+  restart of the computer). Whether a
   scope is in the set, the service asks the kernel by its path (`nft get
-  element inet zirah remote_line { "<path>" }`, which nft turns into the
+  element inet zirah_line remote_line { "<path>" }`, which nft turns into the
   number the same way), never by reading how `nft -j` prints the set's
   elements.
 - **`remote_line_out`**: answers pass (`ct direction reply`: the reply side
@@ -572,42 +596,41 @@ inet zirah: the set `remote_line` (type cgroupsv2), the sets
   first.)
 - **The rules as Zirah has them.** A set holds nothing without the rules
   that use it, so before it holds a line, and at each look (below), the
-  service reads `nft list chain inet zirah output` and `… remote_line_out`
-  (the text: `nft -j` leaves the jump's `level` out) and compares them,
-  counters aside, with nftables.conf's: the output chain a filter hook at
-  priority filter, policy accept, with the jump as its only rule, and
-  remote_line_out's four rules exactly. Anything else (a rule put before
-  the jump or in the chain, the jump gone or at another level, drop made
-  accept): no new line is held (`firewall`), and the lines it holds are
-  stopped (cgroup.kill in each scope's folder).
+  service takes its table (refused when another program owns it: no line
+  is held then, and the ones it holds are stopped), reads `nft list chain
+  inet zirah_line output` and `… remote_line_out` (the text: `nft -j`
+  leaves the jump's `level` out) and compares them, counters aside, with
+  its own: the output chain a filter hook at priority filter, policy
+  accept, with the jump as its only rule, and remote_line_out's four
+  rules exactly. Anything else (only possible while it had no owner: a
+  rule put before the jump or in the chain, the jump gone or at another
+  level, drop made accept) is made as Zirah has it again in one go (from
+  nothing, with the line's scopes and where it may go, when a set there
+  has another type); if that fails, no new line is held (`firewall`),
+  and the lines it holds are stopped (cgroup.kill in each scope's folder).
 - **Loaded again.** Loading the firewall again (`systemctl restart` or
   `reload nftables`, `nft -f /etc/nftables.conf`) makes a new inet zirah
   with every set empty, and nftables.conf's `flush ruleset` takes
   OpenSnitch's tables away too, until its engine finds them gone and puts
-  them back. Through nftables.service the service is told
-  (`FirewallLoaded`, root only; a drop-in
+  them back; the line's table stays as it is, so the line is held all
+  through it. The service fills inet zirah's sets again (open ports,
+  remote_web, tailnet, cast_peers, Network Monitor's block): through
+  nftables.service it's told (`FirewallLoaded`, root only; a drop-in
   usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
   start and after a reload). By hand, the kernel tells it: it listens to
   nfnetlink's nftables group, and a change to inet zirah (the table made
-  or gone, a chain or rule put in or taken out, a set gone, or a scope
+  or gone, a chain or rule put in or taken out, a set gone) or something
+  of inet zirah_line gone (the table, a chain, a rule, a set, or a scope
   taken out of `remote_line`, which the service never does itself) is
   looked at 50 ms later; its own writes to the sets aren't looked at, nor
-  other tables' changes (no other table can let the line out: inet
-  zirah's drop holds whatever another's chains accept). A look finds the
-  new table by its handle, and fills everything again: the scopes it
-  holds the line by (still there), where the line may go, Network
-  Monitor's block, and its other sets (open ports, remote_web, tailnet,
-  cast_peers). Then it checks the rules and that each scope is in
-  `remote_line`; a scope missing is added back, and what it can't hold
-  whole is stopped (cgroup.kill). Filling again never looks again, so it
-  can't start itself over. Each minute the service looks the same way
-  too, in case the kernel's messages were missed (too many at once counts
-  as a change; the look runs all the same if it couldn't listen). So
-  between a load by hand and the look (50 ms and a few runs of nft, well
-  under a second) nothing in the firewall holds the line: only its walls
-  do (the seal's `remote-line` lets it connect over TCP nowhere, the
-  relay's to port 443 only; UDP isn't walled). Loading the firewall takes
-  root.
+  other tables' changes. A look finds a new inet zirah by its handle and
+  fills its sets again, then looks at the line's table as above and that
+  each scope is in `remote_line`; a scope missing is added back, and what
+  it can't hold whole is stopped (cgroup.kill). Filling again never looks
+  again, so it can't start itself over. Each minute the service looks the
+  same way too, in case the kernel's messages were missed (too many at
+  once counts as a change; the look runs all the same if it couldn't
+  listen). Loading the firewall takes root.
 - **The service starting again** keeps the scopes it fenced in memory
   only, so it looks once at once when it starts (the firewall may have
   been loaded while it was gone), and the scopes it looks for are also the

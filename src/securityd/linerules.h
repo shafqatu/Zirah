@@ -157,8 +157,13 @@ inline QList<QPair<QString, QJsonObject>> rules(const Want &w)
 //
 // The engine above lets everything through when it stops (OpenSnitch's queue
 // has bypass), so the line is held in the kernel too, with a relay or
-// without: nftables.conf's remote_line, remote_line4, remote_line6, the chain
-// remote_line_out. The shell starts the line in a scope of its own
+// without, in a table of this service's own: inet zirah_line, with its sets
+// remote_line, remote_line4, remote_line6 and its chains output and
+// remote_line_out. The table has the kernel's flags owner and persist: only
+// this service's netlink socket may change it (netfilter.cpp), so loading
+// nftables.conf again (flush ruleset), nft -f or nft by hand leave it as it
+// is, and it stays when the service stops; the service takes it again when
+// it starts. A drop there holds whatever inet zirah accepts. The shell starts the line in a scope of its own
 // (systemd-run --user --scope, in the person's app.slice), the service puts
 // that scope in remote_line (FenceRemoteLine) before the shell lets the line
 // start, and new connections from it may go only where the other two sets
@@ -167,7 +172,7 @@ inline QList<QPair<QString, QJsonObject>> rules(const Want &w)
 // and a scope made again is another number), so it's added each time the
 // line starts, never at boot.
 
-// The scope's level below the root (nftables.conf: socket cgroupv2 level 5)
+// The scope's level below the root (the output chain's socket cgroupv2 level 5)
 constexpr int kScopeLevel = 5;
 
 // The line's scope from its /proc/<pid>/cgroup (cgroup v2: one line,
@@ -215,12 +220,13 @@ inline Fence fence(const Want &w)
     return f;
 }
 
-// The scripts (nft -f -), each in one go: the sets emptied and filled again
+// The scripts (nft's, through this service's own socket), each in one go:
+// the sets emptied and filled again
 inline QByteArray fenceScript(const Fence &f)
 {
-    QByteArray s = "flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n";
-    if (!f.four.isEmpty()) s += "add element inet zirah remote_line4 { " + f.four.join(QStringLiteral(", ")).toLatin1() + " }\n";
-    if (!f.six.isEmpty()) s += "add element inet zirah remote_line6 { " + f.six.join(QStringLiteral(", ")).toLatin1() + " }\n";
+    QByteArray s = "flush set inet zirah_line remote_line4\nflush set inet zirah_line remote_line6\n";
+    if (!f.four.isEmpty()) s += "add element inet zirah_line remote_line4 { " + f.four.join(QStringLiteral(", ")).toLatin1() + " }\n";
+    if (!f.six.isEmpty()) s += "add element inet zirah_line remote_line6 { " + f.six.join(QStringLiteral(", ")).toLatin1() + " }\n";
     return s;
 }
 // SCOPES: paths scopeOf gave (anything else is left out), added to
@@ -235,15 +241,15 @@ inline QByteArray scopesScript(const QStringList &scopes)
     for (const QString &s : scopes)
         if (plain.match(s).hasMatch() && !s.contains(QLatin1String("..")) && !quoted.contains('"' + s.toLatin1() + '"')) quoted << '"' + s.toLatin1() + '"';
     if (quoted.isEmpty()) return {};
-    return "add element inet zirah remote_line { " + quoted.join(", ") + " }\n";
+    return "add element inet zirah_line remote_line { " + quoted.join(", ") + " }\n";
 }
 
-// The two chains that hold it, as nft lists them (nft list chain inet zirah
-// NAME; tests/tst_remotesecond.cpp checks they're nftables.conf's): the
-// output chain's jump for the line's scope first, and remote_line_out
-// whole. Looked at before a line is held and in the service's looks, as a
-// rule taken out or put before the jump by hand lets the line out unheld.
-// (Not nft -j: it leaves the jump's level out.)
+// The two chains that hold it, as nft lists them (nft list chain inet
+// zirah_line NAME; tableScript makes them from these): the output chain's
+// jump for the line's scope first, and remote_line_out whole. Looked at
+// before a line is held and in the service's looks: nobody else can change
+// them while the service runs, but the table has no owner while it's
+// stopped. (Not nft -j: it leaves the jump's level out.)
 inline const QStringList &outputChain()
 {
     static const QStringList l{QStringLiteral("type filter hook output priority filter; policy accept;"),
@@ -287,13 +293,50 @@ inline QString chainsWhy(const QByteArray &output, const QByteArray &lineOut)
     return {};
 }
 
+// The line's table, this service's: taken (the owner flag: the kernel ties
+// the table to the netlink socket that says it; one left without an owner,
+// as when the service stopped, is taken again; one another program owns is
+// refused), in front of each of the service's writes to it
+inline QByteArray takeScript()
+{
+    return "add table inet zirah_line { flags owner, persist; }\n";
+}
+// Taken and made as Zirah has it, in one go: the sets there if they aren't
+// (their elements kept: a running line's scope stays held through the
+// service's restart), both chains' rules as outputChain and lineOutChain
+// say, whatever was there. It fails (and changes nothing) when a set of
+// that name is there with another type: then remadeScript
+inline QByteArray tableScript()
+{
+    QByteArray s = takeScript()
+                   + "add set inet zirah_line remote_line { type cgroupsv2; }\n"
+                     "add set inet zirah_line remote_line4 { type ipv4_addr . inet_proto . inet_service; }\n"
+                     "add set inet zirah_line remote_line6 { type ipv6_addr . inet_proto . inet_service; }\n"
+                     "add chain inet zirah_line remote_line_out\n"
+                     "add chain inet zirah_line output { " + outputChain().first().toLatin1() + " }\n"
+                     "flush chain inet zirah_line output\n"
+                     "flush chain inet zirah_line remote_line_out\n";
+    for (const QString &r : lineOutChain()) s += "add rule inet zirah_line remote_line_out " + r.toLatin1() + '\n';
+    for (const QString &r : outputChain().mid(1)) s += "add rule inet zirah_line output " + r.toLatin1() + '\n';
+    return s;
+}
+// Made again from nothing, in one go (the one there deleted in the same
+// go, so nothing passes in between), with the line's SCOPES and its FENCE
+inline QByteArray remadeScript(const QStringList &scopes, const Fence &f)
+{
+    return takeScript() + "delete table inet zirah_line\n" + tableScript() + scopesScript(scopes) + fenceScript(f);
+}
+
 // What the kernel says of the firewall's changes (nfnetlink's nftables
-// group; Service::watchFirewall): whether one is worth a look. Only inet
-// zirah's (no other table can let the line out: its drop holds whatever
-// another table's chains accept): the table made or gone (a load), a chain or
-// rule put in or taken out, a set gone; of the sets' elements, only any taken
-// out of remote_line, which this service never does itself (its scopes stay),
-// so that's someone else's. Its other writes to its sets aren't looked at
+// group; Service::watchFirewall): whether one is worth a look. Of inet
+// zirah (its sets are filled again when it's loaded again): the table made
+// or gone (a load), a chain or rule put in or taken out, a set gone. Of
+// inet zirah_line (the line's: no other table can let the line out, as its
+// drop holds whatever another table's chains accept; nobody else can change
+// it while the service runs, so this is for the time it has no owner): the
+// table gone, a chain or rule taken out, a set gone, and of the sets'
+// elements, any taken out of remote_line, which this service never does
+// itself (its scopes stay). Its other writes to its sets aren't looked at
 inline bool worthALook(const char *data, int len)
 {
     // Whether a message's attributes say TABLE (type 1 in each kind the
@@ -324,12 +367,14 @@ inline bool worthALook(const char *data, int len)
     for (auto *h = reinterpret_cast<const nlmsghdr *>(data); NLMSG_OK(h, left); h = NLMSG_NEXT(h, left)) {
         if (NFNL_SUBSYS_ID(h->nlmsg_type) != NFNL_SUBSYS_NFTABLES) continue;
         switch (NFNL_MSG_TYPE(h->nlmsg_type)) {
-        case NFT_MSG_NEWTABLE: case NFT_MSG_DELTABLE: case NFT_MSG_NEWCHAIN: case NFT_MSG_DELCHAIN:
-        case NFT_MSG_NEWRULE: case NFT_MSG_DELRULE: case NFT_MSG_DELSET:
+        case NFT_MSG_NEWTABLE: case NFT_MSG_NEWCHAIN: case NFT_MSG_NEWRULE:
             if (says(h, "zirah", nullptr)) return true;
             break;
+        case NFT_MSG_DELTABLE: case NFT_MSG_DELCHAIN: case NFT_MSG_DELRULE: case NFT_MSG_DELSET:
+            if (says(h, "zirah", nullptr) || says(h, "zirah_line", nullptr)) return true;
+            break;
         case NFT_MSG_DELSETELEM:
-            if (says(h, "zirah", "remote_line")) return true;
+            if (says(h, "zirah_line", "remote_line")) return true;
             break;
         default:
             break;

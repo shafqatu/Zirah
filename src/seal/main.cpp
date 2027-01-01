@@ -26,8 +26,8 @@
 //     signals to processes outside it; for Zirah Remote's line, TCP only to
 //     take connections on its port, and with a relay, to connect to port 443
 //     (spec remote-line-relay; which addresses is the firewall's: the app
-//     firewall's rule, and in the kernel's, the line's scope's: nftables.conf
-//     remote_line);
+//     firewall's rule, and in the kernel's, the line's scope's: the security
+//     service's own table, inet zirah_line);
 //   - a seccomp filter: no new namespaces (so no undoing the above), no
 //     mounts, ptrace, BPF, keys, io_uring or kernel modules.
 //
@@ -242,7 +242,7 @@ const std::vector<Spec> &specs()
         // when UDP to it gets nowhere. The security service's firewall rules
         // for the line let it reach the relay's addresses and nothing more:
         // the app firewall's, and the kernel's for the scope the shell starts
-        // it in then (nftables.conf remote_line), whether OpenSnitch runs or not.
+        // it in then (the security service's table inet zirah_line), whether OpenSnitch runs or not.
         {"remote-line-relay", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true, 443},
     };
     return all;

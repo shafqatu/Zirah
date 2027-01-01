@@ -1117,10 +1117,10 @@ private slots:
                                       "127.0.0.1 . udp . 41234", "127.0.0.1 . udp . 35000", "224.0.0.251 . udp . 5353"}));
         QCOMPARE(f.six, (QStringList{"2001:db8::5 . udp . 4433", "2001:db8::5 . tcp . 443", "ff02::fb . udp . 5353"}));
         QCOMPARE(linerules::fenceScript(f),
-                 QByteArray("flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n"
-                            "add element inet zirah remote_line4 { 203.0.113.5 . udp . 4433, 203.0.113.5 . tcp . 443, 198.51.100.7 . udp . 4433, "
+                 QByteArray("flush set inet zirah_line remote_line4\nflush set inet zirah_line remote_line6\n"
+                            "add element inet zirah_line remote_line4 { 203.0.113.5 . udp . 4433, 203.0.113.5 . tcp . 443, 198.51.100.7 . udp . 4433, "
                             "198.51.100.7 . tcp . 443, 127.0.0.1 . udp . 41234, 127.0.0.1 . udp . 35000, 224.0.0.251 . udp . 5353 }\n"
-                            "add element inet zirah remote_line6 { 2001:db8::5 . udp . 4433, 2001:db8::5 . tcp . 443, ff02::fb . udp . 5353 }\n"));
+                            "add element inet zirah_line remote_line6 { 2001:db8::5 . udp . 4433, 2001:db8::5 . tcp . 443, ff02::fb . udp . 5353 }\n"));
         // No relay on this network (or its addresses not found yet): mDNS and itself
         w.relayIps.clear();
         w.selfPorts.clear();
@@ -1132,47 +1132,59 @@ private slots:
         w.may = false;
         f = linerules::fence(w);
         QVERIFY(f.four.isEmpty() && f.six.isEmpty());
-        QCOMPARE(linerules::fenceScript(f), QByteArray("flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n"));
+        QCOMPARE(linerules::fenceScript(f), QByteArray("flush set inet zirah_line remote_line4\nflush set inet zirah_line remote_line6\n"));
         QVERIFY(f == linerules::Fence());
 
         // Its scopes, in one go, added (the set never emptied: a scope in it
         // stays held); anything that isn't plainly a path is left out
         QCOMPARE(linerules::scopesScript({path, path, QStringLiteral("a\" b"), QStringLiteral("a b"), QStringLiteral("../x"), QString()}),
-                 QByteArray("add element inet zirah remote_line { \"") + path.toLatin1() + "\" }\n");
+                 QByteArray("add element inet zirah_line remote_line { \"") + path.toLatin1() + "\" }\n");
         QCOMPARE(linerules::scopesScript({}), QByteArray());
         QCOMPARE(linerules::scopesScript({QStringLiteral("../x")}), QByteArray());
         QVERIFY(!linerules::scopesScript({path, path + QStringLiteral("x")}).contains("flush"));
 
-        // And the firewall's fixed part has them, at the scope's level, jumped
-        // to from the output chain only for that scope
+        // The line's own table (this service's: flags owner and persist, so
+        // nothing else changes it), made in one go, the chains' rules as the
+        // looks want them, jumped to from the output chain only for the
+        // line's scope at its level; its sets' elements kept
+        const QByteArray take = "add table inet zirah_line { flags owner, persist; }\n";
+        QCOMPARE(linerules::takeScript(), take);
+        const QByteArray table = linerules::tableScript();
+        QCOMPARE(table,
+                 take + "add set inet zirah_line remote_line { type cgroupsv2; }\n"
+                        "add set inet zirah_line remote_line4 { type ipv4_addr . inet_proto . inet_service; }\n"
+                        "add set inet zirah_line remote_line6 { type ipv6_addr . inet_proto . inet_service; }\n"
+                        "add chain inet zirah_line remote_line_out\n"
+                        "add chain inet zirah_line output { type filter hook output priority filter; policy accept; }\n"
+                        "flush chain inet zirah_line output\n"
+                        "flush chain inet zirah_line remote_line_out\n"
+                        "add rule inet zirah_line remote_line_out ct direction reply accept\n"
+                        "add rule inet zirah_line remote_line_out meta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
+                        "add rule inet zirah_line remote_line_out meta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
+                        "add rule inet zirah_line remote_line_out counter drop\n"
+                        "add rule inet zirah_line output socket cgroupv2 level 5 @remote_line jump remote_line_out\n");
+        QVERIFY(!table.contains("flush set") && !table.contains("delete"));
+        // From nothing: the one there deleted in the same go, scopes and fence with it
+        linerules::Want some = w;
+        some.may = true;
+        some.relayIps = QStringList{"203.0.113.5"};
+        const linerules::Fence relayFence = linerules::fence(some);
+        QCOMPARE(linerules::remadeScript({path}, relayFence),
+                 take + "delete table inet zirah_line\n" + table + linerules::scopesScript({path}) + linerules::fenceScript(relayFence));
+        // And the firewall's own rules no longer have any of it (a load of them
+        // leaves the line's table alone; two holds would be looked at as one)
         QFile conf(QStringLiteral(ZIRAH_NFTABLES_CONF));
         QVERIFY(conf.open(QIODevice::ReadOnly));
         const QString nft = QString::fromUtf8(conf.readAll());
-        for (const char *set : {"set remote_line {\n\t\ttype cgroupsv2\n", "set remote_line4 {\n\t\ttype ipv4_addr . inet_proto . inet_service\n",
-                                "set remote_line6 {\n\t\ttype ipv6_addr . inet_proto . inet_service\n"})
-            QVERIFY2(nft.contains(QLatin1String(set)), set);
-        QVERIFY(nft.contains(QStringLiteral("socket cgroupv2 level %1 @remote_line jump remote_line_out\n").arg(linerules::kScopeLevel)));
-        const qsizetype out = nft.indexOf(QLatin1String("chain remote_line_out {"));
-        QVERIFY(out > 0);
-        QCOMPARE(nft.mid(out, nft.indexOf(QLatin1String("\n\t}"), out) - out + 3),
-                 QStringLiteral("chain remote_line_out {\n"
-                                "\t\t# Answers only (the reply direction of a connection that came in, as\n"
-                                "\t\t# the input chain decided): never another program's flow that the\n"
-                                "\t\t# line's packet happens to fit (a port another socket just closed)\n"
-                                "\t\tct direction reply accept\n"
-                                "\t\tmeta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
-                                "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
-                                "\t\tcounter drop\n"
-                                "\t}"));
+        QVERIFY(nft.contains(QLatin1String("flush ruleset")));
+        for (const char *gone : {"remote_line", "socket cgroupv2", "zirah_line {"})
+            QVERIFY2(!nft.contains(QLatin1String(gone)), gone);
 
         // The rules the service looks at before it holds a line, and in its
-        // looks: nftables.conf's, and as nft 1.1.3 lists them (Debian 13's;
-        // its counters' numbers left out)
-        QCOMPARE(linerules::chainRules(nft, QStringLiteral("output")), linerules::outputChain());
-        QCOMPARE(linerules::chainRules(nft, QStringLiteral("remote_line_out")), linerules::lineOutChain());
-        const QByteArray listedOut = "table inet zirah {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n"
+        // looks: as nft 1.1.3 lists them (Debian 13's; its counters' numbers left out)
+        const QByteArray listedOut = "table inet zirah_line {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n"
                                      "\t\tsocket cgroupv2 level 5 @remote_line jump remote_line_out\n\t}\n}\n";
-        const QByteArray listedLine = "table inet zirah {\n\tchain remote_line_out {\n\t\tct direction reply accept\n"
+        const QByteArray listedLine = "table inet zirah_line {\n\tchain remote_line_out {\n\t\tct direction reply accept\n"
                                       "\t\tmeta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
                                       "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
                                       "\t\tcounter packets 12 bytes 3456 drop\n\t}\n}\n";
@@ -1195,7 +1207,7 @@ private slots:
         QVERIFY(!linerules::chainsWhy(listedOut, line.replace("\t\tct direction reply accept\n", "")).isEmpty());
         QVERIFY(!linerules::chainsWhy(listedOut, QByteArray()).isEmpty());
         QVERIFY(!linerules::chainsWhy(QByteArray(), listedLine).isEmpty());
-        QVERIFY(!linerules::chainsWhy("table inet zirah {\n\tchain output {\n", listedLine).isEmpty());   // (cut short)
+        QVERIFY(!linerules::chainsWhy("table inet zirah_line {\n\tchain output {\n", listedLine).isEmpty());   // (cut short)
     }
 
     void firewallChanges()
@@ -1222,8 +1234,9 @@ private slots:
             return m + body;
         };
         const auto look = [](const QByteArray &d) { return linerules::worthALook(d.constData(), int(d.size())); };
-        const QList<QPair<int, QByteArray>> line{{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}};
+        const QList<QPair<int, QByteArray>> line{{NFTA_SET_ELEM_LIST_TABLE, "zirah_line"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}};
         const QList<QPair<int, QByteArray>> zirah{{NFTA_TABLE_NAME, "zirah"}};
+        const QList<QPair<int, QByteArray>> own{{NFTA_TABLE_NAME, "zirah_line"}};
         // inet zirah loaded, a rule or chain of it taken out or put in, a set
         // of it gone: looked at; the same of another table (the service's own
         // zirah_offline, a VPN's, OpenSnitch's) or family isn't
@@ -1235,18 +1248,30 @@ private slots:
             QVERIFY(!look(message(t, NFPROTO_IPV4, zirah)));
             QVERIFY(!look(message(t, NFPROTO_INET, {})));
         }
+        // The line's own table (only this service changes it while it runs):
+        // something of it gone, as while it had no owner, is looked at; what's
+        // put in (the service's own making of it) isn't
+        for (const int t : {NFT_MSG_DELTABLE, NFT_MSG_DELCHAIN, NFT_MSG_DELRULE, NFT_MSG_DELSET}) {
+            QVERIFY(look(message(t, NFPROTO_INET, own)));
+            QVERIFY(look(message(t, NFPROTO_INET, {{NFTA_RULE_TABLE, "zirah_line"}, {NFTA_RULE_CHAIN, "output"}})));
+            QVERIFY(!look(message(t, NFPROTO_IPV4, own)));
+        }
+        for (const int t : {NFT_MSG_NEWTABLE, NFT_MSG_NEWCHAIN, NFT_MSG_NEWRULE}) QVERIFY(!look(message(t, NFPROTO_INET, own)));
         // A scope taken out of remote_line (never the service itself): looked at
         QVERIFY(look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, line)));
         // The service's own writes: elements put in, or out of its other sets
         QVERIFY(!look(message(NFT_MSG_NEWSETELEM, NFPROTO_INET, line)));
-        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_line4"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah_line"}, {NFTA_SET_ELEM_LIST_SET, "remote_line4"}})));
+        // (inet zirah has no remote_line any more: its elements are its own)
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}})));
         QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "open_tcp"}})));
         QVERIFY(!look(message(NFT_MSG_NEWSET, NFPROTO_INET, {})));
         QVERIFY(!look(message(NFT_MSG_NEWGEN, NFPROTO_UNSPEC, {})));
         // Another table's set of that name, another family, a name that only starts so
         QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "opensnitch"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}})));
         QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_IPV4, line)));
-        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_l"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah_line"}, {NFTA_SET_ELEM_LIST_SET, "remote_l"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah_l"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}})));
         // Another subsystem's message (conntrack's) isn't the firewall's
         QByteArray other = message(NFT_MSG_NEWRULE, NFPROTO_INET, zirah);
         reinterpret_cast<nlmsghdr *>(other.data())->nlmsg_type = quint16((NFNL_SUBSYS_CTNETLINK << 8) | NFT_MSG_NEWRULE);

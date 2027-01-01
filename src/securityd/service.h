@@ -23,6 +23,8 @@
 
 #include <functional>
 
+namespace linerules { struct Want; }
+
 // Zirah's security service, on the system bus as org.zirah.Security.
 //
 // - Answers OpenSnitch's engine: apps that came with Zirah go online without
@@ -172,7 +174,7 @@ public slots:
     void RemoteDoorLog(const QString &text);
     // The shell's door only, for the person who turned remote desktop on: its
     // line, started (pid) in its own scope, is held in the kernel's firewall
-    // too (linerules.h, nftables.conf's remote_line): to the relay while one
+    // too (linerules.h, its own table's remote_line): to the relay while one
     // is used, else to mDNS and its own sockets. Waits up to 3 s for the
     // scope; "" once it holds, else why not (the shell then doesn't start
     // the line)
@@ -363,6 +365,7 @@ private:
     // be reached on this network, mDNS, its mDNS library's own wake-up, and
     // nothing else new out of it, never this computer's loopback otherwise
     // (written when they change)
+    linerules::Want lineWant() const;
     void lineRules();
     // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
     // library wakes its thread with a datagram to one), each socket looked
@@ -376,15 +379,17 @@ private:
     // and its scope put in remote_line: "" done, "wait" not there yet, or why not
     QByteArray m_lineFence;
     QString fenceLine(uint pid, uint uid, uint shell);
-    // The scopes it put in remote_line, while they're there; put back after
-    // the firewall is loaded again (refence, and in checkFence if they aren't
-    // in the set: a line that can't be held there again is stopped). Only
-    // ever added to the set, never emptied first
+    // The scopes it put in remote_line, while they're there; put back when
+    // they aren't in the set (checkFence, refence: a line that can't be held
+    // there again is stopped). Only ever added to the set, never emptied first
     QStringList m_lineScopes;
     QStringList lineScopesThere();
     bool holdsLine(const QString &scope) const;
     QStringList holdScopes(const QStringList &scopes);
     QStringList refence();
+    // The line's table taken, and as Zirah has it (made so again if it isn't):
+    // "" yes, else why not
+    QString lineTableWhy();
     void checkFence();
     void stopUnheld(const QStringList &scopes);
     // The firewall loaded again (nftables.service says so; or by hand, nft -f:

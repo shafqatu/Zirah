@@ -577,8 +577,10 @@ def kernel_parts(text):
 
 
 def firewall_report(r, paint):
-    """A line on what nftables.conf needs from each chip's kernel (the socket
-    match's cgroupv2 part): without it the firewall doesn't load at all"""
+    """A line on what Zirah Remote's line's table (the security service's
+    inet zirah_line, src/securityd/linerules.h) needs from each chip's kernel
+    (the socket match's cgroupv2 part): without it the line can't be held, so
+    remote desktop can't start"""
     if not r.get("firewall"):
         return []
     unread = {k: v.partition(" ")[2] for k, v in r["firewall"].items() if v.startswith("unread")}
@@ -589,9 +591,9 @@ def firewall_report(r, paint):
     if not bad:
         return ["", f"The firewall's kernel part is there: nft_socket with its cgroupv2 match in {some(sorted(r['firewall']))}."]
     why = {"missing": "has no nft_socket", "no-cgroupv2": "has nft_socket without its cgroupv2 match (CONFIG_SOCK_CGROUP_DATA)"}
-    return ["", paint("1;31", "The firewall won't load"),
-            *[f"  Linux {k} {why.get(v, 'has no nft_socket')}: nftables.conf's remote_line rule needs it, and without it "
-              "nothing in nftables.conf loads, the inbound wall included." for k, v in sorted(bad.items())]]
+    return ["", paint("1;31", "Zirah Remote's line can't be held in the firewall"),
+            *[f"  Linux {k} {why.get(v, 'has no nft_socket')}: the security service's table for the line (inet zirah_line) needs it, "
+              "and without it remote desktop can't start." for k, v in sorted(bad.items())]]
 
 
 def built_in(target, version, data, lists):

@@ -251,6 +251,11 @@ Service::~Service() { stop(); }
 
 bool Service::start()
 {
+    // Zirah Remote's line's table first, before anything slower: taken
+    // again (it stayed while this service was stopped, with no owner) and as
+    // Zirah has it, or made (linerules.h). No line starts until this service
+    // answers, so a line is never out unheld by a table not made yet
+    if (!netfilter::makeLineTable()) qWarning("zirah-securityd: Zirah Remote's line's table couldn't be made: it's tried again at each look");
     QDir().mkpath(kState);
     loadState();
     m_traffic.load();
@@ -1483,7 +1488,7 @@ QList<quint16> Service::lineSelfPorts()
     return out;
 }
 
-void Service::lineRules()
+linerules::Want Service::lineWant() const
 {
     const uint owner = m_remote.desktopOwner();
     bool blocked = false;
@@ -1504,6 +1509,12 @@ void Service::lineRules()
         w.relayPort = m_remote.relay().port;
         w.relayHost = m_remote.relay().host;
     }
+    return w;
+}
+
+void Service::lineRules()
+{
+    const linerules::Want w = lineWant();
     QDir().mkpath(kRules);
     for (const auto &[name, want] : linerules::rules(w)) {
         // (written only when what it says changed: the engine reloads a file each time it's written to)
@@ -1578,9 +1589,7 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
     if (scope.isEmpty()) return QStringLiteral("wait");
     // (the rules that hold it by its scope there, as Zirah has them: a set
     // alone holds nothing)
-    if (const QString why = linerules::chainsWhy(netfilter::listChain(QStringLiteral("output")), netfilter::listChain(QStringLiteral("remote_line_out")));
-        !why.isEmpty())
-        return QStringLiteral("the firewall isn't as Zirah has it: ") + why;
+    if (const QString why = lineTableWhy(); !why.isEmpty()) return QStringLiteral("the firewall isn't as Zirah has it: ") + why;
     // Added to the ones in remote_line (never emptied: another line's scope,
     // one stopping while this one starts, stays held)
     if (!netfilter::addRemoteLineScopes({scope})) return QStringLiteral("the firewall didn't take its scope");
@@ -1659,17 +1668,35 @@ QStringList Service::refence()
     return missed;
 }
 
+QString Service::lineTableWhy()
+{
+    // The line's table: this service's (taken again if it was left without
+    // an owner; refused when another program owns it), and its rules as
+    // Zirah has them, else made so again (in one go; from nothing, with the
+    // line's scopes and where it may go, when a set there has another type).
+    // Only while it had no owner could anyone else have changed it
+    if (!netfilter::takeLineTable() && !netfilter::makeLineTable()) return QStringLiteral("another program has the line's table");
+    QString why = linerules::chainsWhy(netfilter::listLineChain(QStringLiteral("output")), netfilter::listLineChain(QStringLiteral("remote_line_out")));
+    if (why.isEmpty()) return {};
+    qWarning("zirah-securityd: Zirah Remote's line's table isn't as Zirah has it (%s): made so again", qPrintable(why));
+    if (!netfilter::makeLineTable()) {
+        // (the scopes that are there now: nft takes none that isn't)
+        m_lineFence.clear();
+        const linerules::Fence fence = linerules::fence(lineWant());
+        if (netfilter::remakeLineTable(lineScopesThere(), fence)) m_lineFence = linerules::fenceScript(fence);
+    }
+    return linerules::chainsWhy(netfilter::listLineChain(QStringLiteral("output")), netfilter::listLineChain(QStringLiteral("remote_line_out")));
+}
+
 void Service::checkFence()
 {
-    // A look (the firewall loaded again or changed without saying so): the
-    // rules that hold the line by its scope as Zirah has them, and each of
-    // its scopes in remote_line?
+    // A look (the firewall loaded again or changed, or the minute's): the
+    // line's table as Zirah has it, and each of its scopes in remote_line?
     const QStringList there = lineScopesThere();
     m_lineScopes = there;
+    const QString why = lineTableWhy();
     if (there.isEmpty()) return;
-    if (const QString why = linerules::chainsWhy(netfilter::listChain(QStringLiteral("output")), netfilter::listChain(QStringLiteral("remote_line_out")));
-        !why.isEmpty()) {
-        // (the rules aren't this service's to write: nftables.conf's, loaded again)
+    if (!why.isEmpty()) {
         qWarning("zirah-securityd: the firewall isn't as Zirah has it (%s), so it can't hold Zirah Remote's line", qPrintable(why));
         stopUnheld(there);
         return;
@@ -1708,10 +1735,12 @@ void Service::refillSets()
 
 void Service::refillFirewall()
 {
+    // (the line's table isn't the firewall's: a load leaves it as it is;
+    // looked at all the same)
     m_firewallTable = netfilter::firewallTable();
     netfilter::setOffline(m_offline);
-    stopUnheld(refence());
     refillSets();
+    checkFence();
 }
 
 void Service::checkFirewall()
