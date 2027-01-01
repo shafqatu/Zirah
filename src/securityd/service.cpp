@@ -2948,8 +2948,15 @@ void Service::logRules()
     if (w.ips == m_logFence && (m_logFenceSet || t - m_logFenceAt < 60)) return;
     m_logFence = w.ips;
     m_logFenceAt = t;
-    m_logFenceSet = logfence::set(w.ips);
-    if (!m_logFenceSet) qWarning("zirah-securityd: Zirah Remote's log sender couldn't be held to its addresses (systemd refused IPAddressAllow)");
+    // (until systemd says it took it, it's not set: the unit's own
+    // IPAddressDeny=any holds the sender meanwhile; only the newest asked counts)
+    m_logFenceSet = false;
+    const quint64 asked = ++m_logFenceAsked;
+    logfence::set(w.ips, this, [this, asked](bool ok) {
+        if (asked != m_logFenceAsked) return;
+        m_logFenceSet = ok;
+        if (!ok) qWarning("zirah-securityd: Zirah Remote's log sender couldn't be held to its addresses (systemd refused IPAddressAllow)");
+    });
 }
 
 // ---- Zirah Remote's second step (remote.h, secondstep.h) --------------------------

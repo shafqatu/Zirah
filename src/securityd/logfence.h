@@ -12,6 +12,8 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusMetaType>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusVariant>
 #include <QHostAddress>
 #include <QList>
@@ -19,6 +21,8 @@
 #include <QStringList>
 
 #include <sys/socket.h>
+
+#include <functional>
 
 namespace logfence {
 
@@ -91,8 +95,11 @@ inline QList<Prefix> prefixes(const QStringList &ips)
     return out;
 }
 
-// Sets it; false when systemd refused (it's then tried again at the next change)
-inline bool set(const QStringList &ips)
+// Sets it, without waiting (review L9: a systemd that's slow to answer
+// doesn't hold the service up); `done` hears whether systemd took it, on
+// `context`'s thread, unless `context` went first. Refused, it's tried again
+// at the next change
+inline void set(const QStringList &ips, QObject *context, std::function<void(bool)> done)
 {
     static const bool registered = [] {
         qDBusRegisterMetaType<Prefix>();
@@ -108,8 +115,12 @@ inline bool set(const QStringList &ips)
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.systemd1"), QStringLiteral("/org/freedesktop/systemd1"),
                                                     QStringLiteral("org.freedesktop.systemd1.Manager"), QStringLiteral("SetUnitProperties"));
     m << QString::fromLatin1(kUnit) << true << QVariant::fromValue(props);
-    const QDBusMessage r = QDBusConnection::systemBus().call(m, QDBus::Block, 10000);
-    return r.type() == QDBusMessage::ReplyMessage;
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 10000), context);
+    QObject::connect(w, &QDBusPendingCallWatcher::finished, context, [w, done](QDBusPendingCallWatcher *) {
+        const bool ok = !w->isError();
+        w->deleteLater();
+        done(ok);
+    });
 }
 
 }   // namespace logfence

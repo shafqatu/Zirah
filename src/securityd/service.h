@@ -383,6 +383,7 @@ private:
     void logRules();
     QStringList m_logFence;
     bool m_logFenceSet = false;
+    quint64 m_logFenceAsked = 0;   // (logfence::set's answers: only the newest's counts)
     qint64 m_logFenceAt = 0;
     // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
     // library wakes its thread with a datagram to one), each socket looked
