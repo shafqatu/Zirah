@@ -441,9 +441,11 @@ inline QByteArray remadeScript(const QStringList &scopes, const Fence &f)
 // drop holds whatever another table's chains accept; nobody else can change
 // it while the service runs, so this is for the time it has no owner): the
 // table gone, a chain or rule taken out, a set gone, and of the sets'
-// elements, any taken out of remote_line, which this service never does
-// itself (its scopes stay). Its other writes to its sets aren't looked at
-inline bool worthALook(const char *data, int len)
+// elements, any taken out of remote_line. Its other writes to its sets
+// aren't looked at, nor anything from the ports in OWN (this service's own
+// sockets, ownNetfilterPorts: its own writes to the line's table, as when
+// it makes it so again, would start another look, and so on)
+inline bool worthALook(const char *data, int len, const QList<quint32> &own = {})
 {
     // Whether a message's attributes say TABLE (type 1 in each kind the
     // nftables group sends: NFTA_TABLE_NAME, NFTA_CHAIN_TABLE, NFTA_RULE_TABLE,
@@ -472,6 +474,8 @@ inline bool worthALook(const char *data, int len)
     int left = len;
     for (auto *h = reinterpret_cast<const nlmsghdr *>(data); NLMSG_OK(h, left); h = NLMSG_NEXT(h, left)) {
         if (NFNL_SUBSYS_ID(h->nlmsg_type) != NFNL_SUBSYS_NFTABLES) continue;
+        // (the kernel's own changes say port 0)
+        if (h->nlmsg_pid && own.contains(h->nlmsg_pid)) continue;
         switch (NFNL_MSG_TYPE(h->nlmsg_type)) {
         case NFT_MSG_NEWTABLE: case NFT_MSG_NEWCHAIN: case NFT_MSG_NEWRULE:
             if (says(h, "zirah", nullptr)) return true;
@@ -489,6 +493,25 @@ inline bool worthALook(const char *data, int len)
     return false;
 }
 
+// Each of this process's netlink sockets, as FN(fd); false: no list of them
+template <typename Fn>
+inline bool eachNetlink(Fn fn)
+{
+    DIR *d = ::opendir("/proc/self/fd");
+    if (!d) return false;
+    const int listing = ::dirfd(d);
+    while (const dirent *e = ::readdir(d)) {
+        char *end = nullptr;
+        const long fd = std::strtol(e->d_name, &end, 10);
+        if (end == e->d_name || *end || fd < 0 || fd == listing) continue;
+        int domain = 0;
+        socklen_t n = sizeof domain;
+        if (::getsockopt(int(fd), SOL_SOCKET, SO_DOMAIN, &domain, &n) == 0 && domain == AF_NETLINK) fn(int(fd));
+    }
+    ::closedir(d);
+    return true;
+}
+
 // This process's netlink sockets kept to it, not given to the programs it
 // starts (libnftables opens its own without SOCK_CLOEXEC, and one of them
 // owns the line's table: a program started with it, tailscale up for up to
@@ -496,23 +519,42 @@ inline bool worthALook(const char *data, int len)
 // one couldn't take it). How many weren't so before (-1: no list of them)
 inline int keepNetlinkHere()
 {
-    DIR *d = ::opendir("/proc/self/fd");
-    if (!d) return -1;
-    const int listing = ::dirfd(d);
     int marked = 0;
-    while (const dirent *e = ::readdir(d)) {
-        char *end = nullptr;
-        const long fd = std::strtol(e->d_name, &end, 10);
-        if (end == e->d_name || *end || fd < 0 || fd == listing) continue;
-        int domain = 0;
-        socklen_t n = sizeof domain;
-        if (::getsockopt(int(fd), SOL_SOCKET, SO_DOMAIN, &domain, &n) != 0 || domain != AF_NETLINK) continue;
-        const int flags = ::fcntl(int(fd), F_GETFD);
-        if (flags < 0 || (flags & FD_CLOEXEC)) continue;
-        if (::fcntl(int(fd), F_SETFD, flags | FD_CLOEXEC) == 0) ++marked;
-    }
-    ::closedir(d);
-    return marked;
+    const bool listed = eachNetlink([&marked](int fd) {
+        const int flags = ::fcntl(fd, F_GETFD);
+        if (flags >= 0 && !(flags & FD_CLOEXEC) && ::fcntl(fd, F_SETFD, flags | FD_CLOEXEC) == 0) ++marked;
+    });
+    return listed ? marked : -1;
+}
+
+// The ports (nl_pid) of this process's netfilter sockets: the kernel's
+// messages of a change to the firewall say the port it came from, so this
+// service's own writes to the line's table are told from anyone else's
+// (worthALook)
+inline QList<quint32> ownNetfilterPorts()
+{
+    QList<quint32> out;
+    eachNetlink([&out](int fd) {
+        int protocol = -1;
+        socklen_t n = sizeof protocol;
+        sockaddr_nl a{};
+        socklen_t an = sizeof a;
+        if (::getsockopt(fd, SOL_SOCKET, SO_PROTOCOL, &protocol, &n) != 0 || protocol != NETLINK_NETFILTER) return;
+        if (::getsockname(fd, reinterpret_cast<sockaddr *>(&a), &an) == 0 && a.nl_family == AF_NETLINK && a.nl_pid && !out.contains(a.nl_pid))
+            out << a.nl_pid;
+    });
+    return out;
+}
+
+// Whether the line's table may be made so again now (at NOW, a steady
+// clock's ms), LAST the time it last was (-1: never): at most once EVERY, so
+// a look that never finds it as Zirah has it can't remake it over and over;
+// a yes is kept as LAST
+inline bool remakeDue(qint64 &last, qint64 now, qint64 every = 60000)
+{
+    if (last >= 0 && now - last < every) return false;
+    last = now;
+    return true;
 }
 
 }   // namespace linerules

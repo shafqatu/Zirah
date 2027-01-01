@@ -1642,6 +1642,71 @@ private slots:
         QVERIFY(!look(cut));
         QVERIFY(!look(QByteArray(3, '\xff')));
         QVERIFY(!look(QByteArray()));
+        // From a port of the service's own (its writes, as when it makes the
+        // line's table so again): not looked at, or each would start another
+        // look. The kernel's own (port 0) and anyone else's are
+        QByteArray mine = message(NFT_MSG_DELSETELEM, NFPROTO_INET, line);
+        reinterpret_cast<nlmsghdr *>(mine.data())->nlmsg_pid = 4242;
+        const auto lookOwn = [](const QByteArray &d, const QList<quint32> &own) { return linerules::worthALook(d.constData(), int(d.size()), own); };
+        QVERIFY(!lookOwn(mine, {4242}));
+        QVERIFY(!lookOwn(mine, {7, 4242}));
+        QVERIFY(lookOwn(mine, {4243}));
+        QVERIFY(lookOwn(mine, {}));
+        QVERIFY(lookOwn(message(NFT_MSG_DELTABLE, NFPROTO_INET, own), {0}));
+        QByteArray theirs = message(NFT_MSG_DELRULE, NFPROTO_INET, own);
+        reinterpret_cast<nlmsghdr *>(theirs.data())->nlmsg_pid = 4243;
+        QVERIFY(!lookOwn(mine + mine, {4242}));
+        QVERIFY(lookOwn(mine + theirs, {4242}));
+        QVERIFY(!lookOwn(mine + theirs, {4242, 4243}));
+    }
+
+    // The service's own ports, as the kernel's messages say them: its
+    // netfilter sockets' only
+    void ownPortsKnown()
+    {
+        const auto bound = [](int protocol) -> QPair<int, quint32> {
+            const int fd = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, protocol);
+            sockaddr_nl a{};
+            a.nl_family = AF_NETLINK;
+            socklen_t n = sizeof a;
+            if (fd < 0 || ::bind(fd, reinterpret_cast<sockaddr *>(&a), sizeof a) != 0 || ::getsockname(fd, reinterpret_cast<sockaddr *>(&a), &n) != 0) {
+                if (fd >= 0) ::close(fd);
+                return {-1, 0};
+            }
+            return {fd, a.nl_pid};
+        };
+        // (ports are each protocol's own: a route socket's may be the same
+        // number, so it's asked with no netfilter socket open)
+        const auto [route, routePort] = bound(NETLINK_ROUTE);
+        QVERIFY(route >= 0 && routePort != 0);
+        QVERIFY(linerules::ownNetfilterPorts().isEmpty());
+        const auto [filter, filterPort] = bound(NETLINK_NETFILTER);
+        if (filter < 0) {
+            ::close(route);
+            QSKIP("no netfilter netlink here");
+        }
+        const QList<quint32> own = linerules::ownNetfilterPorts();
+        QCOMPARE(own, QList<quint32>{filterPort});
+        ::close(filter);
+        QVERIFY(linerules::ownNetfilterPorts().isEmpty());
+        ::close(route);
+    }
+
+    // The line's table made so again once a minute at most
+    void remakeOncePerMinute()
+    {
+        qint64 last = -1;
+        QVERIFY(linerules::remakeDue(last, 5000));
+        QCOMPARE(last, 5000);
+        QVERIFY(!linerules::remakeDue(last, 5050));
+        QVERIFY(!linerules::remakeDue(last, 64999));
+        QCOMPARE(last, 5000);
+        QVERIFY(linerules::remakeDue(last, 65000));
+        QCOMPARE(last, 65000);
+        // (the first, at a clock's start, too)
+        last = -1;
+        QVERIFY(linerules::remakeDue(last, 0));
+        QVERIFY(!linerules::remakeDue(last, 59999));
     }
 
     // The line's table's socket isn't given to programs the service starts

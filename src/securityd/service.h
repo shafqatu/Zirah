@@ -387,9 +387,12 @@ private:
     bool holdsLine(const QString &scope) const;
     QStringList holdScopes(const QStringList &scopes);
     QStringList refence();
-    // The line's table taken, and as Zirah has it (made so again if it isn't):
-    // "" yes, else why not
+    // The line's table taken, and as Zirah has it (made so again if it isn't,
+    // once a minute at most: m_lineRemadeAt, a steady clock's ms, -1 never;
+    // m_lineRemakeWaits, the wait said): "" yes, else why not
     QString lineTableWhy();
+    qint64 m_lineRemadeAt = -1;
+    bool m_lineRemakeWaits = false;
     void checkFence();
     void stopUnheld(const QStringList &scopes);
     // The firewall loaded again (nftables.service says so; or by hand, nft -f:

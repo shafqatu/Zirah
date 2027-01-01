@@ -37,6 +37,7 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <chrono>
 #include <climits>
 #include <cerrno>
 #include <cstring>
@@ -1678,6 +1679,16 @@ QString Service::lineTableWhy()
     if (!netfilter::takeLineTable() && !netfilter::makeLineTable()) return QStringLiteral("another program has the line's table");
     QString why = linerules::chainsWhy(netfilter::listLineChain(QStringLiteral("output")), netfilter::listLineChain(QStringLiteral("remote_line_out")));
     if (why.isEmpty()) return {};
+    // (at most once a minute: till then no line is held, and it's said once)
+    const qint64 now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (!linerules::remakeDue(m_lineRemadeAt, now)) {
+        if (!m_lineRemakeWaits) qWarning("zirah-securityd: Zirah Remote's line's table isn't as Zirah has it (%s), and was made so again %lld s ago: "
+                                         "it's made so again once a minute at most, and no line is held till then",
+                                         qPrintable(why), static_cast<long long>((now - m_lineRemadeAt) / 1000));
+        m_lineRemakeWaits = true;
+        return why;
+    }
+    m_lineRemakeWaits = false;
     qWarning("zirah-securityd: Zirah Remote's line's table isn't as Zirah has it (%s): made so again", qPrintable(why));
     if (!netfilter::makeLineTable()) {
         // (the scopes that are there now: nft takes none that isn't)
@@ -1774,7 +1785,8 @@ void Service::watchFirewall()
     // The kernel says each change to the firewall (nfnetlink's nftables
     // group): a load by hand, a rule taken out or a scope taken out of
     // remote_line is looked at within a moment, not at the next minute
-    // (linerules::worthALook: not this service's own writes to its sets)
+    // (linerules::worthALook: not this service's own writes, nor its other
+    // ones to its sets)
     const int fd = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC | SOCK_NONBLOCK, NETLINK_NETFILTER);
     sockaddr_nl a{};
     a.nl_family = AF_NETLINK;
@@ -1791,6 +1803,8 @@ void Service::watchFirewall()
     connect(heard, &QSocketNotifier::activated, this, [this, fd] {
         alignas(nlmsghdr) static char buf[32768];
         bool changed = false;
+        // (this service's own writes aren't looked at: they're as it has them)
+        const QList<quint32> own = linerules::ownNetfilterPorts();
         for (;;) {
             const ssize_t got = ::recv(fd, buf, sizeof buf, MSG_DONTWAIT);
             if (got < 0 && errno == EINTR) continue;
@@ -1800,7 +1814,7 @@ void Service::watchFirewall()
                 continue;
             }
             if (got <= 0) break;
-            changed = changed || linerules::worthALook(buf, int(got));
+            changed = changed || linerules::worthALook(buf, int(got), own);
         }
         if (changed && !m_firewallLook.isActive()) m_firewallLook.start();
     });
