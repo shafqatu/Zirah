@@ -126,4 +126,4 @@ filenames:
   Backups: {icon: {glyph: "\U0010000B"}}
   # eza's own sign for these is a file's (a video, a plain folder)
   Videos: {icon: {glyph: "\U000F0FCE"}}
-  Trash: {icon: {glyph: "\U000F01F8"}}
+  Trash: {icon: {glyph: "\U0000F1F8"}}
