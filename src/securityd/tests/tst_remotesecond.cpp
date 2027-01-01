@@ -1127,14 +1127,14 @@ private slots:
         QCOMPARE(linerules::chainsWhy(listedOut, listedLine), QString());
         // Anything else: not held (a rule before the jump, the jump taken out,
         // another level, a rule let through, a chain or the table not there)
-        QByteArray out = listedOut;
-        QVERIFY(!linerules::chainsWhy(out.replace("\t\tsocket cgroupv2", "\t\taccept\n\t\tsocket cgroupv2"), listedLine).isEmpty());
-        out = listedOut;
-        QVERIFY(!linerules::chainsWhy(out.replace("\t\tsocket cgroupv2 level 5 @remote_line jump remote_line_out\n", ""), listedLine).isEmpty());
-        out = listedOut;
-        QVERIFY(!linerules::chainsWhy(out.replace("level 5", "level 4"), listedLine).isEmpty());
-        out = listedOut;
-        QVERIFY(!linerules::chainsWhy(out.replace("hook output priority filter", "hook output priority 10"), listedLine).isEmpty());
+        QByteArray chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("\t\tsocket cgroupv2", "\t\taccept\n\t\tsocket cgroupv2"), listedLine).isEmpty());
+        chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("\t\tsocket cgroupv2 level 5 @remote_line jump remote_line_out\n", ""), listedLine).isEmpty());
+        chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("level 5", "level 4"), listedLine).isEmpty());
+        chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("hook output priority filter", "hook output priority 10"), listedLine).isEmpty());
         QByteArray line = listedLine;
         QVERIFY(!linerules::chainsWhy(listedOut, line.replace("\t\tcounter packets", "\t\tudp dport 53 accept\n\t\tcounter packets")).isEmpty());
         line = listedLine;
