@@ -1681,11 +1681,14 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                             g.tail.drain(..cut);
                         }
                         // (the app may stop it: no room, or it's not one it takes; its word
-                        // comes as *_GOT. The rules may turn it off meanwhile: at once)
+                        // comes as *_GOT. The rules may turn it off meanwhile: at once.
+                        // A file sent waits up to SEND_WAIT for room: the app reads none
+                        // of it until the person accepts it; pages are read as they come)
+                        let stall = if g.what == kind::SEND { carry::back::send_wait() } else { carry::back::print_stall() };
                         let wrote = tokio::select! {
                             r = async {
                                 tokio::time::sleep(g.pace.wait(body.len(), conn.rtt(), Instant::now())).await;
-                                tokio::time::timeout(Duration::from_secs(120), g.s.write_all(body)).await
+                                tokio::time::timeout(stall, g.s.write_all(body)).await
                             } => Some(r),
                             _ = cut.until_off(this) => None,
                         };
@@ -1699,8 +1702,7 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                             let mut s = going.take().map(|g| g.s);
                             if let Some(s) = s.as_mut() { let _ = s.reset(1u32.into()); }
                             if wrote.is_err() {
-                                // (two minutes without room for a piece: it isn't read)
-
+                                // (so long without room for a piece: it isn't read)
                                 told(&mut w, n, false, "error").await;
                             } else {
                                 // (the app stopped it: its word may still come; if it doesn't, the shell gives up on it)

@@ -54,6 +54,12 @@ constexpr qint64 kMostPrint = qint64(1) << 30;   // carry::MOST_PRINT
 constexpr qint64 kMostFile = qint64(16) << 30;   // carry::MOST_FILE
 constexpr int kMostFiles = 1000;                  // at once, and waiting
 constexpr int kMostJobs = 16;                     // print jobs waiting
+// How long a file sent (Send to) may wait at the app: for the person's Accept
+// before any of it is read, for room for each piece meanwhile, and for the
+// word after its end. carry::back::SEND_WAIT, the same (a test there reads
+// this line); pages wait 5 minutes for room for a piece, as before
+constexpr qint64 kSendWaitMs = 600000;
+constexpr qint64 kPrintPieceMs = 300000;
 
 int64_t nowMs()
 {
@@ -380,7 +386,7 @@ void Courier::carry(Item &it)
             sent += got - 1;
             pages.add(piece.constData() + 1, got - 1);
             if (sent > kMostPrint) return dropped(QStringLiteral("big"));
-            if (!put(frame(kData, n, piece.constData() + 1, size_t(got - 1)), nowMs() + 300000)) return dropped(whyCut("error"));
+            if (!put(frame(kData, n, piece.constData() + 1, size_t(got - 1)), nowMs() + kPrintPieceMs)) return dropped(whyCut("error"));
         } else {
             if (sent >= it.size) break;
             got = ::read(it.fd, piece.data(), size_t(qMin<qint64>(piece.size(), it.size - sent)));
@@ -389,14 +395,15 @@ void Courier::carry(Item &it)
             // (it got shorter while it went)
             if (got == 0) return dropped(QStringLiteral("short"));
             sent += got;
-            if (!put(frame(kData, n, piece.constData(), size_t(got)), nowMs() + 300000)) return dropped(whyCut("error"));
+            // (Send to: the app reads none of it until the person accepts it)
+            if (!put(frame(kData, n, piece.constData(), size_t(got)), nowMs() + kSendWaitMs)) return dropped(whyCut("error"));
         }
     }
     r.bytes = sent;
     if (it.print && pages.pages > 0) r.pages = pages.pages;
-    if (!put(frame(kEnd, n, nullptr, 0), nowMs() + 300000)) return dropped(whyCut("error"));
+    if (!put(frame(kEnd, n, nullptr, 0), nowMs() + (it.print ? kPrintPieceMs : kSendWaitMs))) return dropped(whyCut("error"));
     // The app's word (or the line's), within 10 minutes of the end
-    const int64_t until = nowMs() + 600000;
+    const int64_t until = nowMs() + kSendWaitMs;
     while (nowMs() < until) {
         bool ok = false;
         std::string why;

@@ -250,6 +250,34 @@ pub mod keeper {
 /// "print-out" socket): wire.rs framing, each message's body starting with
 /// the shell's u32 number for it, one at a time
 pub mod back {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::Duration;
+
+    /// How long a file sent from the Zirah (Send to) may wait at the app:
+    /// for the person's Accept before any of it is read (the app reads none
+    /// of it until then), for room for each piece meanwhile, and for the
+    /// app's word after its end. The shell's kSendWaitMs (remoteprint.cpp) is
+    /// the same (a test reads it); the app's Accept card gives up a tenth
+    /// sooner, so its word comes in time
+    pub const SEND_WAIT: Duration = Duration::from_secs(600);
+    /// Pages: the most a piece waits for room at the app (they're read as they come)
+    pub const PRINT_STALL: Duration = Duration::from_secs(120);
+
+    static CLOCK: AtomicU32 = AtomicU32::new(1);
+    /// SEND_WAIT, or a shorter one for a check (shorter_clock)
+    pub fn send_wait() -> Duration {
+        SEND_WAIT / CLOCK.load(Ordering::Relaxed).max(1)
+    }
+    /// PRINT_STALL, the same way
+    pub fn print_stall() -> Duration {
+        PRINT_STALL / CLOCK.load(Ordering::Relaxed).max(1)
+    }
+    /// For the checks only: these waits `by` times shorter (1: as they are)
+    #[doc(hidden)]
+    pub fn shorter_clock(by: u32) {
+        CLOCK.store(by.max(1), Ordering::Relaxed);
+    }
+
     /// shell → line: JSON {"what": "print", "title", "copies"} or
     /// {"what": "send", "name", "size"} after the number: it starts
     pub const START: u8 = 0x01;
@@ -284,6 +312,17 @@ pub mod back {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // The shell's Send to wait is this one, so they can't drift apart
+    #[test]
+    fn send_wait_is_the_shells() {
+        let shell = include_str!("../../../shell/remoteprint.cpp");
+        let line = shell.lines().find(|l| l.starts_with("constexpr qint64 kSendWaitMs = ")).expect("kSendWaitMs in remoteprint.cpp");
+        let ms: u128 = line.trim_start_matches("constexpr qint64 kSendWaitMs = ").trim_end_matches(';').parse().unwrap();
+        assert_eq!(ms, back::SEND_WAIT.as_millis());
+        assert!(back::PRINT_STALL < back::SEND_WAIT);
+        assert_eq!(back::send_wait(), back::SEND_WAIT);
+    }
 
     fn png(w: u32, h: u32) -> Vec<u8> {
         let mut v = PNG_SIGNATURE.to_vec();

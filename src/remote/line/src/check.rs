@@ -616,6 +616,7 @@ async fn rules(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sen
     out.extend(rules_off_from_the_start(app, addr, zirah, shell).await);
     out.extend(rules_copy_one_way(app, addr, zirah, shell).await);
     out.extend(rules_every_way(app, addr, zirah, shell).await);
+    out.extend(send_waits(app, addr, zirah, shell).await);
     out.extend(rules_mid_file(app, addr, zirah, shell).await);
     out
 }
@@ -1024,6 +1025,138 @@ async fn table_take(s: Arc<Session>, heard: Heard, what: &'static str, k: u8, n:
     };
     heard.lock().unwrap().push(format!("{what} {n} {}", if whole { "whole" } else { "cut" }));
     let _ = s.got(k, n, whole, if whole { "" } else { "short" }).await;
+}
+
+/// How the app's word on a file from the Zirah may come (the review's L3):
+/// accepted late, declined, or never said
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Late {
+    Accept,
+    Decline,
+    Never,
+}
+
+/// The app's side of one that comes late: nothing read for `wait`, as the
+/// app reads nothing until the person accepts it
+async fn late_take(s: Arc<Session>, heard: Heard, what: &'static str, k: u8, n: u32, mut from: crate::app::Incoming, wait: Duration, late: Late) {
+    tokio::time::sleep(wait).await;
+    match late {
+        Late::Accept => table_take(s, heard, what, k, n, from).await,
+        Late::Decline => {
+            from.stop();
+            heard.lock().unwrap().push(format!("{what} {n} declined"));
+            let _ = s.got(k, n, false, "stopped").await;
+        }
+        // (late_session holds it, not read, no word, until the session ends)
+        Late::Never => drop(from),
+    }
+}
+
+/// One session: job `n` (`what`, `size` bytes) answered `late` after `wait`,
+/// then a small file sent at once after it. The shell's word on each, and
+/// how long the first took
+async fn late_session(
+    app: &Identity,
+    addr: SocketAddr,
+    zirah: &Peer,
+    shell: &mpsc::Sender<FromShell>,
+    job: (u32, &'static str, usize),
+    wait: Duration,
+    late: Late,
+) -> Result<(String, String, Duration), String> {
+    let _ = shell.send(FromShell::Rules { off: vec![] }).await;
+    let (jobs, rx) = mpsc::unbounded_channel();
+    *TABLE_JOBS.lock().unwrap() = Some(rx);
+    let s = Arc::new(Session::open(app, addr, Some(zirah), "Check App", "linux").await.map_err(|e| format!("{e:?}"))?);
+    s.sign_in("table").await?;
+    let (mut ev, input) = s.clone().run().await;
+    let heard: Heard = Default::default();
+    let (live_tx, mut live) = mpsc::channel::<()>(1);
+    let first = job.0;
+    {
+        let (s, heard) = (s.clone(), heard.clone());
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Some(e) = ev.recv().await {
+                let (what, k, n, from) = match e {
+                    Event::Go { .. } => {
+                        let _ = live_tx.try_send(());
+                        continue;
+                    }
+                    Event::Print { n, from, .. } => ("print", kind::PRINT_GOT, n, from),
+                    Event::Sent { n, from, .. } => ("send", kind::SEND_GOT, n, from),
+                    Event::Ended { .. } => break,
+                    _ => continue,
+                };
+                let (wait, late) = if n == first { (wait, late) } else { (Duration::ZERO, Late::Accept) };
+                if late == Late::Never {
+                    held.push(from);
+                    continue;
+                }
+                tokio::spawn(late_take(s.clone(), heard.clone(), what, k, n, from, wait, late));
+            }
+        });
+    }
+    if tokio::time::timeout(Duration::from_secs(10), live.recv()).await.is_err() {
+        let _ = input.send(Input::Bye).await;
+        return Err("never live".into());
+    }
+    AT_PRINTER.lock().unwrap().clear();
+    let t = std::time::Instant::now();
+    let _ = jobs.send(job);
+    let _ = jobs.send((first + 1, "send", 20_000));
+    let word = |n: u32| AT_PRINTER.lock().unwrap().iter().find(|l| l.starts_with(&format!("got {n} "))).cloned();
+    let mut took = None;
+    let until = crate::carry::back::send_wait() * 2 + wait;
+    while t.elapsed() < until && word(first + 1).is_none() {
+        if took.is_none() && word(first).is_some() {
+            took = Some(t.elapsed());
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let _ = input.send(Input::Bye).await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let said = |n: u32| word(n).unwrap_or_else(|| "nothing".into());
+    Ok((said(first), said(first + 1), took.unwrap_or_else(|| t.elapsed())))
+}
+
+/// Files sent from the Zirah wait for the person (the review's L3, the
+/// coordinator's A): the app reads none of it until Accept, so the door waits
+/// SEND_WAIT for room for each piece (pages only PRINT_STALL, as before). On
+/// a clock 60 times shorter (SEND_WAIT 10 s, PRINT_STALL 2 s): a 3 MB file
+/// accepted after 3 "minutes" comes whole; declined, or never answered, it
+/// ends (the latter once SEND_WAIT is over) and the next one still comes;
+/// pages not read for 5 "minutes" are given up at PRINT_STALL, as before
+async fn send_waits(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
+    use crate::carry::back;
+    let mut out = Vec::new();
+    back::shorter_clock(60);
+    let big = 3 << 20;
+    let minute = Duration::from_secs(1);
+    let cases: [(&str, (u32, &'static str, usize), Duration, Late); 4] = [
+        ("a 3 MB file accepted after 3 minutes", (91, "send", big), minute * 3, Late::Accept),
+        ("a 3 MB file declined after a minute", (93, "send", big), minute, Late::Decline),
+        ("a 3 MB file never answered", (95, "send", big), minute * 30, Late::Never),
+        ("3 MB of pages not read for 5 minutes", (97, "print", big), minute * 5, Late::Accept),
+    ];
+    for (name, job, wait, late) in cases {
+        let r = late_session(app, addr, zirah, shell, job, wait, late).await;
+        let (ok, said) = match &r {
+            Err(e) => (false, e.clone()),
+            Ok((first, next, took)) => {
+                let right = match (job.1, late) {
+                    ("send", Late::Accept) => first == &format!("got {} true ", job.0) && *took >= wait,
+                    ("send", Late::Decline) => first == &format!("got {} false stopped", job.0),
+                    ("send", _) => first == &format!("got {} false error", job.0) && *took >= back::send_wait(),
+                    _ => first == &format!("got {} false error", job.0) && *took < wait,
+                };
+                (right && next == &format!("got {} true ", job.0 + 1), format!("{first:?} after {took:.1?}, then {next:?}"))
+            }
+        };
+        out.push((ok, format!("send to waits: {name}: {said}")));
+    }
+    back::shorter_clock(1);
+    out
 }
 
 /// The rules at every way data goes, the app's own checks skipped as a
