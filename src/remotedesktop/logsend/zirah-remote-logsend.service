@@ -30,6 +30,10 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
+# /proc/<pid> folders only (review L4). Not ProtectProc=invisible: its peer
+# check reads the security service's /proc/<pid>/cgroup, and that service
+# is root's, which invisible would hide from this user
+ProcSubset=pid
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
