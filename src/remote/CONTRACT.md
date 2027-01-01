@@ -470,7 +470,10 @@ key, where)`, the kinds in linerules.h `addressKind`):
   VPNs use) and IPv6's unique local fc00::/7.
 - An internet relay's name leads only to public addresses: none of those,
   and none kept back (192.0.0/24, 198.18/15, 240/4, fec0::/10; NAT64's
-  64:ff9b::/96 only for a public IPv4 address).
+  64:ff9b::/96 only for a public IPv4 address; never RFC 8215's local
+  64:ff9b:1::/48, which a local NAT64 can take anywhere). (Not known: which
+  public addresses are the office's own, as its IPv6 prefix on the wire
+  it's on.)
 - Neither ever to loopback, link-local, a group, nothing (`::`, 0/8) or
   this computer's own addresses (looked at each time). IPv4 in IPv6
   (`::ffff:`) is its IPv4 address.
@@ -484,24 +487,32 @@ key, where)`, the kinds in linerules.h `addressKind`):
 - A relay given by its numbers works either way: nothing is looked up,
   and no `where` is kept for it.
 - When a name is first set, the page looks it up (as the service does:
-  resolved, over DNS alone), picks the kind most answers are (the
-  internet when as many are each), shows it, and saves it only when the
-  administrator does. A name set in 0.9.13 has no `where`: the first
-  lookup that answers after the update picks it the same way, it is kept
-  as `"guessed": true` and logged, and the page shows "Check: inside the
+  resolved, over DNS alone), picks the kind when all answers are that one
+  (answers of both kinds pick nothing: it says so, and the administrator
+  picks), shows it, and saves it only when the administrator does. A name
+  set in 0.9.13 has no `where`: the first lookup that answers after the
+  update picks it only when all its answers are one kind; it is kept as
+  `"guessed": true` and logged, and the page shows "Check: inside the
   office?" (or "on the internet?") until an administrator saves the relay.
+  A first lookup of both kinds decides nothing (one false answer inside
+  the office mustn't take the line there): it is kept as on the internet,
+  `"guessed": true, "mixed": true`, so only its answers on the internet
+  are used, and the page shows "Check: inside the office?" and says why,
+  until an administrator says. Later lookups never guess again.
 - In the security service's state.json, `remote.relay` stays as 0.9.13
   keeps it, `{"host", "port", "key"}`, since 0.9.13's check takes no other
-  field and takes a relay with one for none at all. The where is beside it:
-  `remote.relayWhere` `{"host", "where", "guessed"}` (`{}` for a relay by
-  its numbers), used only while its `host` is the relay's. 0.9.13 ignores
-  it and leaves it out when it saves, so going back to 0.9.13 and forward
-  again keeps the relay, its port and its key, and loses only the where:
-  the first lookup then guesses it again, with "Check: inside the
-  office?", as for a relay set in 0.9.13 (tests/remote0913.h holds
-  0.9.13's check, from 8548c1f6, for tst_remotesecond's
+  field and takes a relay with one for none at all. The where is in a
+  file of its own, root's, in the service's folder:
+  /var/lib/zirah-security/relay-where.json, `{"host", "key", "where",
+  "guessed"?, "mixed"?}` (no file for a relay by its numbers, or none),
+  used only while its `host` and `key` are the relay's. 0.9.13 writes
+  state.json again with only what it knows, but never this file, so going
+  back to 0.9.13 and forward again keeps the relay, its port, its key and
+  where an administrator said (or the guess), and a relay 0.9.13 set
+  meanwhile (another host or key) is guessed afresh (tests/remote0913.h
+  holds 0.9.13's check, from 8548c1f6, for tst_remotesecond's
   `relayBackAndForth`). D-Bus (`SetRemoteRelay`) and the status say
-  `where` and `guessed` in the relay object itself, as above.
+  `where`, `guessed` and `mixed` in the relay object itself, as above.
 
 The shell's messages for it:
 
@@ -516,7 +527,7 @@ The security service's: `RemoteDoor()` gets `relay` as in `start`;
 remove: the administrator's password to set, none to remove; `where`
 needed for a name, and a guess it ends) from Control Panel; the
 status JSON's `desktop` gets `relay` `{"host", "port", "key", "where",
-"guessed", "keptOut", "state", "why", "via"}` (state from the shell's `RemoteDoorState`, which gets
+"guessed", "mixed", "keptOut", "state", "why", "via"}` (state from the shell's `RemoteDoorState`, which gets
 `relay` as the line said) and `ownKey` (this Zirah's Ed25519 public key,
 64 hex: while remote desktop is on, the line's, only to the one who
 turned it on; while it's off, the caller's own, once made, as a relay is

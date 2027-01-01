@@ -39,8 +39,17 @@ class RemoteAccess : public QObject
 public:
     explicit RemoteAccess(QObject *parent = nullptr);
 
-    void load(const QJsonObject &saved);
+    // SAVED: state.json's "remote"; WHERE: the relay's where, as kept in a
+    // file of its own (whereSaved)
+    void load(const QJsonObject &saved, const QJsonObject &where = {});
     QJsonObject saved() const;
+    // Where the relay is, kept in a file of its own, relay-where.json in the
+    // service's folder ({"host", "key", "where", "guessed"?, "mixed"?}; {}
+    // for none, or a relay by its numbers): 0.9.13 writes state.json again
+    // with only what it knows, and "relay" as it takes it, but never this
+    // file, so going back and forth keeps what an administrator said. Used
+    // only for the same host and key
+    QJsonObject whereSaved() const;
     // At start: remote login running only if it's on (and not past its time)
     void applyAtStart(bool strict);
 
@@ -161,10 +170,15 @@ public:
         // A name's: "office" (it leads inside the office) or "internet";
         // "" for numbers, or a name set before Zirah asked (0.9.13) until
         // its first lookup; guessed: taken from that lookup, not yet said
-        // by an administrator
+        // by an administrator; mixed: that lookup's answers were of both
+        // kinds, so only its internet ones are used till then
         QString where;
         bool guessed = false;
-        bool operator==(const Relay &o) const { return host == o.host && port == o.port && key == o.key && where == o.where && guessed == o.guessed; }
+        bool mixed = false;
+        bool operator==(const Relay &o) const
+        {
+            return host == o.host && port == o.port && key == o.key && where == o.where && guessed == o.guessed && mixed == o.mixed;
+        }
     };
     static constexpr int kRelayPort = 443;
     // (the line tries the first four: the firewall lets it reach no more)
@@ -186,9 +200,6 @@ public:
     // ones). *KEPT_OUT: the other kind, when some were
     static QList<QHostAddress> usable(const QList<QHostAddress> &found, const QString &where, const QList<QHostAddress> &keep = {},
                                       const QString &key = QString(), QString *keptOut = nullptr);
-    // Where a relay is, as saved beside it ({"host", "where", "guessed"}; {}
-    // for one by its numbers): "relay" itself stays as 0.9.13 takes it
-    static QJsonObject relayWhereJson(const Relay &r);
     // "ip:port" or "[ip6]:port", as the line takes them
     static QString withPort(const QHostAddress &a, int port);
     // {host, port, key}, or {} to remove: "" or why not

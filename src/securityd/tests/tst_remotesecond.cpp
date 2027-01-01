@@ -480,9 +480,10 @@ private slots:
         // Kept with the rest, and back from it
         const QJsonObject saved = r.saved().value(QLatin1String("relay")).toObject();
         QCOMPARE(saved, (QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}}));
-        QCOMPARE(r.saved().value(QLatin1String("relayWhere")).toObject(), (QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}}));
+        QVERIFY(!r.saved().contains(QLatin1String("relayWhere")));
+        QCOMPARE(r.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}}));
         RemoteAccess again;
-        again.load(r.saved());
+        again.load(r.saved(), r.whereSaved());
         QVERIFY(again.relay() == r.relay());
         // (a saved one that doesn't pass the checks is none)
         QJsonObject broken = r.saved();
@@ -672,13 +673,21 @@ private slots:
         QCOMPARE(kind("64:ff9b:2::808:808"), QStringLiteral("internet"));
         QCOMPARE(kind("64:ff9b:0:1::808:808"), QStringLiteral("internet"));
         QCOMPARE(RemoteAccess::relayKeeps(QHostAddress(QStringLiteral("64:ff9b:1::a00:5")), kRelayKey, QStringLiteral("internet")), QStringLiteral("no"));
-        // What most answers are; as many each: on the internet
+        // The one kind all answers are (those of neither aside); both kinds: none
         const QHostAddress in(QStringLiteral("10.0.0.5")), in2(QStringLiteral("10.0.0.6")), out(QStringLiteral("203.0.113.5"));
-        QCOMPARE(linerules::whereOf({in, out}), QStringLiteral("internet"));
-        QCOMPARE(linerules::whereOf({in, in2, out}), QStringLiteral("office"));
+        QCOMPARE(linerules::whereOf({in, in2}), QStringLiteral("office"));
+        QCOMPARE(linerules::whereOf({out, QHostAddress(QStringLiteral("2001:db8::5"))}), QStringLiteral("internet"));
+        QCOMPARE(linerules::whereOf({in, out}), QString());
+        QCOMPARE(linerules::whereOf({in, in2, out}), QString());
         QCOMPARE(linerules::whereOf({in, QHostAddress(QStringLiteral("127.0.0.1"))}), QStringLiteral("office"));
         QCOMPARE(linerules::whereOf({QHostAddress(QStringLiteral("127.0.0.1"))}), QString());
         QCOMPARE(linerules::whereOf({}), QString());
+        QVERIFY(linerules::bothKinds({in, out}));
+        QVERIFY(linerules::bothKinds({in, in2, QHostAddress(QStringLiteral("2001:db8::5"))}));
+        QVERIFY(!linerules::bothKinds({in, in2}));
+        QVERIFY(!linerules::bothKinds({out, QHostAddress(QStringLiteral("127.0.0.1"))}));
+        QVERIFY(!linerules::bothKinds({in, QHostAddress(QStringLiteral("64:ff9b:1::808:808"))}));
+        QVERIFY(!linerules::bothKinds({}));
         // The one check, each way
         QCOMPARE(RemoteAccess::relayKeeps(in, kRelayKey, QStringLiteral("office")), QString());
         QCOMPARE(RemoteAccess::relayKeeps(out, kRelayKey, QStringLiteral("office")), QStringLiteral("internet"));
@@ -720,7 +729,7 @@ private slots:
 
         // An office relay's name turning public: kept out, said
         QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
-        QCOMPARE(r.saved().value(QLatin1String("relayWhere")).toObject().value(QLatin1String("where")).toString(), QStringLiteral("office"));
+        QCOMPARE(r.whereSaved().value(QLatin1String("where")).toString(), QStringLiteral("office"));
         QVERIFY(!r.saved().value(QLatin1String("relay")).toObject().contains(QLatin1String("where")));
         found({in});
         QCOMPARE(r.relayIps(), QStringList{"10.0.0.5"});
@@ -776,7 +785,6 @@ private slots:
         // said in the log and kept, until an administrator says
         QJsonObject old = r.saved();
         old.insert(QStringLiteral("relay"), QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}});
-        old.remove(QStringLiteral("relayWhere"));
         RemoteAccess was;
         QSignalSpy wasLookUp(&was, &RemoteAccess::lookUp), wasLogged(&was, &RemoteAccess::logged), wasChanged(&was, &RemoteAccess::changed);
         was.load(old);
@@ -801,10 +809,11 @@ private slots:
         QCOMPARE(wasNow.value(QLatin1String("where")).toString(), QStringLiteral("office"));
         QCOMPARE(wasNow.value(QLatin1String("guessed")).toBool(), true);
         QCOMPARE(was.saved().value(QLatin1String("relay")).toObject(), (QJsonObject{{"host", "relay.example.com"}, {"port", 443}, {"key", kRelayKey}}));
-        QCOMPARE(was.saved().value(QLatin1String("relayWhere")).toObject(), (QJsonObject{{"host", "relay.example.com"}, {"where", "office"}, {"guessed", true}}));
+        QCOMPARE(was.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}, {"guessed", true}}));
+        QVERIFY(!wasNow.value(QLatin1String("mixed")).toBool());
         // (kept as it was after a restart: not decided again)
         RemoteAccess later;
-        later.load(was.saved());
+        later.load(was.saved(), was.whereSaved());
         QCOMPARE(later.relay().where, QStringLiteral("office"));
         QVERIFY(later.relay().guessed);
         // (a later answer of the other kind: kept out, the guess stays)
@@ -824,7 +833,7 @@ private slots:
         QVERIFY(was.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}, {"guessed", true}}, m_uid).isEmpty());
         QVERIFY(!was.relay().guessed);
         QCOMPARE(was.relay().where, QStringLiteral("office"));
-        QCOMPARE(was.saved().value(QLatin1String("relayWhere")).toObject(), (QJsonObject{{"host", "relay.example.com"}, {"where", "office"}}));
+        QCOMPARE(was.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}));
         QCOMPARE(wasLookUp.size(), 0);
         QCOMPARE(was.relayIps(), QStringList{"10.0.0.6"});
         // (the first lookup of a relay whose answers are none of either: nothing decided)
@@ -835,21 +844,71 @@ private slots:
         nothing.lookedUp(nothingLookUp.takeLast().at(0).toULongLong(), {QHostAddress(QStringLiteral("127.0.0.1")), QHostAddress(QStringLiteral("fe80::1"))}, QString());
         QCOMPARE(nothing.relay().where, QString());
         QVERIFY(nothing.relayIps().isEmpty());
+        // A first lookup of both kinds decides nothing (one false answer
+        // inside the office mustn't take the line there): only its answers
+        // on the internet are used, and said so, till an administrator says
+        RemoteAccess both;
+        QSignalSpy bothLookUp(&both, &RemoteAccess::lookUp), bothLogged(&both, &RemoteAccess::logged);
+        both.load(old);
+        both.relayTick(home);
+        bothLogged.clear();
+        both.lookedUp(bothLookUp.takeLast().at(0).toULongLong(), {in, out, in2}, QString());
+        QCOMPARE(both.relay().where, QStringLiteral("internet"));
+        QVERIFY(both.relay().guessed);
+        QVERIFY(both.relay().mixed);
+        QCOMPARE(both.relayIps(), QStringList{"203.0.113.5"});
+        const QJsonObject bothNow = both.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("relay")).toObject();
+        QCOMPARE(bothNow.value(QLatin1String("where")).toString(), QStringLiteral("internet"));
+        QCOMPARE(bothNow.value(QLatin1String("guessed")).toBool(), true);
+        QCOMPARE(bothNow.value(QLatin1String("mixed")).toBool(), true);
+        QCOMPARE(bothNow.value(QLatin1String("keptOut")).toString(), QStringLiteral("office"));
+        QVERIFY(bothLogged.first().at(1).toString().startsWith(QStringLiteral("Zirah Remote: the relay relay.example.com was set up before Zirah asked where it is, and its first lookup points both inside the office and to the internet, so only its answers on the internet are used until an administrator says")));
+        QCOMPARE(both.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}, {"guessed", true}, {"mixed", true}}));
+        QCOMPARE(both.saved().value(QLatin1String("relay")).toObject(), (QJsonObject{{"host", "relay.example.com"}, {"port", 443}, {"key", kRelayKey}}));
+        // (kept over a restart, still of both kinds; later lookups decide nothing)
+        RemoteAccess bothLater;
+        bothLater.load(both.saved(), both.whereSaved());
+        QVERIFY(bothLater.relay() == both.relay());
+        remotetests::setClock(kStart + 4500);
+        both.relayTick(home);
+        both.lookedUp(bothLookUp.takeLast().at(0).toULongLong(), {in, in2}, QString());
+        QCOMPARE(both.relay().where, QStringLiteral("internet"));
+        QVERIFY(both.relay().mixed);
+        QVERIFY(both.relayIps().isEmpty());
+        // An administrator says it's inside the office: no longer a guess, its office answers used
+        QVERIFY(both.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
+        QVERIFY(!both.relay().guessed);
+        QVERIFY(!both.relay().mixed);
+        QCOMPARE(both.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}));
+        both.lookedUp(bothLookUp.takeLast().at(0).toULongLong(), {in, out, in2}, QString());
+        QCOMPARE(both.relayIps(), (QStringList{"10.0.0.5", "10.0.0.6"}));
+        // (or the internet, as shown: the same addresses, no longer a guess)
+        RemoteAccess shown;
+        QSignalSpy shownLookUp(&shown, &RemoteAccess::lookUp);
+        shown.load(bothLater.saved(), bothLater.whereSaved());
+        QVERIFY(shown.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}}, m_uid).isEmpty());
+        QVERIFY(!shown.relay().guessed);
+        QVERIFY(!shown.relay().mixed);
+        QCOMPARE(shown.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}}));
     }
 
     // Back to 0.9.13 and forward again: 0.9.13's own relay check and what it
     // keeps (tests/remote0913.h, from 8548c1f6) take the saved relay, key and
-    // all; the where beside it goes, so it's guessed again on the way back
+    // all; where it is stays in a file of its own (whereSaved), which 0.9.13
+    // never writes, so what an administrator said is kept on the way back
     void relayBackAndForth()
     {
         const QString home = QStringLiteral("wifi:home");
-        const QHostAddress in(QStringLiteral("10.0.0.5"));
+        const QHostAddress in(QStringLiteral("10.0.0.5")), out(QStringLiteral("203.0.113.5"));
         RemoteAccess r;
         QSignalSpy lookUp(&r, &RemoteAccess::lookUp);
         QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
         QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
         r.lookedUp(lookUp.takeLast().at(0).toULongLong(), {in}, QString());
-        const QJsonObject file = r.saved();
+        const QJsonObject file = r.saved(), whereFile = r.whereSaved();
+        QCOMPARE(whereFile, (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}));
+        QVERIFY(!file.contains(QLatin1String("relayWhere")));
+        QVERIFY(!file.value(QLatin1String("relay")).toObject().contains(QLatin1String("where")));
         // (the setting as 0.9.14 kept it at first, where inside "relay":
         // 0.9.13 took it for no relay at all)
         QCOMPARE(remote0913::checkRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}}, nullptr),
@@ -860,51 +919,92 @@ private slots:
         QCOMPARE(old.host, QStringLiteral("relay.example.com"));
         QCOMPARE(old.port, 4433);
         QCOMPARE(old.key, kRelayKey);
-        // 0.9.13 loads it and saves: the relay kept, the where beside it gone
+        // 0.9.13 loads it and saves: the relay kept (the where file it never touches)
         const QJsonObject back = remote0913::loadAndSave(file);
         QCOMPARE(back.value(QLatin1String("relay")).toObject(), file.value(QLatin1String("relay")).toObject());
-        QVERIFY(!back.contains(QLatin1String("relayWhere")));
-        // Forward again: the same relay and key, its where guessed from the first lookup
+        // Forward again: the same relay and key, and where an administrator said, no guess
         RemoteAccess forth;
         QSignalSpy forthLookUp(&forth, &RemoteAccess::lookUp);
-        forth.load(back);
+        forth.load(back, whereFile);
         QVERIFY(forth.hasRelay());
         QCOMPARE(forth.relay().host, QStringLiteral("relay.example.com"));
         QCOMPARE(forth.relay().port, 4433);
         QCOMPARE(forth.relay().key, kRelayKey);
-        QCOMPARE(forth.relay().where, QString());
+        QCOMPARE(forth.relay().where, QStringLiteral("office"));
+        QVERIFY(!forth.relay().guessed);
+        QVERIFY(forth.relay() == r.relay());
+        // (so a first lookup on the internet is kept out, not taken for a guess)
         forth.relayTick(home);
         QCOMPARE(forthLookUp.size(), 1);
-        forth.lookedUp(forthLookUp.takeLast().at(0).toULongLong(), {in}, QString());
+        forth.lookedUp(forthLookUp.takeLast().at(0).toULongLong(), {out}, QString());
         QCOMPARE(forth.relay().where, QStringLiteral("office"));
-        QVERIFY(forth.relay().guessed);
-        QCOMPARE(forth.relayIps(), QStringList{"10.0.0.5"});
-        // With no going back: the where as it was, no guess
-        RemoteAccess same;
-        same.load(file);
-        QCOMPARE(same.relay().where, QStringLiteral("office"));
-        QVERIFY(!same.relay().guessed);
-        QVERIFY(same.relay() == r.relay());
-        // (one for another host, as when 0.9.13 set another relay and kept
-        // an old "relayWhere" by chance: not used; nor one that doesn't pass)
-        QJsonObject other = file;
-        other.insert(QStringLiteral("relayWhere"), QJsonObject{{"host", "other.example.com"}, {"where", "internet"}});
+        QVERIFY(!forth.relay().guessed);
+        QVERIFY(forth.relayIps().isEmpty());
+        // A guess is kept the same way, of both kinds too; "mixed" only for a
+        // guess on the internet
+        QJsonObject guessedFile = whereFile;
+        guessedFile.insert(QStringLiteral("where"), QStringLiteral("internet"));
+        guessedFile.insert(QStringLiteral("guessed"), true);
+        guessedFile.insert(QStringLiteral("mixed"), true);
+        RemoteAccess guessed;
+        guessed.load(back, guessedFile);
+        QCOMPARE(guessed.relay().where, QStringLiteral("internet"));
+        QVERIFY(guessed.relay().guessed);
+        QVERIFY(guessed.relay().mixed);
+        QCOMPARE(guessed.whereSaved(), guessedFile);
+        QJsonObject saidMixed = whereFile;
+        saidMixed.insert(QStringLiteral("mixed"), true);
+        RemoteAccess notMixed;
+        notMixed.load(back, saidMixed);
+        QCOMPARE(notMixed.relay().where, QStringLiteral("office"));
+        QVERIFY(!notMixed.relay().mixed);
+        // Another relay set in 0.9.13 meanwhile (another host, or the same
+        // name with another key): the file isn't for it, so its where is
+        // taken from its first lookup
+        QJsonObject otherHost = back;
+        otherHost.insert(QStringLiteral("relay"), QJsonObject{{"host", "other.example.com"}, {"port", 4433}, {"key", kRelayKey}});
         RemoteAccess notThis;
-        notThis.load(other);
-        QVERIFY(notThis.hasRelay());
+        notThis.load(otherHost, whereFile);
+        QCOMPARE(notThis.relay().host, QStringLiteral("other.example.com"));
         QCOMPARE(notThis.relay().where, QString());
-        QJsonObject odd = file;
-        odd.insert(QStringLiteral("relayWhere"), QJsonObject{{"host", "relay.example.com"}, {"where", "moon"}});
-        RemoteAccess oddOne;
-        oddOne.load(odd);
-        QVERIFY(oddOne.hasRelay());
-        QCOMPARE(oddOne.relay().key, kRelayKey);
-        QCOMPARE(oddOne.relay().where, QString());
-        // (by its numbers: no where beside it, and 0.9.13 takes it as ever)
+        const QString otherKey = QStringLiteral("9fa238961da6ad38b1311eff6b331cee495a6d825e53e33bc26318b171bd9d35");
+        QJsonObject keyChanged = back;
+        keyChanged.insert(QStringLiteral("relay"), QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", otherKey}});
+        RemoteAccess newKey;
+        newKey.load(keyChanged, whereFile);
+        QCOMPARE(newKey.relay().key, otherKey);
+        QCOMPARE(newKey.relay().where, QString());
+        // A file that doesn't pass: the relay all the same, no where
+        for (const QJsonObject &bad : {QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "moon"}},
+                                       QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", 1}},
+                                       QJsonObject{{"host", "relay.example.com"}, {"where", "office"}}, QJsonObject{{"key", kRelayKey}, {"where", "office"}},
+                                       QJsonObject()}) {
+            RemoteAccess oddOne;
+            oddOne.load(back, bad);
+            QVERIFY(oddOne.hasRelay());
+            QCOMPARE(oddOne.relay().key, kRelayKey);
+            QCOMPARE(oddOne.relay().where, QString());
+        }
+        // (a where inside "relay", as 0.9.14 kept it at first, isn't taken:
+        // the file is the only place)
+        QJsonObject inside = back;
+        inside.insert(QStringLiteral("relay"), QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}});
+        RemoteAccess insideOne;
+        insideOne.load(inside);
+        QVERIFY(insideOne.hasRelay());
+        QCOMPARE(insideOne.relay().where, QString());
+        // By its numbers: no where file, and 0.9.13 takes it as ever; a file
+        // for its numbers isn't used (numbers need no where)
         QVERIFY(r.setRelay(QJsonObject{{"host", "203.0.113.5"}, {"port", 4433}, {"key", kRelayKey}}, m_uid).isEmpty());
-        QVERIFY(r.saved().value(QLatin1String("relayWhere")).toObject().isEmpty());
+        QVERIFY(r.whereSaved().isEmpty());
         QCOMPARE(remote0913::checkRelay(r.saved().value(QLatin1String("relay")).toObject(), nullptr), QString());
         QCOMPARE(remote0913::loadAndSave(r.saved()).value(QLatin1String("relay")).toObject(), r.saved().value(QLatin1String("relay")).toObject());
+        RemoteAccess numbers;
+        numbers.load(r.saved(), QJsonObject{{"host", "203.0.113.5"}, {"key", kRelayKey}, {"where", "office"}});
+        QCOMPARE(numbers.relay().where, QString());
+        // (no relay: no file)
+        QVERIFY(r.setRelay(QJsonObject(), m_uid).isEmpty());
+        QVERIFY(r.whereSaved().isEmpty());
     }
 
     // The fence's TCP door: the relay's own addresses at port 443, and only
@@ -1046,7 +1146,7 @@ private slots:
         QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
         const auto relayNow = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("relay")).toObject(); };
         // None: an empty relay in the status, all there
-        QCOMPARE(relayNow(), (QJsonObject{{"host", ""}, {"port", 443}, {"key", ""}, {"where", ""}, {"guessed", false}, {"keptOut", ""},
+        QCOMPARE(relayNow(), (QJsonObject{{"host", ""}, {"port", 443}, {"key", ""}, {"where", ""}, {"guessed", false}, {"mixed", false}, {"keptOut", ""},
                                           {"addresses", QJsonArray()}, {"found", ""}, {"used", false},
                                           {"state", ""}, {"why", ""}, {"via", ""}, {"address", ""}, {"since", 0}}));
         QVERIFY(r.setRelay(QJsonObject{{"host", "203.0.113.5"}, {"key", kRelayKey}}, m_uid).isEmpty());

@@ -26,6 +26,8 @@ Column {
     readonly property bool canTurnOn: Sharing.service && !Sharing.strict && !Sharing.busy
     // (the shell's "service-away", and the service not answering: the same words)
     readonly property string waitsForService: qsTr("Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.")
+    // (a relay set before Zirah asked where it is, whose first lookup was of both kinds)
+    readonly property string mixedWords: qsTr("This relay was set up before Zirah asked, and its first lookup pointed both inside the office and to the internet, so only its answers on the internet are used until an administrator says.")
     property string asking: ""          // login | desktop: the Turn on question is open
     property bool addingKey: false
     property bool fullPrint: false
@@ -802,7 +804,9 @@ Column {
                         color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                     // (set before Zirah asked where it is: its first lookup
-                    // decided, until an administrator saves it)
+                    // decided, until an administrator saves it; answers of
+                    // both kinds decided nothing, so only its internet ones
+                    // are used meanwhile)
                     Row {
                         visible: relayRow.set && relayRow.relay.guessed === true
                         width: parent.width
@@ -810,8 +814,10 @@ Column {
                         Text {
                             width: parent.width - checkWhere.width - 10
                             wrapMode: Text.Wrap
-                            text: (relayRow.relay.where === "office" ? qsTr("Check: inside the office?") : qsTr("Check: on the internet?")) + " "
-                                  + qsTr("This relay was set up before Zirah asked, so its first lookup picked this.")
+                            text: relayRow.relay.mixed === true
+                                  ? qsTr("Check: inside the office?") + " " + page.mixedWords
+                                  : (relayRow.relay.where === "office" ? qsTr("Check: inside the office?") : qsTr("Check: on the internet?")) + " "
+                                    + qsTr("This relay was set up before Zirah asked, so its first lookup picked this.")
                             color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                         }
                         LinkText { id: checkWhere; text: qsTr("Check…"); onClicked: page.settingRelay = true }
@@ -1442,12 +1448,14 @@ Column {
                            text: relayAsk.where === "office" ? qsTr("Its name must lead to the office’s own addresses, like 10.x or 192.168.x; other answers aren’t used.")
                                  : relayAsk.where === "internet" ? qsTr("Its name must lead to public addresses; answers inside the office aren’t used.")
                                  : relayAsk.lookIsThis && !relayAsk.look.done ? qsTr("Looking up %1…").arg(relayAsk.look.host)
+                                 : relayAsk.lookIsThis && relayAsk.look.mixed === true ? qsTr("%1 points both inside the office and to the internet.").arg(relayAsk.look.host) + " " + qsTr("Pick one.")
                                  : relayAsk.lookIsThis ? qsTr("%1 couldn’t be looked up from here.").arg(relayAsk.look.host) + " " + qsTr("Pick one.")
                                  : qsTr("Pick one.")
                            color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     Text { visible: relayAsk.where !== "" && !relayAsk.pickedByHand; width: parent.width; wrapMode: Text.Wrap
                            text: relayAsk.relay.guessed === true && relayAsk.typed === relayAsk.savedAddress
-                                 ? qsTr("This relay was set up before Zirah asked, so its first lookup picked this.") + " " + qsTr("Saving confirms it.")
+                                 ? (relayAsk.relay.mixed === true ? page.mixedWords : qsTr("This relay was set up before Zirah asked, so its first lookup picked this."))
+                                   + " " + qsTr("Saving confirms it.")
                                  : qsTr("Picked by where %1 points now. Check it before saving.").arg(relayAsk.look.host || relayAddress.text)
                            color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                 }

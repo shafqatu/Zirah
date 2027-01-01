@@ -143,8 +143,9 @@ inline QString addressKind(const QHostAddress &in)
 }
 
 // Which a relay's name is, by what it led to (a relay set before Zirah
-// asked, or the default shown when a name is first set): the kind most of
-// its answers are, "internet" when as many are each; "" when none is either
+// asked, or the default shown when a name is first set): the one kind all
+// its answers are (those of neither left out); "" when none is either, or
+// when they're of both kinds (bothKinds: one false answer mustn't decide)
 inline QString whereOf(const QList<QHostAddress> &found)
 {
     int office = 0, internet = 0;
@@ -153,8 +154,19 @@ inline QString whereOf(const QList<QHostAddress> &found)
         office += k == QLatin1String("office");
         internet += k == QLatin1String("internet");
     }
-    if (!office && !internet) return {};
-    return office > internet ? QStringLiteral("office") : QStringLiteral("internet");
+    if (office && !internet) return QStringLiteral("office");
+    if (internet && !office) return QStringLiteral("internet");
+    return {};
+}
+inline bool bothKinds(const QList<QHostAddress> &found)
+{
+    bool office = false, internet = false;
+    for (const QHostAddress &a : found) {
+        const QString k = addressKind(a);
+        office = office || k == QLatin1String("office");
+        internet = internet || k == QLatin1String("internet");
+    }
+    return office && internet;
 }
 
 struct Want {

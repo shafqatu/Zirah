@@ -106,6 +106,8 @@ QString addressOn(const QString &networkId)
         if (!e.ip().isLoopback() && !e.ip().isLinkLocal()) return e.ip().toString();
     return {};
 }
+// (below: a relay's host as an address, or null for a name)
+QHostAddress literal(const QString &host);
 }   // namespace
 
 RemoteAccess::RemoteAccess(QObject *parent) : QObject(parent) {}
@@ -125,7 +127,7 @@ static QJsonObject partJson(bool on, uint owner, qint64 until, int hours, const 
                        {"networks", networks}, {"choices", choices}};
 }
 
-void RemoteAccess::load(const QJsonObject &saved)
+void RemoteAccess::load(const QJsonObject &saved, const QJsonObject &whereFile)
 {
     m_held = saved.value(QLatin1String("held")).toObject();
     for (auto [part, key] : {std::pair{&m_login, "login"}, std::pair{&m_desktop, "desktop"}}) {
@@ -149,18 +151,22 @@ void RemoteAccess::load(const QJsonObject &saved)
     m_second = saved.value(QLatin1String("second")).toObject();
     // (a setting that doesn't pass today's checks is no relay.) "relay" as
     // 0.9.13 keeps it, host, port and key, since 0.9.13's check takes no
-    // other field; where it is (and whether that was guessed) beside it, in
-    // "relayWhere", used only while its host is the relay's: one 0.9.13 kept
-    // drops it, so the where is guessed again after going back and forth
-    const QJsonObject relay = saved.value(QLatin1String("relay")).toObject();
-    const QJsonObject where = saved.value(QLatin1String("relayWhere")).toObject();
-    QJsonObject withWhere = relay;
-    if (!relay.isEmpty() && where.value(QLatin1String("host")) == relay.value(QLatin1String("host"))) {
-        for (const char *k : {"where", "guessed"})
-            if (where.contains(QLatin1String(k))) withWhere.insert(QLatin1String(k), where.value(QLatin1String(k)));
-    }
+    // other field; where it is from its own file (whereSaved), only while
+    // that's for the same host and key (0.9.13 may have set another relay)
+    QJsonObject relay = saved.value(QLatin1String("relay")).toObject();
+    relay.remove(QStringLiteral("where"));
+    relay.remove(QStringLiteral("guessed"));
     Relay r;
-    if (!relay.isEmpty() && (checkRelay(withWhere, &r).isEmpty() || checkRelay(relay, &r).isEmpty())) m_relay = r;
+    if (!relay.isEmpty() && checkRelay(relay, &r).isEmpty()) {
+        const QString w = whereFile.value(QLatin1String("where")).toString();
+        if (literal(r.host).isNull() && whereFile.value(QLatin1String("host")).toString() == r.host
+            && whereFile.value(QLatin1String("key")).toString() == r.key && (w == QLatin1String("office") || w == QLatin1String("internet"))) {
+            r.where = w;
+            r.guessed = whereFile.value(QLatin1String("guessed")).toBool();
+            r.mixed = r.guessed && w == QLatin1String("internet") && whereFile.value(QLatin1String("mixed")).toBool();
+        }
+        m_relay = r;
+    }
     relayGone();
 }
 
@@ -170,16 +176,15 @@ QJsonObject RemoteAccess::saved() const
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
         {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter}, {"second", m_second},
-        {"relay", hasRelay() ? QJsonObject{{"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key}} : QJsonObject()},
-        {"relayWhere", hasRelay() ? relayWhereJson(m_relay) : QJsonObject()}};
+        {"relay", hasRelay() ? QJsonObject{{"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key}} : QJsonObject()}};
 }
 
-// Where the relay is, as saved beside it (see load): {} for one by its numbers
-QJsonObject RemoteAccess::relayWhereJson(const Relay &r)
+QJsonObject RemoteAccess::whereSaved() const
 {
-    if (r.where.isEmpty()) return {};
-    QJsonObject o{{"host", r.host}, {"where", r.where}};
-    if (r.guessed) o.insert(QStringLiteral("guessed"), true);
+    if (!hasRelay() || m_relay.where.isEmpty()) return {};
+    QJsonObject o{{"host", m_relay.host}, {"key", m_relay.key}, {"where", m_relay.where}};
+    if (m_relay.guessed) o.insert(QStringLiteral("guessed"), true);
+    if (m_relay.mixed) o.insert(QStringLiteral("mixed"), true);
     return o;
 }
 
@@ -502,7 +507,7 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             // (the relay: as set, what its lookups found, and its link as the line says)
             {"relay", QJsonObject{
                 {"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key},
-                {"where", m_relay.where}, {"guessed", m_relay.guessed}, {"keptOut", m_relayKeptOut},
+                {"where", m_relay.where}, {"guessed", m_relay.guessed}, {"mixed", m_relay.mixed}, {"keptOut", m_relayKeptOut},
                 {"addresses", QJsonArray::fromStringList(relayAddresses())}, {"found", m_relayFound == QLatin1String("yes") && relayIps().isEmpty() ? QStringLiteral("no") : m_relayFound},
                 {"used", relayUsed(networkId)},
                 {"state", m_relayLine.state}, {"why", m_relayLine.why}, {"via", m_relayLine.via},
@@ -1316,6 +1321,7 @@ QString RemoteAccess::setRelay(const QJsonObject &in, uint uid)
     // sets it (and so no longer a guess)
     if (literal(r.host).isNull() && r.where.isEmpty()) return QStringLiteral("Say whether the relay is inside the office or on the internet.");
     r.guessed = false;
+    r.mixed = false;
     if (r == m_relay) return {};
     // (the same name held to the other kind: looked up again)
     const bool other = r.host != m_relay.host || r.key != m_relay.key || r.where != m_relay.where;
@@ -1444,19 +1450,27 @@ void RemoteAccess::lookedUp(quint64 ask, const QList<QHostAddress> &found, const
 void RemoteAccess::guessWhere(const QList<QHostAddress> &found)
 {
     // A relay's name set before Zirah asked where it is (0.9.13): taken
-    // from its first lookup, once, and kept (saved) until an administrator
-    // says; this computer's own addresses aside
+    // from its first lookup, once, only when all its answers are one kind,
+    // and kept (saved) until an administrator says; this computer's own
+    // addresses aside. Answers of both kinds decide nothing (one false
+    // answer could take the line inside the office): only its internet
+    // ones are used till an administrator says
     QList<QHostAddress> others;
     const QList<QHostAddress> own = ownAddresses();
     for (const QHostAddress &f : found) if (!own.contains(plainAddress(f))) others << plainAddress(f);
-    const QString where = linerules::whereOf(others);
+    const bool mixed = linerules::bothKinds(others);
+    const QString where = mixed ? QStringLiteral("internet") : linerules::whereOf(others);
     if (where.isEmpty()) return;
     m_relay.where = where;
     m_relay.guessed = true;
+    m_relay.mixed = mixed;
     emit logged(QStringLiteral("remote"),
-                QStringLiteral("Zirah Remote: the relay %1 was set up before Zirah asked where it is; its first lookup points %2, so it’s taken to be %3 "
-                               "until an administrator says (Control Panel › Remote access › Relay)")
-                    .arg(relayShown(), where == QLatin1String("office") ? QStringLiteral("inside the office") : QStringLiteral("to the internet"), whereWords(where)),
+                mixed ? QStringLiteral("Zirah Remote: the relay %1 was set up before Zirah asked where it is, and its first lookup points both inside the office "
+                                       "and to the internet, so only its answers on the internet are used until an administrator says (Control Panel › Remote access › Relay)")
+                            .arg(relayShown())
+                      : QStringLiteral("Zirah Remote: the relay %1 was set up before Zirah asked where it is; its first lookup points %2, so it’s taken to be %3 "
+                                       "until an administrator says (Control Panel › Remote access › Relay)")
+                            .arg(relayShown(), where == QLatin1String("office") ? QStringLiteral("inside the office") : QStringLiteral("to the internet"), whereWords(where)),
                 qint64(m_desktop.owner));
 }
 

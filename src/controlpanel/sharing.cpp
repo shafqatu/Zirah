@@ -434,7 +434,9 @@ void SharingStatus::lookRelayUp(const QString &address)
             }
             arg.endArray();
         }
-        m_relayLookup = QVariantMap{{"typed", address}, {"host", host}, {"where", linerules::whereOf(found)}, {"done", true}};
+        // (answers of both kinds pick nothing: the page asks)
+        m_relayLookup = QVariantMap{{"typed", address}, {"host", host}, {"where", linerules::whereOf(found)},
+                                    {"mixed", linerules::bothKinds(found)}, {"done", true}};
         emit changed();
     });
 }

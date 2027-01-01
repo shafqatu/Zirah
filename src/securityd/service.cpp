@@ -81,6 +81,8 @@ const QString kLudoProgram = QStringLiteral("/usr/bin/zirah-ludo");
 const QString kPhoneEngine = QStringLiteral("/usr/libexec/zirah-phone-engine");
 const QString kPhoneBridge = QStringLiteral("/usr/libexec/zirah-phone-bridge");
 const QString kPhoneHotspots = QStringLiteral("/var/lib/zirah-security/phone-hotspots.json");
+// Where Zirah Remote's relay is, in a file 0.9.13 never writes (RemoteAccess::whereSaved)
+const QString kRelayWhere = QStringLiteral("/var/lib/zirah-security/relay-where.json");
 
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 // Seconds that only go by while the computer is awake: a corrected clock or a
@@ -3550,7 +3552,8 @@ void Service::loadState()
     m_quietUntil = s.value(QLatin1String("quietUntil")).toInteger();
     m_blocklists = s.value(QLatin1String("blocklists")).toObject(QJsonObject{{"malware", true}, {"trackers", false}});
     m_incoming = s.value(QLatin1String("incoming")).toArray();
-    m_remote.load(s.value(QLatin1String("remote")).toObject());
+    m_remote.load(s.value(QLatin1String("remote")).toObject(), readJson(kRelayWhere));
+    m_relayWhereWritten = readJson(kRelayWhere);
     m_hotspot.load(s.value(QLatin1String("hotspot")).toObject());
     QFile a(kState + QStringLiteral("/activity.json"));
     if (a.open(QIODevice::ReadOnly)) m_activity = QJsonDocument::fromJson(a.readAll()).array();
@@ -3562,4 +3565,11 @@ void Service::saveState()
               QJsonDocument(QJsonObject{{"level", m_level}, {"travel", m_travel.saved()}, {"offline", m_offline}, {"quietUntil", m_quietUntil},
                                         {"blocklists", m_blocklists}, {"incoming", m_incoming}, {"remote", m_remote.saved()},
                                         {"hotspot", m_hotspot.saved()}}));
+    // (Zirah Remote's relay's where, in its own file: RemoteAccess::whereSaved)
+    const QJsonObject where = m_remote.whereSaved();
+    if (where != m_relayWhereWritten) {
+        if (where.isEmpty()) QFile::remove(kRelayWhere);
+        else writeJson(kRelayWhere, QJsonDocument(where));
+        m_relayWhereWritten = where;
+    }
 }

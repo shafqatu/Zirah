@@ -453,6 +453,8 @@ private:
     void log(const QString &kind, const QString &text, qint64 uid = -1);
     void loadState();
     void saveState();
+    // (relay-where.json as last written: written again only when it changes)
+    QJsonObject m_relayWhereWritten;
     bool quietOn() const;
 
     snitch::Server m_server{this};
