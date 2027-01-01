@@ -246,9 +246,10 @@ Column {
                                 }
                                 Column {
                                     x: 8; y: 15
+                                    width: parent.width - 14   // (the lines stay inside the little screen in every language)
                                     spacing: 3
-                                    Text { text: "$ ssh " + (Sharing.userName || "alex") + "@…"; color: page.glow; font.family: page.t.monoFont; font.pixelSize: 9 }
-                                    Text { text: way.isOn ? qsTr("Welcome to Zirah") : qsTr("Connection refused"); color: page.c.mono ? page.c.text : way.isOn ? "#E2E8F0" : "#94A3B8"; font.family: page.t.monoFont; font.pixelSize: 9 }
+                                    Text { width: parent.width; elide: Text.ElideRight; text: "$ ssh " + (Sharing.userName || "alex") + "@…"; color: page.glow; font.family: page.t.monoFont; font.pixelSize: 9 }
+                                    Text { width: parent.width; elide: Text.ElideRight; text: way.isOn ? qsTr("Welcome to Zirah") : qsTr("Connection refused"); color: page.c.mono ? page.c.text : way.isOn ? "#E2E8F0" : "#94A3B8"; font.family: page.t.monoFont; font.pixelSize: 9 }
                                     Row {
                                         spacing: 3
                                         Text { text: "$"; color: page.glow; font.family: page.t.monoFont; font.pixelSize: 9 }
