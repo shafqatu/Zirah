@@ -33,6 +33,7 @@ Item {
     readonly property real diskTotal: (Lockers.disk.total || 0) + (Machines.totals.diskUsed || 0)
 
     Column {
+        id: topCol
         anchors.fill: parent
         anchors.margins: 10
         spacing: 2
@@ -144,8 +145,10 @@ Item {
         }
     }
 
-    // Podman's card: running as you, and the space used
+    // Podman's card: running as you, and the space used (in a window too short for it
+    // under the list, a small screen at 150 %, it waits for more room)
     Rectangle {
+        visible: y >= topCol.y + topCol.implicitHeight + 8
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.margins: 12
         height: cardCol.implicitHeight + 20

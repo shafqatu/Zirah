@@ -13,7 +13,9 @@ import "trail.js" as Trail
 Window {
     id: win
     width: 1240; height: 780
-    minimumWidth: 980; minimumHeight: 620
+    // (a small screen at 150 %, 1440 × 900: 960 × 566 between the top bar and
+    // the bottom; under 980 the sidebar floats over the page)
+    minimumWidth: 740; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -53,6 +55,12 @@ Window {
     property string tab: "overview"         // a container's tab: overview, logs, walls
     property string startImage: ""          // New container: the image it starts with
     property string filter: ""              // the sidebar's search
+    // Under 980 wide the sidebar isn't beside the page: the Sidebar button in the
+    // window's row floats it over the page (Control Panel's way); a pick, Esc or
+    // a click outside puts it away (the search in it keeps it while it's written in)
+    readonly property bool narrow: width < 980
+    property bool sideOpen: false
+    onNarrowChanged: sideOpen = false
     readonly property string section: ({ item: "containers", box: "boxes", project: "projects", newContainer: "containers", newBox: "boxes", vm: "vms", newVm: "vms" })[page] || page
     // Virtual machines don't need Podman
     readonly property bool vmPage: ["vms", "vm", "newVm", "discs", "copies"].includes(page)
@@ -281,6 +289,8 @@ Window {
                 .concat([{ id: "show:all", label: qsTr("All"), checked: BoxCommands.show === "all" }]) },
             { separator: true, menu: "view" },
             { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", words: qsTr("reload update again") },
+            { id: "sidebar", menu: "view", label: qsTr("Sidebar"), checked: !win.narrow || win.sideOpen, enabled: win.narrow,
+              reason: qsTr("Shown beside the page") },
             { id: "discsLookAgain", menu: "view", label: qsTr("Look for Disc Images Again"), words: qsTr("iso refresh") },
 
             { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: canGoBack && !asking, reason: qsTr("Nothing to go back to") },
@@ -384,11 +394,12 @@ Window {
         const v = page === "vm" ? Machines.machine(name) : {}
         const p = page === "project" && shown && shown.project ? shown.project : null
         switch (id) {
+        case "sidebar": sideOpen = narrow && !sideOpen; return
         case "newContainer": newContainer(""); return
         case "newBox": go("newBox"); return
         case "newVm": go("newVm"); return
         case "openProject": go("projects"); return
-        case "find": sidebar.focusSearch(); return
+        case "find": if (narrow) sideOpen = true; Qt.callLater(sidebar.focusSearch); return
         case "findSoftware": if (shown && shown.findSoftware) shown.findSoftware(); return
         case "tabOverview": tab = "overview"; return
         case "tabLogs": tab = "logs"; return
@@ -526,11 +537,22 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
             commands: commands
+            leading: [
+                SideButton {
+                    visible: win.narrow
+                    ink: titleBar.ink
+                    checked: win.sideOpen
+                    commands: commands
+                    onClicked: win.run("sidebar")
+                }
+            ]
         }
 
         Panel {
             id: sidePanel
             kind: "side"
+            visible: !win.narrow || win.sideOpen
+            z: win.narrow ? 61 : 0
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: 236
             height: frame.height - y - frame.gap
@@ -538,14 +560,16 @@ Window {
                 id: sidebar
                 anchors.fill: parent
                 current: win.section
-                onPicked: (p) => win.run(win.goIds[p])
+                onPicked: (p) => { win.sideOpen = false; win.run(win.goIds[p]) }
                 onSearched: (text) => { win.filter = text; if (!["all", "containers", "boxes"].includes(win.page)) win.go("all") }
             }
         }
 
+        SideShade { panel: sidePanel; shown: win.narrow && win.sideOpen; onDismissed: win.sideOpen = false }
+
         Panel {
             id: contentPanel
-            anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
+            anchors.left: win.narrow ? parent.left : sidePanel.right; anchors.leftMargin: frame.gap
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidePanel.y; height: sidePanel.height
 
