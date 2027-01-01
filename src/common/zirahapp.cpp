@@ -1,6 +1,7 @@
 #include "zirahapp.h"
 #include "caretrest.h"
 #include "commandbridge.h"
+#include "drawingcard.h"
 #include "helpmark.h"
 #include "nvidiaout.h"
 #include "passwordboxes.h"
@@ -42,17 +43,8 @@ bool gpuAccelerated()
 #ifdef Q_OS_MACOS
     return true;   // the Mac Whiteboard (src/whiteboard/files.cmake): Metal always draws
 #endif
-    // The same answer as /usr/bin/zirah-gpu-accelerated and the shell.
-    const QDir drm("/sys/class/drm");
-    for (const QString &card : drm.entryList({"card*"}, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        if (card.contains('-')) continue;
-        const QString driver = QFileInfo(QFile::symLinkTarget(drm.filePath(card + "/device/driver"))).fileName();
-        if (driver.isEmpty()) continue;
-        static const QStringList software{"virtio_gpu", "virtio-pci", "bochs-drm", "bochs", "simpledrm",
-                                          "simple-framebuffer", "vkms", "cirrus", "vboxvideo", "vmwgfx"};
-        return !software.contains(driver);
-    }
-    return false;
+    // The same answer as /usr/bin/zirah-gpu-accelerated and the shell (drawingcard.h)
+    return drawingcard::accelerated();
 }
 
 void prepareRendering()

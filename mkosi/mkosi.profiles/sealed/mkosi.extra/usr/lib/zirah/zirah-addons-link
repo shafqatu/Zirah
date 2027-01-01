@@ -24,8 +24,8 @@
 # to 0. After 3 starts in a row that didn't reach a working desktop, the
 # add-on is left out ("held"), so Zirah starts with the free driver and says
 # why; Control Panel › Drivers offers "Try again at the next restart". The
-# boot menu's "Zirah (safe graphics)" (nomodeset) leaves graphics add-ons
-# out for that start too.
+# boot menu's "Zirah (safe graphics)" (zirah.graphics=software) leaves
+# graphics add-ons out for that start too, as does nomodeset typed by hand.
 #
 # What it decided goes to /run/zirah/addons-boot.json (for zirah-updated
 # and Control Panel).
@@ -49,7 +49,7 @@ version=$(. /usr/lib/os-release; echo "${IMAGE_VERSION:-}")
 mkdir -p "$RUN" /run/zirah
 cmdline=$(cat /proc/cmdline 2>/dev/null)
 safe=no
-case " $cmdline " in *" nomodeset "*|*" zirah.addons=0 "*) safe=yes ;; esac
+case " $cmdline " in *" zirah.graphics=software "*|*" nomodeset "*|*" zirah.addons=0 "*) safe=yes ;; esac
 
 # Is IMG signed by a key Zirah trusts? The same check systemd makes in
 # userspace (a certificate in a verity.d folder signed the root hash), made

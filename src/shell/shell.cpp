@@ -35,6 +35,7 @@
 #include "plugins.h"
 #include "lendinfo.h"
 #include "typing.h"
+#include "drawingcard.h"
 #include <QScreen>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -838,20 +839,12 @@ QString ShellController::level() const
 
 void ShellController::detectGpu()
 {
-    // The DRM driver bound to the first card tells us whether there is a real GPU.
-    const QDir drm("/sys/class/drm");
-    for (const QString &card : drm.entryList({"card*"}, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        if (card.contains('-')) continue;   // connectors like card0-HDMI-A-1
-        const QString driver = QFileInfo(QFile::symLinkTarget(drm.filePath(card + "/device/driver"))).fileName();
-        if (driver.isEmpty()) continue;
-        m_gpuName = driver;
-        static const QStringList software{"virtio_gpu", "virtio-pci", "bochs-drm", "bochs", "simpledrm",
-                                          "simple-framebuffer", "vkms", "cirrus", "vboxvideo", "vmwgfx"};
-        m_gpuAccelerated = !software.contains(driver);
-        return;
-    }
-    m_gpuName = "none";
-    m_gpuAccelerated = false;
+    // The card the desktop is drawn on (the one the computer started on, not
+    // just the first: Intel and NVIDIA come in either order), and whether it
+    // draws itself (drawingcard.h). Quick Settings' "Graphics:" line names it.
+    const zirah::drawingcard::Card card = zirah::drawingcard::drawing();
+    m_gpuName = card.found() ? card.driver : QStringLiteral("none");
+    m_gpuAccelerated = zirah::drawingcard::accelerated(card);
 }
 
 // Decoration colours and blur follow the theme and the effects level.
