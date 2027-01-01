@@ -1235,6 +1235,7 @@ function fromZirah(buf) {
   if (b[0] === 1) return C.engine && C.engine.frame(b);
   if (b[0] === 2) return C.engine && C.engine.tiles(b);
   if (b[0] === 3) return C.sound && C.sound.packet(b.subarray(1));
+  if (b[0] === 4) return C.engine && C.engine.pointer(b);
   if (b[0] !== 16) return;
   let m;
   try {
@@ -2033,11 +2034,16 @@ async function feedWindow(feed) {
     away = setTimeout(() => bar.classList.add('away'), e.clientY < 90 ? 6000 : 2500);
   });
   let engine = null;
+  // (what comes before the engine is ready waits, in order: the pointer and
+  // pictures main.rs kept for this window first, then what came meanwhile;
+  // taken as it came, a kept pointer would undo a newer one)
+  let ready = false;
   const early = [];
   const channel = new api.Channel();
   const take = (b) => {
     if (b[0] === 1) return engine.frame(b);
     if (b[0] === 2) return engine.tiles(b);
+    if (b[0] === 4) return engine.pointer(b);
     if (b[0] !== 16) return;
     let m;
     try {
@@ -2049,7 +2055,7 @@ async function feedWindow(feed) {
   };
   channel.onmessage = (buf) => {
     const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-    if (!engine) {
+    if (!ready) {
       if (early.length < 240) early.push(b);
       return;
     }
@@ -2067,6 +2073,7 @@ async function feedWindow(feed) {
   // (its size comes with its first picture's SCREEN)
   await engine.go({ ...r.go, width: 0, height: 0 });
   for (const b of early.splice(0)) take(b);
+  ready = true;
 }
 
 // ---------------------------------------------------------------- start

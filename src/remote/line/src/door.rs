@@ -545,6 +545,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let system = plain_name(hello["system"].as_str().unwrap_or(""));
     let offers = wire::offered(&hello["offers"]);
     let come_back = offers.iter().any(|o| o == "come-back");
+    // (the app shows the pointer as its own: CONTRACT.md "One pointer")
+    let pointer = offers.iter().any(|o| o == "pointer");
     let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {
@@ -694,7 +696,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     }
     let agreed = desk::Agreed::of(&hello["desk"], desk::OFFER);
     st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone(), desk: agreed.names().to_vec() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, agreed).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, pointer, agreed).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -869,6 +871,7 @@ async fn live(
     group: &str,
     cipher: &str,
     come_back: bool,
+    pointer: bool,
     agreed: desk::Agreed,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
@@ -887,7 +890,7 @@ async fn live(
         &json!({"can": can, "width": hello["width"], "height": hello["height"], "codec": hello["codec"], "encoder": encoder, "group": group, "cipher": cipher}),
     )
     .await;
-    let _ = wire::write(&mut mwrite, to_screen::GO, &[(can == "use") as u8]).await;
+    let _ = wire::write(&mut mwrite, to_screen::GO, &[(can == "use") as u8, pointer as u8]).await;
     let mut rate = Rate::default();
     let _ = wire::write(&mut mwrite, to_screen::RATE, &rate.kbps.to_be_bytes()).await;
     let _ = wire::write(&mut mwrite, to_screen::CREDIT, &1u16.to_be_bytes()).await;
@@ -1007,6 +1010,10 @@ async fn live(
                     from_screen::FEED_SCREEN if body.len() >= 5 => {
                         let (w, h) = (wire::u16_at(&body, 1), wire::u16_at(&body, 3));
                         let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h, "feed": body[0]})).await;
+                    }
+                    // The pointer over a window's picture, to an app that shows it
+                    from_screen::POINTER_LOOK if pointer && crate::media::pointer_look(&body) => {
+                        let _ = wire::write(&mut send, kind::POINTER_LOOK, &body).await;
                     }
                     // (an older app reads past a kind it doesn't know)
                     from_screen::SCREENS => {

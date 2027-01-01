@@ -39,4 +39,25 @@ bool png(const Frame &frame, const Rect &rect, std::vector<uint8_t> &out)
     out.resize(size);
     return true;
 }
+
+bool pngRgba(const uint8_t *rgba, int width, int height, std::vector<uint8_t> &out)
+{
+    out.clear();
+    if (!rgba || width <= 0 || height <= 0) return false;
+    png_image image;
+    std::memset(&image, 0, sizeof image);
+    image.version = PNG_IMAGE_VERSION;
+    image.width = png_uint_32(width);
+    image.height = png_uint_32(height);
+    image.format = PNG_FORMAT_RGBA;
+    png_alloc_size_t size = 0;
+    if (!png_image_write_to_memory(&image, nullptr, &size, 0, rgba, width * 4, nullptr) || size == 0) return false;
+    out.resize(size);
+    if (!png_image_write_to_memory(&image, out.data(), &size, 0, rgba, width * 4, nullptr)) {
+        out.clear();
+        return false;
+    }
+    out.resize(size);
+    return true;
+}
 }

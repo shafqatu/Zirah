@@ -13,6 +13,14 @@
 // its spot already. A gap in the frame numbers, or a decoder error, stops the
 // deltas until the next key frame (the line asks the Zirah for one after a
 // gap; after a decoder error the page asks, by REFRESH).
+//
+// One pointer (CONTRACT.md "One pointer"): in "see and use" a Zirah that can
+// leaves its pointer out of the pictures and says its shape; this computer's
+// own pointer takes that shape over the picture (moving at once, as the
+// person's hand does), is hidden where the Zirah has none, and where the
+// pictures have it drawn in (a screen whose pointer can't be left out). When
+// someone at the Zirah (or an app there) moves it away from where this
+// computer put it, it is drawn here at its place until this pointer moves.
 'use strict';
 const ZirahLive = (function () {
   const supported = () => typeof window.VideoDecoder === 'function' && typeof window.EncodedVideoChunk === 'function';
@@ -52,7 +60,13 @@ const ZirahLive = (function () {
     Object.assign(ime.style, { position: 'absolute', left: '0px', top: '0px', width: '2px', height: '20px', opacity: '0', border: '0', padding: '0',
                                resize: 'none', overflow: 'hidden', outline: 'none', background: 'transparent', color: 'transparent', caretColor: 'transparent', zIndex: '0',
                                pointerEvents: 'none' });   // (clicks and the wheel are the picture's)
-    screen.append(pic, sharp);
+    // (the Zirah's pointer where it is, while that isn't under this computer's)
+    const mark = document.createElement('img');
+    mark.className = 'mark';
+    mark.alt = '';
+    mark.draggable = false;
+    mark.hidden = true;
+    screen.append(pic, sharp, mark);
     stage.append(screen, ring, ime);
     const pctx = pic.getContext('2d', { alpha: false, desynchronized: true });
     const tctx = sharp.getContext('2d');
@@ -82,11 +96,140 @@ const ZirahLive = (function () {
         const w = L.W / dpr, h = L.H / dpr;
         const left = Math.round((sw - w) / 2 * dpr) / dpr, top = Math.round((sh - h) / 2 * dpr) / dpr;
         Object.assign(screen.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
+        pointerFit();
         return;
       }
       const s = Math.min(sw / L.W, sh / L.H);
       const w = Math.round(L.W * s), h = Math.round(L.H * s);
       Object.assign(screen.style, { width: w + 'px', height: h + 'px', left: Math.round((sw - w) / 2) + 'px', top: Math.round((sh - h) / 2) + 'px' });
+      pointerFit();
+    }
+
+    // ---------------------------------------------------------- one pointer
+    // P.what: null (the Zirah says nothing: this computer's own arrow), 'none',
+    // 'shape', 'drawn'; P.at: where the Zirah's is, while it isn't under this one
+    const P = { what: null, png: null, url: '', w: 0, h: 0, hx: 0, hy: 0, sc: 1, img: null, at: null, made: '', n: 0 };
+    // WebKit takes a cursor of at most 128 of its points (a bigger one isn't shown)
+    const MOST_CURSOR = 128;
+    const cursorSet = (() => {
+      const t = 'url("data:,x") 1x';
+      if (window.CSS && CSS.supports) {
+        if (CSS.supports('cursor', 'image-set(' + t + ') 1 1, default')) return 'image-set';
+        if (CSS.supports('cursor', '-webkit-image-set(' + t + ') 1 1, default')) return '-webkit-image-set';
+      }
+      return '';
+    })();
+    // The picture's points to the Zirah's pixels
+    const scaleNow = () => {
+      const w = parseFloat(screen.style.width);
+      return L.W && w > 0 ? w / L.W : 0;
+    };
+    // The pointer's points to its pixels there: as the picture, but never
+    // smaller than on the Zirah's own screen (a 1920-wide screen in a window
+    // 1040 wide would have a 13-point arrow)
+    const pointerScale = (s) => Math.max(s, 1 / (P.sc || 1));
+    // (and at most a cursor's: the cursor and the mark alike)
+    const pointerSize = (s) => {
+      const ps = pointerScale(s);
+      return ps * Math.min(1, MOST_CURSOR / Math.max(P.w * ps, P.h * ps, 1));
+    };
+    function pointerFit() {
+      if (P.what !== 'shape' || !P.img) return;
+      const s = scaleNow();
+      const dpr = window.devicePixelRatio || 1;
+      const key = s.toFixed(4) + '@' + dpr + '#' + P.n;
+      if (!s || key === P.made) return placeMark();
+      P.made = key;
+      // Its size here: as big as on the Zirah's screen in the picture (no
+      // smaller than there), at most a cursor's
+      const ps = pointerSize(s);
+      const cw = P.w * ps, ch = P.h * ps;
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(cw * (cursorSet ? dpr : 1)));
+      c.height = Math.max(1, Math.round(ch * (cursorSet ? dpr : 1)));
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(P.img, 0, 0, c.width, c.height);
+      const hx = Math.min(Math.max(Math.round(P.hx * ps), 0), Math.max(0, Math.round(cw) - 1));
+      const hy = Math.min(Math.max(Math.round(P.hy * ps), 0), Math.max(0, Math.round(ch) - 1));
+      const url = c.toDataURL('image/png');
+      const image = cursorSet ? cursorSet + '(url("' + url + '") ' + (c.width / cw) + 'x)' : 'url("' + url + '")';
+      screen.style.cursor = image + ' ' + hx + ' ' + hy + ', default';
+      placeMark();
+    }
+    // The Zirah's pointer drawn where it is, while that isn't under this one
+    function placeMark() {
+      const s = scaleNow();
+      if (!P.at || P.what !== 'shape' || !P.url || !s) {
+        mark.hidden = true;
+        return;
+      }
+      // (its hot spot where the Zirah's is in the picture, at the size the cursor has)
+      const ps = pointerSize(s);
+      Object.assign(mark.style, { left: P.at.x * s - P.hx * ps + 'px', top: P.at.y * s - P.hy * ps + 'px', width: P.w * ps + 'px', height: P.h * ps + 'px' });
+      mark.hidden = false;
+    }
+    function pointerAs(what) {
+      P.what = what;
+      P.at = null;
+      if (what !== 'shape') {
+        P.made = '';
+        // (none over the picture: the Zirah hid it, or draws it in the picture)
+        screen.style.cursor = what === 'none' || what === 'drawn' ? 'none' : '';
+      }
+      placeMark();
+    }
+    // [4, what, …] (main.rs to_page POINTER, the line's media::pointer_look)
+    function pointer(b) {
+      if (L.stopped || L.can !== 'use' || b.length < 2) return;
+      const u16 = (i) => (b[i] << 8) | b[i + 1];
+      switch (b[1]) {
+        case 0: return pointerAs('none');
+        case 2: return pointerAs('drawn');
+        case 3:
+          if (b.length >= 6 && P.what === 'shape') {
+            P.at = { x: u16(2), y: u16(4) };
+            placeMark();
+          }
+          return;
+        case 4:
+          P.at = null;
+          placeMark();
+          return;
+        case 1: {
+          if (b.length < 12) return;
+          const n = ++P.n;
+          const png = b.subarray(12);
+          P.w = u16(2); P.h = u16(4); P.hx = u16(6); P.hy = u16(8);
+          P.sc = Math.min(Math.max(u16(10) / 120, 0.5), 8);
+          P.what = 'shape';
+          P.at = null;
+          if (P.url) URL.revokeObjectURL(P.url);
+          P.url = '';
+          P.img = null;
+          placeMark();
+          if (!png.length) {
+            // (too big to send, or the Zirah couldn't read it: this computer's own arrow)
+            P.made = '';
+            screen.style.cursor = '';
+            return;
+          }
+          P.url = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
+          mark.src = P.url;
+          const img = new Image();
+          img.onload = () => {
+            if (n !== P.n) return;
+            P.img = img;
+            P.made = '';
+            pointerFit();
+          };
+          img.onerror = () => { if (n === P.n) screen.style.cursor = ''; };
+          img.src = P.url;
+          return;
+        }
+        default: return;
+      }
     }
 
     // The window's size, for a Zirah that draws at it (go's view): its size
@@ -551,6 +694,7 @@ const ZirahLive = (function () {
       },
       frame,
       tiles,
+      pointer,
       /** The line's round trip, for the ring round the pointer past 80 ms */
       roundTrip(ms) {
         slow = ms > 80;
@@ -567,6 +711,7 @@ const ZirahLive = (function () {
         L.stopped = true;
         L.can = 'see';
         ring.classList.remove('on');
+        pointerAs(null);
         screen.classList.add('see');
       },
       focus: focusTarget,
@@ -586,6 +731,7 @@ const ZirahLive = (function () {
         if (L.dec) try { L.dec.close(); } catch (e) { /* closed */ }
         for (const t of L.tiles) t.bmp.close && t.bmp.close();
         L.tiles = [];
+        if (P.url) URL.revokeObjectURL(P.url);
         screen.remove();
         ring.remove();
         ime.remove();

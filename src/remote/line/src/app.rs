@@ -90,6 +90,10 @@ pub enum Event {
     /// Exact tiles (CONTRACT.md "Exact tiles"): u32 after, u16 count, then each u16 x, y, w, h, u32 length, PNG
     Tiles { feed: u8, body: Vec<u8> },
     Screen { feed: u8, width: u32, height: u32 },
+    /// The pointer over a window's picture (media::pointer_look, checked):
+    /// its bytes after the feed; the app shows it as its own (CONTRACT.md
+    /// "One pointer")
+    Pointer { feed: u8, look: Vec<u8> },
     /// The Zirah's screens: {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
     Screens(serde_json::Value),
     Clipboard(String),
@@ -753,6 +757,7 @@ impl Session {
                             None => continue,
                         },
                         kind::STATS => Event::Stats(stats_of(&v)),
+                        kind::POINTER_LOOK if crate::media::pointer_look(&m.1) => Event::Pointer { feed: m.1[0], look: m.1[1..].to_vec() },
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
                         kind::COME_BACK_KEY => {
                             // (the key moved out, its copies wiped)

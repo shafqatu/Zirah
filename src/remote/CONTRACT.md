@@ -114,7 +114,9 @@ FEED_SCREEN (u8 feed, then as FRAME, TILES and SCREEN: another of the app's
 windows) · `0x09` SCREENS JSON ("Several screens") · for work: `0x25`
 LAYOUT_SET `{"layout", "variant", "ok"}` · `0x26` SOUND one Opus packet of
 20 ms · `0x27` MIC `{"on", "why"}` · `0x28` CLIP u8 what, the copy · `0x29`
-CLIP_SET u32 n, u8 ok.
+CLIP_SET u32 n, u8 ok · `0x2a` POINTER_LOOK u8 feed, then as the app gets it
+("One pointer"; the door checks it and sends it on only to an app that
+offered `"pointer"`).
 
 To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"}` · `0x0b` TEXT
 UTF-8 · `0x0c` ASK u8 (1: the lock and power menu, 2: the microphone on,
@@ -126,7 +128,8 @@ text, 1 smooth motion) · `0x14` VIEW u16 width, u16 height, u16 scale in
 120ths (the app's window, "The app's window") · `0x15` SHOW u8 count, then
 each window's screen · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
-use, 0 see only) · `0x31` STOP.
+use, 0 see only), u8 (1: the app offered `"pointer"`, "One pointer") ·
+`0x31` STOP.
 
 ## The seal
 
@@ -771,6 +774,7 @@ Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED 
 `0x25` COME_BACK_KEY `{"key", "seconds"}` · `0x27` COME_BACK_RESULT
 `{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x45` SCREENS (if it
 offers `"screens"`; an older app skips it) · `0x60` SCREEN · `0x61` STATS ·
+`0x62` POINTER_LOOK (to an app that offered `"pointer"`: "One pointer") ·
 `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET ·
 `0x38` MIC · `0x39` CLIP_SET · `0x3a` FILE_GOT. Of STATS the app's line keeps
 only its numbers, by name (`kbps`, `sentKbps`, `gotKbps`, `rttMs`, `tripMs`,
@@ -783,7 +787,9 @@ for both (`wire::OFFERS`): `"come-back"` and `"second-step"` ("Coming
 back", "A second step") are used only when both ends offer them; the app
 sends VIEW (`"view"`, "The app's window") and SHOW (`"screens"`: with
 SCREENS and the feed byte, "Several screens") only to a Zirah that offered
-them. An older app (remote-v0.1.0) offers none of them and an older Zirah
+them; the Zirah leaves its pointer out of the pictures and sends
+POINTER_LOOK only to an app that offered `"pointer"` ("One pointer"). An
+older app (remote-v0.1.0, 0.1.1) offers none of them and an older Zirah
 none, so both go on as before. What's for work has a list of its own,
 `"desk"` ("For work").
 
@@ -987,6 +993,76 @@ theirs and the app doesn't scale the picture at all.
   make one at the old size; until 31 Dec 2026 that waited up to a second).
 - When someone here types the password, or the last one leaves, the twins
   go: this computer's own screens never changed.
+
+## One pointer
+
+From 0.9.14 (1 Jan 2027: "why do I see two cursors… other software like
+Citrix has a single cursor"). Before, the pictures had the Zirah's pointer
+drawn in them and the app's window had this computer's own over it: two,
+the drawn one a round trip behind. Now, as Citrix and other remote desktops
+do it, there is one: this computer's own pointer, in the Zirah's shape.
+
+- **Who.** In "see and use", with an app that offered `"pointer"` (GO's
+  second byte to the screen's program). See only, and an older app, keep
+  the pointer drawn in the pictures, as before (see only: the person at the
+  Zirah moves it).
+- **Its shape.** The compositor's capture plugin says each screen's pointer
+  picture, its size and its hot spot (`src/capture/zirah-pointer-v1.xml`,
+  `pointer.cpp`), to the screen's program alone (the gate, `gate.cpp`):
+  wlroots 0.18 has no protocol for it. It looks every 30 ms while the
+  screen's program watches (nothing runs otherwise), reads the picture back
+  only when it changed (its texture, size or hot spot, or the app whose
+  pointer it is drew it again: an animated one, at most every 100 ms) and
+  every 250 ms (a texture made again at the same address), and sends it
+  when its pixels differ, with the screen's scale. One it can't read (too
+  big, or the graphics won't) goes as its size alone. The screen's program
+  takes the pictures without the pointer (wlr-screencopy `overlay_cursor`
+  0) and sends POINTER_LOOK for each window whose screen's pointer changed.
+  Every session's screen program watches, saying whether its app shows the
+  pointer as its own (`leave_out` 1) or not (2: a vote to keep it in the
+  pictures, with no events and nothing read back, so a see-only session
+  costs the compositor nothing). A twin turned off and on again (Wayfire
+  makes its output anew) is hooked again.
+- **Where it can't be left out.** A screen whose pointer isn't on a plane
+  of its own has it painted into each frame. The covered screen's twins are
+  such screens, seen only from here: the plugin leaves the pointer out of
+  each of their frames while a screen's program whose app shows it watches,
+  and none whose app doesn't (see only, an older app) watches that twin
+  too. It's marked not visible after the frame's windows are drawn
+  (Wayfire's OVERLAY hook) and visible again when the frame is committed
+  (the output's precommit), so wlroots still tells the app whose pointer it
+  is that each frame was shown (X11 and animated pointers go on). A screen
+  someone at the Zirah looks at keeps it, and its pictures have it:
+  `drawn`, and the app shows none of its own over the picture (`drawn` 0
+  again only after half a second without it: another program's capture
+  that asks for the pointer has it painted in while that lasts).
+- **Moved by someone else.** When the Zirah's pointer isn't where the app
+  put it (3 of its pixels off, 250 ms after the app's last move: someone at
+  the Zirah, or an app there, moved it), `elsewhere` says where, and the app
+  draws the shape there over the picture, until its own pointer moves the
+  Zirah's again (`here`). Before the app's first move it's shown where it is.
+- **POINTER_LOOK** (`wire.rs` 0x62, not JSON; `media.rs` `pointer_look`
+  checks it, the door and the app both): u8 feed, u8 what, then
+  - 0 `none`: no pointer on that screen, or the app under it hid it: none over the picture;
+  - 1 `shape`: u16 width, u16 height (on the Zirah's screen, in its pixels,
+    1–512), u16 hot spot x, y (inside it), u16 the screen's scale in 120ths
+    (60–960), then a PNG (RGBA, at most 48 KiB) or nothing (too big to
+    send, or not read there: this computer's own arrow);
+  - 2 `drawn`: the pictures have it, none over the picture;
+  - 3 `elsewhere`: u16 x, y, the hot spot's place in the screen's pixels;
+  - 4 `here`.
+- **In the app** (`live.js`): the shape becomes the picture's CSS cursor,
+  at its size in the picture but never smaller than on the Zirah's own
+  screen (its pixels over the Zirah's scale: a 1920-wide screen in a
+  window 1040 wide would otherwise have a 13-point arrow), at most 128
+  points (WebKit's limit), drawn for this screen's scale (`image-set`), its
+  hot spot where the Zirah's is. A window of another screen has its own;
+  one opened in full screen gets the pointer as last said for it (main.rs
+  keeps each window's last shape and place till its page is there).
+- **Moving it.** The Zirah's pointer counts as the app's again (`here`)
+  only when the app's move reached the compositor (a screen whose place in
+  the desktop isn't known yet moves nothing, and the two would otherwise
+  take turns).
 
 ## Several screens
 

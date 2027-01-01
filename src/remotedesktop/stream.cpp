@@ -102,6 +102,16 @@ void Stream::fromLine(const media::Message &m)
         m_going = true;
         m_using = b[0] == 1 && m_options.mayUse;
         if (m_using && !m_screen.startInput(m_keys.keymapText())) m_using = false;
+        // One pointer (CONTRACT.md "One pointer"): the app shows it as its own, in
+        // the shape the Zirah says; the pictures go without it. (See only: drawn in
+        // them as before, for the person here moves it.) The first pictures are
+        // whole ones (below), so none has a pointer drawn before this
+        m_pointerApp = m_using && b.size() >= 2 && (b[1] & 1);
+        m_shapes = m_pointerApp && m_screen.canWatchPointer();
+        // (watched here whatever the app: one that shows the pictures' own
+        // pointer keeps it in a twin another session watches too)
+        m_screen.watchPointer(m_screen.canWatchPointer(), m_shapes);
+        if (m_shapes) m_screen.setPointerIn(false);
         m_control.send("live", QJsonObject{{QStringLiteral("encoder"), QString::fromLatin1(m_h264.name())},
                                            {QStringLiteral("fps"), m_options.fps},
                                            {QStringLiteral("can"), m_using ? QStringLiteral("use") : QStringLiteral("see")}});
@@ -193,7 +203,13 @@ void Stream::input(const media::Message &m)
             if (Feed *f = feed(b.size() >= 9 ? b[8] : 0); f && !f->screen.empty()) {
                 const Frame &pic = m_screen.latest(f->index);
                 const bool known = f->fresh && pic.width > 0;
-                m_screen.move(f->screen, int32_t(media::get32(b.data())), int32_t(media::get32(b.data() + 4)), known ? pic.width : 0, known ? pic.height : 0);
+                const bool moved = m_screen.move(f->screen, int32_t(media::get32(b.data())), int32_t(media::get32(b.data() + 4)), known ? pic.width : 0, known ? pic.height : 0);
+                // (the pointer comes to where the app's is: its own is the one again;
+                // not when it couldn't be moved, or the two would take turns)
+                if (moved && f->elsewhere) {
+                    f->elsewhere = false;
+                    pointerLook(*f, 4);
+                }
             }
         break;
     case media::kButton:
@@ -436,6 +452,8 @@ void Stream::look(Feed &f, const std::string &screen)
     f.failed = false;
     f.held = false;   // (a picture of the screen it showed: not this one's)
     f.retryAt = 0;
+    f.pointerTold = false;   // (this screen's pointer, when it says)
+    f.elsewhere = false;
     // (its window's size again, for this twin: covered, each one the size of the window showing it)
     f.view.again();
 }
@@ -807,6 +825,79 @@ void Stream::stats()
     m_encodeMs = 0;
 }
 
+void Stream::pointerLook(Feed &f, uint8_t what, const std::vector<uint8_t> &rest)
+{
+    std::vector<uint8_t> b{uint8_t(f.index), what};
+    b.insert(b.end(), rest.begin(), rest.end());
+    m_link.send(media::kPointerLook, b);
+}
+
+// The pointer over each window's picture, to an app that shows it as its own:
+// its shape when that changes, or none, or drawn in the picture; and where it
+// is when it isn't where the app put it (someone here moved it, or an app
+// here did), so the app shows it there, until the app's moves bring it back
+void Stream::pointers()
+{
+    if (!m_pointerApp || !m_going || m_ending) return;
+    // (the app's moves take a moment to reach the compositor and come back: the
+    // pointer counts as moved by another only once they have)
+    constexpr int64_t kSettleMs = 250;
+    constexpr int kNear = 3;
+    constexpr size_t kMostPng = 48 << 10;   // (the line's control stream takes 64 KiB at most)
+    for (auto &fp : m_feeds) {
+        if (!fp || fp->screen.empty()) continue;
+        Feed &f = *fp;
+        if (!m_shapes) {
+            // (no word of its shape here: the pictures have it, the app shows none of its own)
+            if (!f.pointerTold || f.pointerScreen != f.screen) {
+                f.pointerTold = true;
+                f.pointerScreen = f.screen;
+                pointerLook(f, 2);
+            }
+            continue;
+        }
+        const PointerLook *l = m_screen.pointerLook(f.screen);
+        if (!l || !l->number) continue;   // (it hasn't said yet)
+        if (!f.pointerTold || f.pointerScreen != f.screen || f.pointerNumber != l->number) {
+            f.pointerTold = true;
+            f.pointerScreen = f.screen;
+            f.pointerNumber = l->number;
+            f.elsewhere = false;   // (the app puts its own back at each of these)
+            if (l->drawn) {
+                pointerLook(f, 2);
+            } else if (!l->shown) {
+                pointerLook(f, 0);
+            } else {
+                std::vector<uint8_t> rest;
+                media::put16(rest, uint16_t(l->width));
+                media::put16(rest, uint16_t(l->height));
+                media::put16(rest, uint16_t(l->hotX));
+                media::put16(rest, uint16_t(l->hotY));
+                media::put16(rest, uint16_t(l->scale));
+                if (l->png.size() <= kMostPng) rest.insert(rest.end(), l->png.begin(), l->png.end());
+                pointerLook(f, 1, rest);
+            }
+        }
+        if (!l->shown || l->drawn || l->x < 0 || l->y < 0) continue;
+        const Screen::Moved &mv = m_screen.lastMove();
+        const bool ours = mv.at && mv.screen == f.screen && std::abs(l->x - mv.x) <= kNear && std::abs(l->y - mv.y) <= kNear;
+        if (ours) {
+            if (f.elsewhere) {
+                f.elsewhere = false;
+                pointerLook(f, 4);
+            }
+        } else if ((!mv.at || nowMs() - mv.at >= kSettleMs) && (!f.elsewhere || f.elsewhereX != l->x || f.elsewhereY != l->y)) {
+            f.elsewhere = true;
+            f.elsewhereX = l->x;
+            f.elsewhereY = l->y;
+            std::vector<uint8_t> rest;
+            media::put16(rest, uint16_t(std::clamp(l->x, 0, 65535)));
+            media::put16(rest, uint16_t(std::clamp(l->y, 0, 65535)));
+            pointerLook(f, 3, rest);
+        }
+    }
+}
+
 int Stream::run()
 {
     m_link.send(media::kHello, QJsonDocument(QJsonObject{{QStringLiteral("width"), m_screen.width()},
@@ -826,6 +917,7 @@ int Stream::run()
         view();
         for (auto &f : m_feeds)
             if (f) sendTiles(*f);
+        pointers();
         stats();
         m_screen.flush();
         m_screen.prepare();
@@ -839,6 +931,9 @@ int Stream::run()
         if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
         if (m_holdUntil) timeout = int(std::clamp<int64_t>(m_holdUntil - nowMs(), 0, timeout));
         if (m_showPending) timeout = int(std::clamp<int64_t>(m_showAt - nowMs(), 0, timeout));
+        // (the app's last move settled: whether the pointer stayed where it put it)
+        if (m_shapes && m_screen.lastMove().at && nowMs() - m_screen.lastMove().at < 260)
+            timeout = int(std::clamp<int64_t>(m_screen.lastMove().at + 260 - nowMs(), 0, timeout));
         for (auto &f : m_feeds)
             if (f)
                 if (const int64_t at = f->view.nextAt(nowMs())) timeout = int(std::clamp<int64_t>(at - nowMs(), 0, timeout));

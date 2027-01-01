@@ -8,8 +8,8 @@
 // they connected (they are installed setgid to it, which also keeps every app
 // from attaching to them; src/capture/capture.h). The rest go to programs
 // recognised by the executable they run: wlr-screencopy, export-dmabuf, the
-// virtual keyboard and pointer to Zirah Remote's screen program when the shell started
-// it (remote desktop); clipboard reading (data-control) and the virtual
+// virtual keyboard and pointer and the pointer's picture (zirah-pointer-v1) to
+// Zirah Remote's screen program when the shell started it (remote desktop); clipboard reading (data-control) and the virtual
 // keyboard to the shell; the session lock to zirah-lock;
 // gamma to wlsunset; output power to wlopm; output management to wlr-randr.
 // Listing and closing every

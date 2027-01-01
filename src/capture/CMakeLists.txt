@@ -46,6 +46,21 @@ foreach(kind client-header server-header private-code)
         COMMENT "wayland-scanner ${kind} zirah-capture-v1")
 endforeach()
 
+# The pointer's picture, for Zirah Remote's screen program (pointer.hpp; its
+# client side is built in src/remotedesktop from the same file)
+set(POINTER_XML ${CMAKE_CURRENT_SOURCE_DIR}/zirah-pointer-v1.xml)
+foreach(kind server-header private-code)
+    if(kind STREQUAL "server-header")
+        set(out ${CAPTURE_GEN}/zirah-pointer-v1-server-protocol.h)
+    else()
+        set(out ${CAPTURE_GEN}/zirah-pointer-v1-protocol.c)
+    endif()
+    add_custom_command(OUTPUT ${out}
+        COMMAND ${WAYLAND_SCANNER} ${kind} ${POINTER_XML} ${out}
+        DEPENDS ${POINTER_XML}
+        COMMENT "wayland-scanner ${kind} zirah-pointer-v1")
+endforeach()
+
 # --- Client library ----------------------------------------------------------
 add_library(zirah-capture-client STATIC
     capture.cpp capture.h
@@ -95,6 +110,10 @@ add_library(zirah-capture MODULE
     render.cpp render.hpp
     # The covered screen (Zirah Remote): the desktop on twins of the screens, this computer's own keys to the cover
     cover.cpp cover.hpp
+    # The pointer's picture, for Zirah Remote
+    pointer.cpp pointer.hpp
+    ${CAPTURE_GEN}/zirah-pointer-v1-server-protocol.h
+    ${CAPTURE_GEN}/zirah-pointer-v1-protocol.c
     # A friend who helps (src/friend): their mouse and keys, kept from what's covered here
     ../friend/plugin/hand.cpp ../friend/plugin/hand.hpp ../friend/plugin/rules.hpp
     ${CAPTURE_GEN}/zirah-capture-v1-server-protocol.h

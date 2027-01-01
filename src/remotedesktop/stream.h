@@ -74,6 +74,11 @@ private:
         int64_t bankAt = 0;
         double moving = 0;            // its frames' bytes lately, halving every quarter of a second (bank())
         int64_t movingAt = 0;
+        // What the app was told of the pointer over this window (pointers())
+        std::string pointerScreen;    // the screen it was told of
+        uint32_t pointerNumber = 0;   // PointerLook's number then
+        bool pointerTold = false, elsewhere = false;
+        int elsewhereX = -1, elsewhereY = -1;
     };
 
     void fromLine(const media::Message &m);
@@ -101,6 +106,8 @@ private:
     Feed *feed(int index);
     void send(Feed &f, uint8_t kind0, uint8_t kindN, const std::vector<uint8_t> &body);
     void stats();
+    void pointers();                   // the pointer over each window, to an app that shows it (kPointerLook)
+    void pointerLook(Feed &f, uint8_t what, const std::vector<uint8_t> &rest = {});
     void end(const char *why);
 
     Screen &m_screen;
@@ -118,6 +125,10 @@ private:
     Options m_options;
     std::vector<std::unique_ptr<Feed>> m_feeds;   // by index (none: no window for it now)
     bool m_going = false, m_using = false, m_ending = false;
+    // The app shows the pointer as its own (GO's second byte, in see and use):
+    // the pictures then go without it, where the compositor says its shape
+    // (m_shapes); where it can't, they have it and the app shows none
+    bool m_pointerApp = false, m_shapes = false;
     bool m_sharp = true;
     int m_credit = 0;       // frames the door lets go now: one each, never one without
     int m_kbps = 2500;      // the line's speed
