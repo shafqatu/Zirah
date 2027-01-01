@@ -866,7 +866,12 @@ If the app then says it had it whole after all (the reset came within a
 round trip of its last bytes, and an app that takes them at once had kept
 them), the door passes that on, and the company's log says what happened:
 "Sent a file to …: all of it had arrived when files from this Zirah were
-turned off", or the same for pages (re-review low 3). The app drops pages waiting for Print…
+turned off", or the same for pages (re-review low 3). The same words go when
+the stream wasn't reset, because the app had all of it already, and its word
+came after the part was turned off. When the rules turn off the last of a
+connection's two parts (printing, Send to), what's queued never goes, but
+the shell still waits for the word on one sent whole (10 minutes at most, or
+until the connection ends). The app drops pages waiting for Print…
 when printing goes off, and stops the file coming when Send to does. An older app (remote-v0.1.0, v0.1.1) skips the kind
 and finds the parts gone. Turned on again, a part is for connections from
 then: those in keep it off until they connect again. The log says each.
