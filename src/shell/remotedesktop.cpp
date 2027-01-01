@@ -597,9 +597,11 @@ void RemoteDesktop::fenceLine(QProcess *line)
         if (r.isError() || !why.isEmpty()) {
             qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held in the firewall (%s): it doesn't start",
                      qPrintable(why));
-            // (the firewall's refusal; not the service being away, or the
-            // line gone already: lineGone says why, systemd-run's failure)
-            if (!r.isError() && why.startsWith(QLatin1String("the firewall"))) setTrouble(QStringLiteral("firewall"));
+            // (the firewall's refusal, or its library not loaded; not the
+            // service being away, or the line gone already: lineGone says
+            // why, systemd-run's failure)
+            if (!r.isError() && why.startsWith(QLatin1String("the firewall's library"))) setTrouble(QStringLiteral("firewall-library"));
+            else if (!r.isError() && why.startsWith(QLatin1String("the firewall"))) setTrouble(QStringLiteral("firewall"));
             dropHeld();
             line->kill();
             killScope(m_lineUnit);

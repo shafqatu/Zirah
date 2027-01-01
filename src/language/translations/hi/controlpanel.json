@@ -3587,6 +3587,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "रिमोट ऐक्सेस और जिन ऐप को आप कनेक्शन स्वीकार करने देते हैं, वे यहाँ पहुँचे जा सकते हैं (सुरक्षा केंद्र)",
  "Remote desktop": "रिमोट डेस्कटॉप",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "रिमोट डेस्कटॉप शुरू नहीं हो सका: फ़ायरवॉल वैसे लोड नहीं है जैसे Zirah उसे रखता है, और रिमोट डेस्कटॉप सिर्फ़ उसके पीछे ही शुरू होता है। कंप्यूटर रीस्टार्ट करें, फिर इसे बंद करके दोबारा चालू करें।",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "रिमोट डेस्कटॉप शुरू नहीं हो सका: फ़ायरवॉल की लाइब्रेरी लोड नहीं हो सकी, और रिमोट डेस्कटॉप सिर्फ़ फ़ायरवॉल के पीछे ही शुरू होता है। कंप्यूटर रीस्टार्ट करें, फिर इसे बंद करके दोबारा चालू करें।",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "रिमोट डेस्कटॉप शुरू नहीं हो सका: आपके सेशन की अपनी सेवाएँ जवाब नहीं दे रहीं। लॉग आउट करके फिर से लॉग इन करें, फिर इसे बंद करके दोबारा चालू करें।",
  "Remote desktop is on": "रिमोट डेस्कटॉप चालू है",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "रिमोट डेस्कटॉप 10 मिनट में 5 बार रुक गया, इसलिए अभी यह बंद रहेगा। फिर से कोशिश करने के लिए इसे बंद करके दोबारा चालू करें।",

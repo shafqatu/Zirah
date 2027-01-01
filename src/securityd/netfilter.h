@@ -34,6 +34,8 @@ bool setRemoteWeb(bool on, bool *missing = nullptr);
 // (gone ones taken out: linerules::rescopedScript); and where it may start
 // connections (remote_line4, remote_line6, filled again). Each in one go:
 // one scope nft can't take, and it takes none of them
+// (whether libnftables, which writes it, could be loaded at all)
+bool lineLibraryLoaded();
 bool makeLineTable();
 bool takeLineTable();
 bool remakeLineTable(const QStringList &scopes, const linerules::Fence &fence);

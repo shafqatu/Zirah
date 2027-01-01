@@ -154,7 +154,8 @@ private:
     // Why the door couldn't open, for Control Panel (RemoteDoorState's
     // "trouble"): user-manager (systemd-run couldn't start the line's scope:
     // the person's own services don't answer), firewall (it couldn't be held
-    // there), stopped-often (5 times in 10 minutes: off until turned on
+    // there), firewall-library (the library that writes its rules there,
+    // libnftables, couldn't be loaded), stopped-often (5 times in 10 minutes: off until turned on
     // again); "" while it's open or off
     QString m_trouble;
     void setTrouble(const QString &why);

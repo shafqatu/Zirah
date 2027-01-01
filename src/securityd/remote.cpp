@@ -967,8 +967,8 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
     QJsonObject door{{"print", print.match(p).hasMatch() ? p : QString()}, {"sessions", sessions}, {"away", away}};
     // (why the door couldn't open, in the shell's one word: Control Panel says it)
     const QString trouble = state.value(QLatin1String("trouble")).toString();
-    if (trouble == QLatin1String("user-manager") || trouble == QLatin1String("firewall") || trouble == QLatin1String("stopped-often")
-        || trouble == QLatin1String("service-away"))
+    if (trouble == QLatin1String("user-manager") || trouble == QLatin1String("firewall") || trouble == QLatin1String("firewall-library")
+        || trouble == QLatin1String("stopped-often") || trouble == QLatin1String("service-away"))
         door.insert(QStringLiteral("trouble"), trouble);
     const bool relayMoved = relayFromDoor(state.value(QLatin1String("relay")).toObject());
     if (door == m_door && !used && !relayMoved) return;

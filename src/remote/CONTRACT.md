@@ -79,7 +79,7 @@ Control Panel never sees the keys or the six numbers.
 | `SaveRemoteKeys(json) → bool` | the line's new keys, saved once |
 | `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it |
 | `RemotePairingClosed(why)` | time or tries |
-| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `stopped-often` (5 starts in 10 minutes, none of them for one of those), `service-away` (the security service went from the bus, so its line was let go until it's back); any other word is left out |
+| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `firewall-library` (it couldn't, as the library that writes its rules, libnftables, couldn't be loaded), `stopped-often` (5 starts in 10 minutes, none of them for one of those), `service-away` (the security service went from the bus, so its line was let go until it's back); any other word is left out |
 | `RemoteDoorLog(text)` | a line in Security Center |
 | `FenceRemoteLine(pid) → why` | the line, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Held in the firewall"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it (a why that starts "the firewall" is the firewall's refusal: `trouble` `firewall`) |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
@@ -611,6 +611,8 @@ table's chains accept.
   (status 1) before the line was held, as it does when it can't reach the
   person's own service manager (log out and back in); `firewall` when the
   security service wouldn't hold it (restart the computer);
+  `firewall-library` when it couldn't, as the firewall's library
+  (libnftables) couldn't be loaded (restart the computer);
   `service-away` while the security service is away (below: it starts
   again by itself); else `stopped-often`. It's cleared when the line is
   ready, and when remote desktop is turned on.

@@ -3592,6 +3592,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "Afstandtoegang en programme wat jy verbindings laat aanvaar, kan hier bereik word (Sekuriteitsentrum)",
  "Remote desktop": "Afstandwerkskerm",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "Afstandwerkskerm kon nie begin nie: die brandmuur is nie gelaai soos Zirah dit het nie, en afstandwerkskerm begin net daaragter. Herbegin die rekenaar, skakel dit dan af en weer aan.",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "Afstandwerkskerm kon nie begin nie: die brandmuur se biblioteek kon nie gelaai word nie, en afstandwerkskerm begin net agter die brandmuur. Herbegin die rekenaar, skakel dit dan af en weer aan.",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Afstandwerkskerm kon nie begin nie: jou sessie se eie dienste antwoord nie. Meld af en weer aan, skakel dit dan af en weer aan.",
  "Remote desktop is on": "Afstandwerkskerm is aan",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Afstandwerkskerm het 5 keer in 10 minute gestop, so dit bly vir nou af. Skakel dit af en weer aan om weer te probeer.",

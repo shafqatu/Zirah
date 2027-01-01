@@ -3561,6 +3561,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "Akses jarak jauh dan aplikasi yang Anda izinkan menerima koneksi dapat dijangkau di sini (Pusat Keamanan)",
  "Remote desktop": "Desktop jarak jauh",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "Desktop jarak jauh tidak bisa dimulai: firewall tidak dimuat seperti yang diatur Zirah, dan desktop jarak jauh hanya dimulai di baliknya. Mulai ulang komputer, lalu matikan dan nyalakan lagi.",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "Desktop jarak jauh tidak bisa dimulai: pustaka firewall tidak bisa dimuat, dan desktop jarak jauh hanya dimulai di balik firewall. Mulai ulang komputer, lalu matikan dan nyalakan lagi.",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Desktop jarak jauh tidak bisa dimulai: layanan sesi Anda sendiri tidak menjawab. Keluar lalu masuk lagi, lalu matikan dan nyalakan lagi.",
  "Remote desktop is on": "Desktop jarak jauh aktif",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Desktop jarak jauh berhenti 5 kali dalam 10 menit, jadi untuk sekarang tetap mati. Matikan dan nyalakan lagi untuk mencoba sekali lagi.",

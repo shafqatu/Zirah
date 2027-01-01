@@ -3591,6 +3591,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "Ekstern tilgang og apper du lar ta imot tilkoblinger, kan nås her (Sikkerhetssenter)",
  "Remote desktop": "Eksternt skrivebord",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "Eksternt skrivebord kunne ikke starte: brannmuren er ikke lastet slik Zirah har den, og eksternt skrivebord starter bare bak den. Start datamaskinen på nytt, og slå det så av og på igjen.",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "Eksternt skrivebord kunne ikke starte: brannmurens bibliotek kunne ikke lastes, og eksternt skrivebord starter bare bak brannmuren. Start datamaskinen på nytt, og slå det så av og på igjen.",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Eksternt skrivebord kunne ikke starte: øktens egne tjenester svarer ikke. Logg ut og inn igjen, og slå det så av og på igjen.",
  "Remote desktop is on": "Eksternt skrivebord er på",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Eksternt skrivebord stoppet 5 ganger på 10 minutter, så det forblir av foreløpig. Slå det av og på igjen for å prøve en gang til.",

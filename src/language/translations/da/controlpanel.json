@@ -3591,6 +3591,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "Fjernadgang og apps, du lader acceptere forbindelser, kan nås her (Sikkerhedscenter)",
  "Remote desktop": "Fjernskrivebord",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "Fjernskrivebordet kunne ikke starte: firewallen er ikke indlæst, som Zirah har den, og fjernskrivebordet starter kun bag den. Genstart computeren, og slå det så fra og til igen.",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "Fjernskrivebordet kunne ikke starte: firewallens bibliotek kunne ikke indlæses, og fjernskrivebordet starter kun bag firewallen. Genstart computeren, og slå det så fra og til igen.",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Fjernskrivebordet kunne ikke starte: din sessions egne tjenester svarer ikke. Log ud og ind igen, og slå det så fra og til igen.",
  "Remote desktop is on": "Fjernskrivebord er slået til",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Fjernskrivebordet stoppede 5 gange på 10 minutter, så det forbliver slået fra indtil videre. Slå det fra og til igen for at prøve en gang til.",

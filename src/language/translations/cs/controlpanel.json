@@ -3617,6 +3617,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "K vzdálenému přístupu a aplikacím, kterým povolíte přijímat připojení, se zde lze dostat (Centrum zabezpečení)",
  "Remote desktop": "Vzdálená plocha",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "Vzdálenou plochu se nepodařilo spustit: firewall není načtený tak, jak ho má Zirah, a vzdálená plocha se spouští jen za ním. Restartujte počítač, pak ji vypněte a znovu zapněte.",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "Vzdálenou plochu se nepodařilo spustit: knihovnu firewallu se nepodařilo načíst, a vzdálená plocha se spouští jen za firewallem. Restartujte počítač, pak ji vypněte a znovu zapněte.",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Vzdálenou plochu se nepodařilo spustit: vlastní služby vaší relace neodpovídají. Odhlaste se a znovu přihlaste, pak ji vypněte a znovu zapněte.",
  "Remote desktop is on": "Vzdálená plocha je zapnuta",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Vzdálená plocha se za 10 minut 5krát zastavila, a proto teď zůstane vypnutá. Vypněte ji a znovu zapněte, abyste to zkusili znovu.",

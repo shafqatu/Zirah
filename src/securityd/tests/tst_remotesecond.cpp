@@ -1261,7 +1261,7 @@ private slots:
         QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
         const auto trouble = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("trouble")).toString(); };
         QCOMPARE(trouble(), QString());
-        for (const char *word : {"user-manager", "firewall", "stopped-often", "service-away"}) {
+        for (const char *word : {"user-manager", "firewall", "firewall-library", "stopped-often", "service-away"}) {
             r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", word}});
             QCOMPARE(trouble(), QString::fromLatin1(word));
         }

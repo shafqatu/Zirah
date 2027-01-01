@@ -3609,6 +3609,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "له لرې رسائي او هغه ايپونه چې تاسو ورته د کنېکشن منلو اجازه ورکړې، دلته ورته رسېدے شي (د حفاظت مرکز)",
  "Remote desktop": "ريموټ ډېسکټاپ",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "ريموټ ډېسکټاپ شروع نۀ شو: فائر وال داسې نۀ دے لوډ شوے لکه زره چې يې لري، او ريموټ ډېسکټاپ يوازې د هغې شاته شروع کېږي. کمپيوټر بيا شروع کړئ، بيا يې بند کړئ او بيا آن کړئ.",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "ريموټ ډېسکټاپ شروع نۀ شو: د فائر وال لائبرېري لوډ نۀ شوه، او ريموټ ډېسکټاپ يوازې د فائر وال شاته شروع کېږي. کمپيوټر بيا شروع کړئ، بيا يې بند کړئ او بيا آن کړئ.",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "ريموټ ډېسکټاپ شروع نۀ شو: ستاسو د سېشن خپل سروسز ځواب نۀ ورکوي. سائن آؤټ وکړئ او بيا سائن اِن وکړئ، بيا يې بند کړئ او بيا آن کړئ.",
  "Remote desktop is on": "ريموټ ډېسکټاپ آن دے",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "ريموټ ډېسکټاپ په 10 منټونو کښې 5 ځله بند شو، نو اوس به بند پاتې شي. د بيا کوشش دپاره يې بند کړئ او بيا آن کړئ.",

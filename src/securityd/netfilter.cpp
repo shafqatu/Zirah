@@ -40,6 +40,7 @@ bool nft(const QByteArray &script, QByteArray *out = nullptr, const QStringList 
 // that no headers are needed: its calls below are its stable interface.
 struct LineNft {
     QMutex lock;
+    bool library = false;   // libnftables opened, with the calls it should have
     void *ctx = nullptr;
     int (*run)(void *, const char *) = nullptr;
     const char *(*output)(void *) = nullptr;
@@ -66,6 +67,7 @@ LineNft &lineNft()
             qWarning("zirah-securityd: libnftables hasn't the calls it should: Zirah Remote's line can't be held");
             return false;
         }
+        n.library = true;
         // (NFT_CTX_DEFAULT: its netlink socket opened now, kept to the end,
         // and to this service: no program it starts gets it)
         n.ctx = make(0);
@@ -149,6 +151,11 @@ bool setRemoteWeb(bool on, bool *missing)
     // stopped with this service, say)
     if (missing) *missing = !nft({}, nullptr, {QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"), QStringLiteral("remote_web")});
     return false;
+}
+
+bool lineLibraryLoaded()
+{
+    return lineNft().library;
 }
 
 bool makeLineTable()

@@ -3609,6 +3609,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "اس نیٹ ورک سے دور سے رسائی اور وہ ایپس پہنچ میں ہوں گی جنہیں آپ نے کنکشن قبول کرنے کی اجازت دی ہے (حفاظتی مرکز)",
  "Remote desktop": "ریموٹ ڈیسک ٹاپ",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "ریموٹ ڈیسک ٹاپ شروع نہیں ہو سکا: فائر وال اس طرح لوڈ نہیں جیسے زرہ اسے رکھتا ہے، اور ریموٹ ڈیسک ٹاپ صرف اسی کے پیچھے شروع ہوتا ہے۔ کمپیوٹر دوبارہ شروع کریں، پھر اسے بند کر کے دوبارہ آن کریں۔",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "ریموٹ ڈیسک ٹاپ شروع نہیں ہو سکا: فائر وال کی لائبریری لوڈ نہیں ہو سکی، اور ریموٹ ڈیسک ٹاپ صرف فائر وال کے پیچھے شروع ہوتا ہے۔ کمپیوٹر دوبارہ شروع کریں، پھر اسے بند کر کے دوبارہ آن کریں۔",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "ریموٹ ڈیسک ٹاپ شروع نہیں ہو سکا: آپ کے سیشن کی اپنی سروسز جواب نہیں دے رہیں۔ سائن آؤٹ کر کے دوبارہ سائن اِن کریں، پھر اسے بند کر کے دوبارہ آن کریں۔",
  "Remote desktop is on": "ریموٹ ڈیسک ٹاپ آن ہے",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "ریموٹ ڈیسک ٹاپ 10 منٹ میں 5 بار رک گیا، اس لیے ابھی یہ بند رہے گا۔ دوبارہ کوشش کرنے کے لیے اسے بند کر کے دوبارہ آن کریں۔",

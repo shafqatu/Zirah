@@ -3703,6 +3703,7 @@
  "Remote access and apps you let accept connections can be reached here (Security Center)": "يمكن الوصول هنا إلى الوصول عن بعد والتطبيقات التي تسمح لها بقبول الاتصالات (مركز الأمان)",
  "Remote desktop": "سطح المكتب البعيد",
  "Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.": "تعذّر بدء سطح المكتب البعيد: جدار الحماية غير محمَّل كما يعدّه زره، ولا يبدأ سطح المكتب البعيد إلا خلفه. أعد تشغيل الكمبيوتر، ثم أوقفه وشغّله مرة أخرى.",
+ "Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.": "تعذّر بدء سطح المكتب البعيد: تعذّر تحميل مكتبة جدار الحماية، ولا يبدأ سطح المكتب البعيد إلا خلف جدار الحماية. أعد تشغيل الكمبيوتر، ثم أوقفه وشغّله مرة أخرى.",
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "تعذّر بدء سطح المكتب البعيد: خدمات جلستك نفسها لا تستجيب. سجّل الخروج ثم ادخل مجددًا، ثم أوقفه وشغّله مرة أخرى.",
  "Remote desktop is on": "سطح المكتب البعيد قيد التشغيل",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "توقف سطح المكتب البعيد 5 مرات خلال 10 دقائق، لذا يبقى متوقفًا الآن. أوقفه وشغّله مرة أخرى لتحاول من جديد.",

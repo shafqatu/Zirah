@@ -1590,7 +1590,9 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
     if (scope.isEmpty()) return QStringLiteral("wait");
     // (the rules that hold it by its scope there, as Zirah has them: a set
     // alone holds nothing)
-    if (const QString why = lineTableWhy(); !why.isEmpty()) return QStringLiteral("the firewall isn't as Zirah has it: ") + why;
+    // (the library that writes them not loaded: a reason of its own)
+    if (const QString why = lineTableWhy(); !why.isEmpty())
+        return why.startsWith(QLatin1String("the firewall's library")) ? why : QStringLiteral("the firewall isn't as Zirah has it: ") + why;
     // Added to the ones in remote_line (never emptied: another line's scope,
     // one stopping while this one starts, stays held)
     if (!netfilter::addRemoteLineScopes({scope})) return QStringLiteral("the firewall didn't take its scope");
@@ -1676,6 +1678,7 @@ QString Service::lineTableWhy()
     // Zirah has them, else made so again (in one go; from nothing, with the
     // line's scopes and where it may go, when a set there has another type).
     // Only while it had no owner could anyone else have changed it
+    if (!netfilter::lineLibraryLoaded()) return QStringLiteral("the firewall's library couldn't be loaded");
     if (!netfilter::takeLineTable() && !netfilter::makeLineTable()) return QStringLiteral("another program has the line's table");
     QString why = linerules::chainsWhy(netfilter::listLineChain(QStringLiteral("output")), netfilter::listLineChain(QStringLiteral("remote_line_out")));
     if (why.isEmpty()) return {};
