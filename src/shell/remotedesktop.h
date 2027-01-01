@@ -143,6 +143,12 @@ private:
     void dropHeld();
     void lineSaid(const QByteArray &kind, const QJsonObject &body, QByteArray &rest);
     QJsonArray peers() const;
+    // Each pairing's knock secret (CONTRACT.md "A knock of its own"): passed
+    // to the line with its app (and whether it holds it), then dropped here;
+    // the line's knock-held goes to the security service (RemoteKnockHeld)
+    static void addKnock(const QJsonObject &app, QJsonObject &peer);
+    void dropKnockSecrets();
+    void knockHeld(const QString &key);
     // pairing
     void openPairing();
     void endPairing();
