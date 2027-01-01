@@ -708,7 +708,7 @@ Column {
                             Text { width: parent.width; wrapMode: Text.Wrap
                                    text: relayRow.set ? qsTr("The relay your company runs") : qsTr("Directly")
                                    color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
-                            Text { visible: relayRow.set; width: parent.width; wrapMode: Text.WrapAnywhere; text: relayRow.host
+                            Text { textFormat: Text.PlainText; visible: relayRow.set; width: parent.width; wrapMode: Text.WrapAnywhere; text: relayRow.host
                                    color: page.c.text; font.family: page.t.monoFont; font.pixelSize: Theme.fs(12.5) }
                             Text { visible: !relayRow.set; width: parent.width; wrapMode: Text.Wrap
                                    text: qsTr("Apps reach this computer itself: on this network, or where its router lets them in. Where neither side can be reached, a relay your company runs can pass the line along.")
@@ -801,7 +801,7 @@ Column {
                                 id: appText
                                 width: parent.width - appMay.width - forgetApp.width - 20
                                 anchors.verticalCenter: parent.verticalCenter
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.name + (modelData.system ? " · " + modelData.system : "")
+                                Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: modelData.name + (modelData.system ? " · " + modelData.system : "")
                                        color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
                                 Text { width: parent.width; elide: Text.ElideRight
                                        readonly property bool inNow: (page.desk.sessions || []).some(s => s.key === modelData.key)
@@ -1444,7 +1444,7 @@ Column {
             x: 110; y: 7
             width: parent.width - 110 - (drAct.visible ? drAct.width + 12 : 0)
             spacing: 2
-            Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: dr.value; color: page.c.text
+            Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.WrapAnywhere; text: dr.value; color: page.c.text
                    font.family: dr.mono ? page.t.monoFont : page.t.font; font.pixelSize: Theme.fs(dr.mono ? 12.5 : 13); font.weight: dr.mono ? Font.Normal : Font.Medium }
             Text { visible: dr.hint !== ""; width: parent.width; wrapMode: Text.Wrap; text: dr.hint; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
         }

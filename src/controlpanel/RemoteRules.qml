@@ -46,8 +46,8 @@ Column {
         Column {
             width: parent.width - headIcon.width - 10 - (companyPill.visible ? companyPill.width + 10 : 0)
             spacing: 2
-            Text { text: qsTr("Rules for work"); color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
-            Text { width: parent.width; wrapMode: Text.Wrap
+            Text { textFormat: Text.PlainText; text: qsTr("Rules for work"); color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+            Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap
                    text: qsTr("What Zirah Remote lets across, for everyone who connects to this Zirah.")
                    color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(12) }
         }
@@ -112,9 +112,9 @@ Column {
                         PathIcon { visible: part.locked; anchors.right: parent.right; size: 13; color: rules.c.muted
                                    path: "M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z" }
                     }
-                    Text { width: parent.width; elide: Text.ElideRight; text: part.modelData.label
+                    Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: part.modelData.label
                            color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                            text: part.locked ? qsTr("Set by your company") : part.isOn ? part.modelData.hint : qsTr("Off")
                            color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11) }
                 }
@@ -129,7 +129,7 @@ Column {
             }
         }
     }
-    Text {
+    Text { textFormat: Text.PlainText
         width: parent.width; wrapMode: Text.Wrap
         text: qsTr("Turned off, a part stops at once for anyone connected, and their app says so. Turned on, it’s for connections from then, and asks for an administrator’s password.")
         color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5)
@@ -145,7 +145,7 @@ Column {
             enabled: !Sharing.busy && !rules.bySet("adminPairs")
             onPicked: (v) => Sharing.setRule("adminPairs", v)
         }
-        Text { width: parent.width; wrapMode: Text.Wrap
+        Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap
                text: rules.bySet("adminPairs") ? qsTr("Set by your company.")
                      : rules.r.adminPairs !== false ? qsTr("Pairing an app asks for an administrator’s password.")
                      : qsTr("Pairing an app asks for the password of the person signed in here. Back to administrators asks for an administrator’s password.")
@@ -164,7 +164,7 @@ Column {
             visible: !rules.typingLog
             width: parent.width
             spacing: 10
-            Text { anchors.verticalCenter: parent.verticalCenter
+            Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter
                    text: logRow.to !== "" ? logRow.to : qsTr("Nowhere: it stays in Security Center")
                    color: rules.c.text; font.family: logRow.to !== "" ? rules.t.monoFont : rules.t.font; font.pixelSize: Theme.fs(12.5) }
             RulePill {
@@ -176,7 +176,7 @@ Column {
                 kind: logRow.sendState === "up" ? "ok" : logRow.sendState === "connecting" ? "none" : "warn"
             }
         }
-        Text {
+        Text { textFormat: Text.PlainText
             visible: !rules.typingLog && logRow.to !== "" && logRow.sendState !== "up" && logRow.sendState !== "connecting"
             width: parent.width; wrapMode: Text.Wrap
             readonly property string why: rules.log.why || ""
@@ -191,7 +191,7 @@ Column {
                   + " " + ((rules.log.held || 0) === 1 ? qsTr("1 line waits here.") : qsTr("%1 lines wait here.").arg(rules.log.held || 0))
             color: rules.c.warn; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5)
         }
-        Text {
+        Text { textFormat: Text.PlainText
             visible: !rules.typingLog && (rules.log.dropped || 0) > 0
             width: parent.width; wrapMode: Text.Wrap
             text: qsTr("%1 of the oldest lines were dropped while it couldn’t be reached: at most 1000 wait.").arg(rules.log.dropped || 0)
@@ -225,7 +225,7 @@ Column {
                          onClicked: { rules.typingLog = false; Sharing.setRule("logTo", logField.text.trim()) } }
             PushButton { fontSize: 12; text: qsTr("Cancel"); onClicked: rules.typingLog = false }
         }
-        Text { width: parent.width; wrapMode: Text.Wrap
+        Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap
                text: rules.typingLog && logRow.typedWhy !== "" ? logRow.typedWhy
                      : rules.bySet("logTo") ? qsTr("Set by your company.")
                      : qsTr("Your company’s syslog server, over TLS, port 6514 unless you add another. It gets who came in, from which computer, when and for how long, and what kind of thing went across and its size: never what was in it. Changing where it goes asks for an administrator’s password.")
@@ -238,7 +238,7 @@ Column {
         label: qsTr("For many Zirahs")
         readonly property bool keySet: (rules.company.key || "") !== ""
         readonly property string keyWhy: Sharing.companyKeyWhy(keyField.text)
-        Text {
+        Text { textFormat: Text.PlainText
             width: parent.width; wrapMode: Text.Wrap
             text: rules.companyOn ? qsTr("%1’s rules, number %2, taken %3.").arg(rules.company.name || qsTr("Your company"))
                                         .arg(rules.company.serial || 0).arg(Sharing.when(rules.company.since || 0))
@@ -247,14 +247,14 @@ Column {
                   : qsTr("The same rules as a file signed with your company’s key, copied to every Zirah. A rule it sets can’t be changed here.")
             color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12.5)
         }
-        Text {
+        Text { textFormat: Text.PlainText
             visible: rules.companyOn && (rules.company.forget || 0) > 0
             width: parent.width; wrapMode: Text.Wrap
             text: (rules.company.forget || 0) === 1 ? qsTr("It forgets 1 app on every Zirah: that app can’t connect.")
                   : qsTr("It forgets %1 apps on every Zirah: those apps can’t connect.").arg(rules.company.forget || 0)
             color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5)
         }
-        Text {
+        Text { textFormat: Text.PlainText
             visible: rules.companyOn && (rules.company.unknown || []).length > 0
             width: parent.width; wrapMode: Text.WrapAnywhere
             text: qsTr("Left out, not rules this Zirah knows: %1").arg((rules.company.unknown || []).join(", "))
@@ -274,10 +274,10 @@ Column {
                 width: parent.width - 20
                 spacing: 3
                 readonly property string s: rules.company.state || ""
-                Text { width: parent.width; wrapMode: Text.Wrap
+                Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap
                        text: qsTr("Your company’s newest rules weren’t taken")
                        color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap
+                Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap
                        text: (refusedCol.s === "bad-signature" ? qsTr("They aren’t signed with your company’s key.")
                               : refusedCol.s === "no-signature" ? qsTr("Their signature, rules.json.sig, isn’t there.")
                               : refusedCol.s === "bad-key" ? qsTr("The company’s key or its folder can’t be trusted.")
@@ -288,11 +288,11 @@ Column {
                              + " " + (rules.companyOn ? qsTr("The rules taken before stay in force.") : qsTr("This Zirah’s own rules are in force."))
                        color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12) }
                 // (the service's own words, with the file's names: for whoever made the file)
-                Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: rules.company.why || ""
+                Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.WrapAnywhere; text: rules.company.why || ""
                        color: rules.c.muted; font.family: rules.t.monoFont; font.pixelSize: Theme.fs(11) }
             }
         }
-        Text {
+        Text { textFormat: Text.PlainText
             visible: fileRow.keySet && !rules.typingKey
             width: parent.width; wrapMode: Text.WrapAnywhere
             text: qsTr("The key’s fingerprint: %1").arg(rules.company.key || "")
@@ -326,7 +326,7 @@ Column {
                          onClicked: { rules.typingKey = false; Sharing.setCompanyKey(keyField.text) } }
             PushButton { fontSize: 12; text: qsTr("Cancel"); onClicked: rules.typingKey = false }
         }
-        Text { visible: rules.typingKey; width: parent.width; wrapMode: Text.Wrap
+        Text { textFormat: Text.PlainText; visible: rules.typingKey; width: parent.width; wrapMode: Text.Wrap
                text: fileRow.keyWhy !== "" ? fileRow.keyWhy : qsTr("The key zirah-remote-rules new-key printed. Using it asks for an administrator’s password.")
                color: fileRow.keyWhy !== "" && Sharing.plainKey(keyField.text).length >= 64 ? rules.c.warn : rules.c.muted
                font.family: rules.t.font; font.pixelSize: Theme.fs(11.5) }
@@ -340,7 +340,7 @@ Column {
         width: parent ? parent.width : 0
         height: Math.max(rrCol.implicitHeight, rrLabel.implicitHeight + 2) + 14
         Rectangle { width: parent.width; height: 1; color: rules.c.divider }
-        Text { id: rrLabel; y: 9; width: 100; wrapMode: Text.Wrap; text: rr.label; color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(12) }
+        Text { textFormat: Text.PlainText; id: rrLabel; y: 9; width: 100; wrapMode: Text.Wrap; text: rr.label; color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(12) }
         Column {
             id: rrCol
             x: 110; y: 7
@@ -348,7 +348,7 @@ Column {
             spacing: 5
         }
     }
-    component RuleLink: Text {
+    component RuleLink: Text { textFormat: Text.PlainText
         id: rl
         property bool danger: false
         signal clicked()
@@ -373,7 +373,7 @@ Column {
             anchors.centerIn: parent
             spacing: 6
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: rules.c.square ? 0 : 3.5; color: rules.c.mono ? rules.c.text : rp.tone }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: rp.text; color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.Medium }
+            Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: rp.text; color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.Medium }
         }
     }
 }
