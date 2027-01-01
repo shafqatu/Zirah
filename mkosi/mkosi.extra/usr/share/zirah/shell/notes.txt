@@ -35,7 +35,7 @@ cs	tldr-none	tldr: tento Zirah zatím nemá stránky pro tldr. Zkuste --help dan
 sk	tldr-update	tldr: jeho stránky prichádzajú s aktualizáciami Zirahu, takže nie je čo sťahovať.
 sk	tldr-none	tldr: tento Zirah zatiaľ nemá stránky pre tldr. Skúste --help daného príkazu alebo man.
 hu	tldr-update	tldr: az oldalai a Zirah frissítéseivel érkeznek, így nincs mit letölteni.
-hu	tldr-none	tldr: ebben a Zirahban még nincsenek oldalak a tldr-hez. Próbálja a parancs --help kapcsolóját vagy a man-t.
+hu	tldr-none	tldr: ebben a Zirahban még nincsenek oldalak a tldr-hez. Próbálja ki a parancs --help kapcsolóját vagy a man-t.
 ro	tldr-update	tldr: paginile lui vin cu actualizările Zirah, deci nu e nimic de descărcat.
 ro	tldr-none	tldr: acest Zirah nu are încă pagini pentru tldr. Încercați --help al comenzii sau man.
 hr	tldr-update	tldr: njegove stranice dolaze sa Zirahovim ažuriranjima, pa nema što preuzimati.
@@ -45,7 +45,7 @@ sl	tldr-none	tldr: ta Zirah še nima strani za tldr. Poskusite --help tega ukaza
 et	tldr-update	tldr: selle lehed tulevad koos Zirahi uuendustega, nii et pole midagi alla laadida.
 et	tldr-none	tldr: selles Zirahis pole veel tldr-i lehti. Proovige käsu --help-i või man-i.
 lv	tldr-update	tldr: tā lapas nāk ar Zirah atjauninājumiem, tāpēc nekas nav jālejupielādē.
-lv	tldr-none	tldr: šajā Zirah vēl nav lapu tldr. Izmēģiniet komandas --help vai man.
+lv	tldr-none	tldr: šajā Zirah vēl nav tldr lapu. Izmēģiniet komandas --help vai man.
 lt	tldr-update	tldr: jo puslapiai ateina su Zirah atnaujinimais, todėl nieko nereikia atsisiųsti.
 lt	tldr-none	tldr: šiame Zirah dar nėra tldr puslapių. Pabandykite komandos --help arba man.
 tr	tldr-update	tldr: sayfaları Zirah güncellemeleriyle gelir, bu yüzden indirilecek bir şey yok.
@@ -53,7 +53,7 @@ tr	tldr-none	tldr: bu Zirah’ta henüz tldr sayfaları yok. Komutun --help seç
 id	tldr-update	tldr: halamannya datang bersama pembaruan Zirah, jadi tidak ada yang perlu diunduh.
 id	tldr-none	tldr: Zirah ini belum punya halaman untuk tldr. Coba --help perintah itu, atau man.
 ms	tldr-update	tldr: halamannya datang bersama kemas kini Zirah, jadi tiada apa yang perlu dimuat turun.
-ms	tldr-none	tldr: Zirah ini belum ada halaman untuk tldr. Cuba --help arahan itu, atau man.
+ms	tldr-none	tldr: Zirah ini belum mempunyai halaman untuk tldr. Cuba --help arahan itu, atau man.
 vi	tldr-update	tldr: các trang của nó đi kèm bản cập nhật của Zirah, nên không cần tải gì.
 vi	tldr-none	tldr: Zirah này chưa có trang nào cho tldr. Hãy thử --help của lệnh đó, hoặc man.
 fil	tldr-update	tldr: kasama ng mga update ng Zirah ang mga page nito, kaya walang kailangang i-download.
