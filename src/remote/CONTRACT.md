@@ -779,12 +779,17 @@ Files and copying go each way on their own (the board A13, decided 1 Jan:
 computer, this should be admin controlled"): the same on one-person Zirahs,
 all on from the start. `remoterules::desksDefaults()` is the Zirah for desks'
 start (W8): printing and files from the Zirah off, the rest on. The names
-`clipboard` and `files` (0.9.14 before A13) are no longer rules: a file
-with them is read as any unknown name is, ignored and shown.
+`clipboard` and `files` (0.9.14 before A13) are read as both ways, never
+failing open (the review's L8; `remoterules::withOldNames`): `clipboard` as
+`copyFrom` and `copyTo`, `files` as `filesFrom` and `filesTo`, in a
+company's file and in this Zirah's saved rules alike; with a way's own name
+there too, off wins; one that isn't true or false refuses the file (saved,
+it's read as off). The page never sets them.
 
 Control Panel › Remote access › Remote desktop shows them (RemoteRules.qml:
 "To people's own computers" and "To the Zirah", a switch's line saying "Off ·
-set by an administrator" or "Set by your company") and changes them with
+an administrator turns it back on" or "Set by your company", whoever turned
+it off) and changes them with
 `SetRemoteRules(json)`: one or more names and their
 values. A name that isn't a rule, a value of the wrong kind or out of range,
 or a rule the company's file sets is refused, with why, and nothing changes.
@@ -825,8 +830,15 @@ without a desk name, is dropped by the line both ways, and the shell's
 RemoteClip isn't started, when both copy ways are off; one way off, the line
 drops that way (`copy-from`: CLIPBOARD and pictures to the app; `copy-to`:
 the app's CLIPBOARD, pictures and CLIP to the Zirah), RemoteClip takes no
-copy the other way (`start`/`turnOff` with the ways), and the app's end sends
-none (`Session::copy_to`, `copy_from`). With copying to the Zirah off, typed
+copy the other way (`start`/`turnOff` with the ways; one it doesn't know:
+neither way; copies made here waiting to go are dropped when copying from
+here goes off; `remoteparts::ClipWays`, the review's L9), and the app's end
+sends none (`Session::copy_to`, `copy_from`) and keeps none that came
+(`FromZirah::drop_waiting`, the review's L6). Each connection keeps the
+parts off at its let-in and each turned off since, never fewer
+(`remoteparts::offFor`): the shell starts its work parts by the stricter of
+those and the rules now. The Zirah's word on a picture copied from the app
+(CLIP_SET) goes with copying to the Zirah, not from it (the review's M1). With copying to the Zirah off, typed
 text (TEXT) is what typing gives, not a paste by another road (the review's L7): 32 letters a
 piece at most (Unicode's, so an input method's phrase in Chinese, a Hindi or
 Arabic word fits), 16 letters a second after a burst of 32.
@@ -845,8 +857,11 @@ copy waiting to go is dropped. It drops what still comes of it (sound:
 `to_screen::SOUND [0]`) and tells each app TURNED_OFF `{"off": [the parts
 newly off]}`; the app stops them too
 (`Session::has`, `copy_from`, `copy_to`) and its page says which ("Stopped:
-the Zirah's administrator turned this off." when something was going), with
-a row under the connection's details. The app drops pages waiting for Print…
+this was turned off on the Zirah." when something was going; "Turned off on
+the Zirah from now on: …"), with a row under the connection's details
+("… (on the Zirah: only its administrator can turn it back on)"). Pages or
+a file that went whole stay in the door's list until the app's word, and
+the stream is reset if the part is turned off before it (the review's L5). The app drops pages waiting for Print…
 when printing goes off, and stops the file coming when Send to does. An older app (remote-v0.1.0, v0.1.1) skips the kind
 and finds the parts gone. Turned on again, a part is for connections from
 then: those in keep it off until they connect again. The log says each.
@@ -1587,7 +1602,20 @@ each on the control stream `0x3a` FILE_GOT `{"n", "ok", "why"}` (why when not
 ok: `room` (it keeps 1 GiB and 2 % of the disk free), `big`, `many`,
 `locked`, `off`, `short`, `error`), and stops the stream when it won't take
 it (code 3; 1: too many streams open, 2: not well made). A Zirah that has
-no keeper for the connection says `off`.
+no keeper for the connection says `off`. The app's `send_file` ends
+`Err("refused")` when the Zirah stopped the stream, and then waits a moment
+for FILE_GOT's why (files.rs).
+
+**Tested every way.** `zirah-remote-line --check`'s `rules_every_way`
+(check.rs) sends real data down every way the rules stop, the app's own
+checks skipped as a changed app's would be (`Session::skip_own_checks`;
+`PROBE_RAW=1` in the probe): the control CLIPBOARD, long text, CLIP pictures
+both ways, print and send STARTs and DATA from the start and mid-way, a drop,
+the older apps' CLIPBOARD and a come-back, for each rule (`desk::RULED`, so a
+new part without a row fails) and for files both ways off; each stopped way
+must be stopped with the contract's word, every other way must go. It fails
+both ways with the fixes taken out. `send_waits` there tries the Send-to
+waits on a clock 60 times shorter.
 
 **Where they're written.** The line never writes a file: it relays one file
 at a time to the file keeper, `zirah-remote-files`, which the shell starts
@@ -1696,9 +1724,21 @@ Zirah, under the Zirah's rules; the board A13, layer 2): Ask, Always or
 Never, on the Zirah's card in Your Zirahs and in the connection's details,
 kept with the pairing (zirahs.json `fromZirah`; none kept, or one it doesn't
 know, is Ask; pairing again starts at Ask). A change acts at once.
-- **Ask**: every file waits for the card's Accept or Decline while it comes,
-  even while the window is in use (Decline, or no answer within 9 minutes
-  of its end: `stopped`); pages wait for Print… as always.
+- **Ask**: every file waits for the card's Accept or Decline before any of
+  it is read, even while the window is in use: nothing of it is on this
+  computer's disk until Accept (the review's L3; decided 2 Jan, A). The
+  Zirah waits `carry::back::SEND_WAIT` (10 minutes) for it: the door for
+  room for each piece of a file sent (pages: `PRINT_STALL`, 2 minutes, as
+  before: they're read as they come), the shell for each piece and for the
+  word after its end (`kSendWaitMs` in remoteprint.cpp, the same number; a
+  test in carry.rs reads it). The card waits a tenth less (Decline, or no
+  answer within 9 minutes: `stopped`, the stream stopped). What a crash
+  leaves of a file being read (`.zirah-remote-<n>-<stamp>.part` in
+  Downloads, a name only the app makes, untouched for an hour; never a
+  folder or a link) goes when the app starts. Pages wait for Print… as
+  always; Never, or printing turned off on the Zirah, while pages come:
+  they stop at the next piece, and pages spooled whole meanwhile aren't
+  kept (`stopped`, `off`; the review's L1).
 - **Always**: files go straight into Downloads (one at a time, the room
   check and the mark as ever); pages still wait for Print…. Chosen while a
   file waits for Accept, it's taken.
@@ -1708,8 +1748,11 @@ know, is Ask; pairing again starts at Ask). A change acts at once.
   comes is refused (`stopped`), the file coming stops and the pages waiting
   go, and the next connection doesn't offer them.
 Where the Zirah's rules keep them off (its `off` when it was last reached,
-zirahs.json `rulesOff`), the choice is greyed with "Turned off on this Zirah
-by its administrator" for both, or says which for one. Only the person's own
+zirahs.json `rulesOff`), the note says "Turned off on this Zirah. Only its
+administrator can turn it back on." for both (then Ask and Always are
+greyed; Never never is: it's the person's own), or says which for one.
+zirahs.json's changes are made one at a time (`Store::change`), each write
+under a temp name of its own (the review's L2). Only the person's own
 regular files (no folder, device or pipe; a link chosen is the file it
 points to; 16 GiB at most each, 1000 at once). The shell's notification says
 how it went.
