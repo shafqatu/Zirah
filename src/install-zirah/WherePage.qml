@@ -114,7 +114,10 @@ Item {
                                 width: parent.width; height: 20
                                 // The name's full width, measured apart (an elided Text's own follows its width)
                                 TextMetrics { id: nameMetrics; text: card.modelData.model; font: diskName.font }
-                                readonly property real room: width - diskPill.width - 10
+                                // (the pill steps aside in a narrow card before the name shrinks to "…":
+                                // the card's own edge and colour still say which one is chosen)
+                                readonly property bool pillFits: width - diskPill.width - 10 >= Math.min(Math.ceil(nameMetrics.advanceWidth) + 1, 90)
+                                readonly property real room: width - (pillFits ? diskPill.width + 10 : 0)
                                 readonly property bool sizeFits: Math.ceil(nameMetrics.advanceWidth) + 6 + diskSize.implicitWidth <= room
                                 Text {
                                     id: diskName
@@ -136,6 +139,7 @@ Item {
                                 }
                                 Pill {
                                     id: diskPill
+                                    visible: parent.pillFits
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     kind: card.chosen ? "info" : "none"
                                     text: card.chosen ? qsTr("Chosen") : card.isStick ? qsTr("This stick") : card.modelData.canInstall ? qsTr("Choose") : qsTr("Too small")

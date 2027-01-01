@@ -169,6 +169,7 @@ Item {
         font.family: side.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
     }
     StepRow {
+        id: repairRow
         x: 10; y: wrong.y + wrong.height + 4
         width: side.width - 20
         icon: "M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"
@@ -179,8 +180,10 @@ Item {
         onOpened: side.host.go("repair")
     }
 
-    // The stick Zirah runs from
+    // The stick Zirah runs from (in a window too short for it under Repair, a small
+    // screen at 150 %, it waits for more room)
     Rectangle {
+        visible: y >= repairRow.y + repairRow.height + 8
         x: 10
         anchors.bottom: parent.bottom; anchors.bottomMargin: 10
         width: parent.width - 20

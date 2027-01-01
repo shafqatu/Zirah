@@ -3,8 +3,9 @@ import Zirah.Ui
 
 // What a step shows above its footer, scrolling when it's taller than the
 // room there: Urdu and Pashto's Nastaliq letters stand much taller than
-// Latin ones, and a person may pick bigger text. In English at the usual
-// size nothing scrolls, nothing is clipped and no scroll bar shows.
+// Latin ones, a person may pick bigger text, and a small screen at 150 %
+// (1440 × 900) is 960 × 600 (Welcome's steps use it too). In English at the
+// usual size on a bigger screen nothing scrolls and no scroll bar shows.
 // Only the children that are visible count (the Where page has two ways).
 Item {
     id: body
