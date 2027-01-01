@@ -38,8 +38,30 @@ rm -rf "$W/src/ggml"
 mkdir -p "$W/src/ggml"
 tar -xzf "$W/dl/ggml-$GGML_COMMIT.tar.gz" -C "$W/src/ggml" --strip-components=1
 
+# ggml's shader maker (vulkan-shaders-gen, a build tool: nothing of it goes into
+# the add-on) compiles each shader's variants with glslc from up to as many
+# threads as the processor has, each forking its own glslc. The x86-64 build
+# runs emulated (Rosetta, in the arm64 build VM), where those forks from eight
+# threads at once deadlock now and then: every thread waiting on a futex, no
+# processor time, the glslc children done and never collected (0.9.13's
+# release, 1 Jan 2027, worked round by hand with /sys/devices/system/cpu/online
+# saying "0"). So the tool takes its number of compiles at once from
+# ZIRAH_SHADER_JOBS when that is set, and the x86-64 build sets it to 1: one
+# glslc at a time, as the hand-made fix did (26 s instead of 5 s, the same 92
+# outputs). The generated files list the outputs sorted, so their bytes don't
+# change (tried on mul_mm.comp's 429 outputs with a stand-in glslc: 16 s one
+# at a time, 2 s eight at once, the same bytes). ninja still runs the tool for
+# several shader files at once (ZIRAH_JOBS), each one single-threaded.
+GEN="$W/src/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp"
+LIMIT='std::min(16u, std::thread::hardware_concurrency())'
+[ "$(grep -cF "$LIMIT" "$GEN")" = 1 ] \
+    || { echo "vulkan-shaders-gen.cpp: its compile limit ($LIMIT) isn't there once (a new ggml in sources.sh?)" >&2; exit 1; }
+sed -i 's|std::min(16u, std::thread::hardware_concurrency())|std::min(16u, std::getenv("ZIRAH_SHADER_JOBS") ? unsigned(std::atoi(std::getenv("ZIRAH_SHADER_JOBS"))) : std::thread::hardware_concurrency())|' "$GEN"
+grep -qF 'ZIRAH_SHADER_JOBS' "$GEN" || { echo "vulkan-shaders-gen.cpp: ZIRAH_SHADER_JOBS didn't go in" >&2; exit 1; }
+
 case "${ZIRAH_ARCH:-}" in
-    x86-64) CPU=(-DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON) ;;
+    x86-64) CPU=(-DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON)
+            export ZIRAH_SHADER_JOBS=1 ;;
     arm64)  CPU=(-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16) ;;
     *) echo "ZIRAH_ARCH ${ZIRAH_ARCH:-unset}?" >&2; exit 1 ;;
 esac
