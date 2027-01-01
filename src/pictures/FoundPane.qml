@@ -47,6 +47,7 @@ FocusScope {
             Keys.onDownPressed: found.forceActiveFocus()
             Text {
                 visible: words.text === ""
+                width: parent.width; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Say what’s in the picture")
                 color: Tokens.muted; font: words.font
