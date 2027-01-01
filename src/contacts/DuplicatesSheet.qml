@@ -150,6 +150,13 @@ Sheet {
         anchors.top: cards.bottom; anchors.topMargin: 14
         width: parent.width
         spacing: 12
+        // (both choices grow together when either's words need a third line, as in German)
+        readonly property real tallest: {
+            let m = 66
+            for (let i = 0; i < children.length; i++)
+                if (children[i].needs !== undefined) m = Math.max(m, children[i].needs)
+            return m
+        }
         Repeater {
             model: [{ k: "link", l: qsTr("Link them"), s: qsTr("One card here; each account keeps its own copy, unchanged. Undo any time.") },
                     { k: "merge", l: qsTr("Merge into one account"),
@@ -160,7 +167,8 @@ Sheet {
                 id: hw
                 required property var modelData
                 readonly property bool on: sheet.how === modelData.k
-                width: (hows.width - 12) / 2; height: 66
+                readonly property real needs: hwCol.implicitHeight + 22
+                width: (hows.width - 12) / 2; height: hows.tallest
                 radius: Look.ir
                 color: on ? Look.accentSoft : (hm.containsMouse ? Theme.c.hover : Look.card)
                 border.width: on ? 2 : 1; border.color: on ? Look.accent : Look.cardBorder
@@ -172,6 +180,7 @@ Sheet {
                     Rectangle { visible: hw.on; anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: Look.mono ? Look.paper : "#FFFFFF" }
                 }
                 Column {
+                    id: hwCol
                     x: 38; y: 11
                     width: parent.width - 50
                     spacing: 3
