@@ -20,10 +20,17 @@ any() {
 	done
 	return 1
 }
-n=0
-while [ "$n" -lt "$wait" ] && any; do
+# (by the clock, in hundredths, not by sleeps counted: each sleep's start
+# takes a while too)
+now() {
+	read -r up _ < /proc/uptime
+	up=${up%.*}${up#*.}
+	up=${up#"${up%%[!0]*}"}
+	echo "${up:-0}"
+}
+start=$(now)
+while any && [ $(($(now) - start)) -lt $((wait * 10)) ]; do
 	sleep 0.1
-	n=$((n + 1))
 done
 for s in $scopes; do
 	[ -d "$s" ] || continue
