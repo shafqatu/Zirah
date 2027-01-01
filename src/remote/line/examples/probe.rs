@@ -56,7 +56,8 @@
 //! after GO, at the line's own pace. PROBE_RAW=1 skips this end's own checks,
 //! as a changed app's would be: what PROBE_CLIP, PROBE_FILE and the microphone
 //! send goes whatever the Zirah said is off. PROBE_PICTURE=1 copies a picture
-//! to the Zirah every 5 s and prints its word (CLIP SET). PROBE_CLIP=TEXT copies TEXT to the
+//! to the Zirah every 5 s and prints its word (CLIP SET). PROBE_LATE=SECS
+//! reads nothing of pages or a file from the Zirah for that long first. PROBE_CLIP=TEXT copies TEXT to the
 //! Zirah every 5 s from 4 s after GO (each with its own number on the end);
 //! what the Zirah copies comes out as CLIPBOARD lines.
 use std::io::Read;
@@ -111,6 +112,12 @@ fn take(s: Arc<Session>, got: u8, n: u32, what: String, mut from: zirah_remote::
             return println!("{what}: refused (stopped)");
         }
         let kbps: u64 = how.parse().unwrap_or(0);
+        // PROBE_LATE=SECS: nothing read for that long, as the app's Ask reads
+        // nothing until Accept (the Zirah waits carry::back::SEND_WAIT for a file)
+        if let Some(late) = std::env::var("PROBE_LATE").ok().and_then(|v| v.parse::<u64>().ok()) {
+            println!("{what}: nothing read for {late} s (as if waiting for Accept)");
+            tokio::time::sleep(Duration::from_secs(late)).await;
+        }
         let (t, mut total, mut buf) = (Instant::now(), 0u64, vec![0u8; 64 * 1024]);
         let whole = loop {
             match from.read(&mut buf).await {
