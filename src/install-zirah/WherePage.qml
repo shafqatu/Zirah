@@ -256,18 +256,24 @@ Item {
                             color: Look.mono ? Look.paper : choice.on && choice.red ? (Look.dk ? Qt.rgba(248 / 255, 113 / 255, 113 / 255, 0.08) : Look.alpha("#DC2626", 0.05))
                                    : Look.dk ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.03)
                             Column {
+                                id: bars
                                 x: 20; y: 20
                                 width: parent.width - 40
                                 spacing: 6
+                                // (the words' column as wide as the longer of Now and After, German's "Nachher")
+                                TextMetrics { id: nowMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold; text: qsTr("Now") }
+                                TextMetrics { id: afterMetrics; font: nowMetrics.font; text: qsTr("After") }
+                                readonly property real labelW: Math.min(72, Math.max(34, Math.ceil(Math.max(nowMetrics.advanceWidth, afterMetrics.advanceWidth)) + 1))
+                                readonly property real barW: choice.width - 48 - labelW
                                 Row {
                                     spacing: 8
-                                    Text { width: 34; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Now"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
-                                    DiskBar { width: choice.width - 82; height: 30; parts: page.nowBar }
+                                    Text { width: bars.labelW; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Now"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
+                                    DiskBar { width: bars.barW; height: 30; parts: page.nowBar }
                                 }
                                 Item {
                                     width: parent.width; height: 16
                                     PathIcon {
-                                        x: 42 + (choice.width - 82) * 0.3 - 7
+                                        x: bars.labelW + 8 + bars.barW * 0.3 - 7
                                         size: 16; lineWidth: 1.8
                                         path: "M12 2v16 M5 11l7 8 7-8"
                                         color: page.k.muted
@@ -275,9 +281,9 @@ Item {
                                 }
                                 Row {
                                     spacing: 8
-                                    Text { width: 34; anchors.verticalCenter: parent.verticalCenter; text: qsTr("After"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
+                                    Text { width: bars.labelW; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: qsTr("After"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
                                     DiskBar {
-                                        width: choice.width - 82; height: 30
+                                        width: bars.barW; height: 30
                                         separators: choice.isOwn
                                         parts: choice.isBeside ? page.besideAfter : choice.isOwn ? page.ownAfter : page.eraseAfter
                                     }

@@ -88,18 +88,23 @@ Item {
                 width: parent.width
                 height: 2 * 30 + 8 + 26
                 Column {
+                    id: nowAfter
                     x: 16; y: 13
                     width: parent.width - 32
                     spacing: 8
+                    // (the words' column as wide as the longer of Now and After, German's "Nachher")
+                    TextMetrics { id: nowMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold; text: qsTr("Now") }
+                    TextMetrics { id: afterMetrics; font: nowMetrics.font; text: qsTr("After") }
+                    readonly property real labelW: Math.min(76, Math.max(40, Math.ceil(Math.max(nowMetrics.advanceWidth, afterMetrics.advanceWidth)) + 1))
                     Repeater {
                         model: page.plan ? [[qsTr("Now"), null], [qsTr("After"), null]] : []
                         delegate: Row {
                             required property var modelData
                             required property int index
                             spacing: 10
-                            Text { width: 40; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
+                            Text { width: nowAfter.labelW; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                             DiskBar {
-                                width: page.width - 32 - 50; height: 30
+                                width: page.width - 32 - nowAfter.labelW - 10; height: 30
                                 separators: true
                                 labelSize: 11
                                 parts: parent.index === 0 ? page.nowLabelled : page.plan.afterBar
