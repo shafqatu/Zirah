@@ -26,6 +26,8 @@
 #                                <their computer>" while they're connected (print/printer.cpp)
 #   zirah-remote                 /usr/lib/cups/backend, 0700; that printer's backend (root, then lp): each
 #                                job's PDF to their shell (print/backend.cpp)
+#   zirah-remote-logsend         /usr/libexec/zirah; Zirah Remote's log to a company's log server over
+#                                TLS, for the security service (logsend/main.cpp), from its socket
 #
 #   zirah-remote-desktop --check-sandbox   its walls, tried
 #   zirah-remote-desktop --encoders        which H.264 makers this computer has
@@ -109,6 +111,18 @@ target_include_directories(zirah-remote-files PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_options(zirah-remote-files PRIVATE -Wall -Wextra)
 target_link_libraries(zirah-remote-files PRIVATE Qt6::Core)
 install(TARGETS zirah-remote-files RUNTIME DESTINATION libexec/zirah)
+
+# Zirah Remote's log to a company's log server (logsend/main.cpp; CONTRACT.md
+# "Rules"): syslog over TLS from the security service's lines, walled in on its
+# own (its units, its AppArmor profile zirah.remote-logsend); started by its
+# socket only while "Send the log to" is set
+find_package(Qt6 REQUIRED COMPONENTS Network)
+add_executable(zirah-remote-logsend logsend/main.cpp)
+set_target_properties(zirah-remote-logsend PROPERTIES AUTOMOC OFF)
+target_compile_options(zirah-remote-logsend PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-logsend PRIVATE Qt6::Core Qt6::Network)
+install(TARGETS zirah-remote-logsend RUNTIME DESTINATION libexec/zirah)
+install(FILES logsend/zirah-remote-logsend.socket logsend/zirah-remote-logsend.service DESTINATION lib/systemd/system)
 
 # The printer for the app's computer (print/, CONTRACT.md "Printing and files
 # back"): zirah-remote-printer (root, one a connection from the protected shell,

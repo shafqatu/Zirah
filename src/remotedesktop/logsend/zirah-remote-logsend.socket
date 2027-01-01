@@ -1,0 +1,17 @@
+# Zirah Remote's log to a company's log server (logsend/main.cpp): the
+# security service's feed to its sender. Root's and nobody else's, so only
+# root can connect, and the sender takes the security service alone (its
+# peer's uid and cgroup). One sender, started when the service connects
+# (only while "Send the log to" is set), gone when it lets go.
+[Unit]
+Description=Zirah Remote: the log sender's feed
+
+[Socket]
+ListenSequentialPacket=/run/zirah-remote-logsend.sock
+SocketUser=root
+SocketGroup=root
+SocketMode=0600
+Accept=no
+
+[Install]
+WantedBy=sockets.target
