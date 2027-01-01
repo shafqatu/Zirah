@@ -19,6 +19,11 @@
 //! is dropped when it comes again (Replays, over UDP and TCP), so nobody can
 //! make the Zirah start handshakes with packets they only recorded.
 //!
+//! Which key a connection knocked with is kept for its first packet's source
+//! and QUIC connection id together (Knock::matched), from datagrams QUIC
+//! takes alone (1200 bytes at least): someone who sends from an app's
+//! address, without its connection id, writes nothing over the app's.
+//!
 //! This is a gate in front of the seal; the seal never depends on it.
 use quinn::udp::{RecvMeta, Transmit};
 use quinn::{AsyncUdpSocket, UdpPoller};
@@ -37,6 +42,62 @@ pub const TAG: usize = 16;
 /// handshake that can't be finished without the app's own keys, and ends.
 const REPLAY_WINDOW: std::time::Duration = std::time::Duration::from_secs(3600);
 const MOST_REMEMBERED: usize = 1 << 16;
+
+/// The smallest datagram with a client's Initial QUIC takes (RFC 9000 14.1):
+/// a smaller one it drops, so it says nothing of how a connection knocked
+pub const MIN_INITIAL: usize = 1200;
+
+/// An Initial's destination connection id, as the client chose it (20 bytes at most)
+pub fn initial_dcid(p: &[u8]) -> Option<&[u8]> {
+    let n = *p.get(5)? as usize;
+    if !is_initial(p) || n > 20 {
+        return None;
+    }
+    p.get(6..6 + n)
+}
+
+/// A record with room for `most`: when full, the oldest goes (never all of
+/// it at once, so a flood of new ones only pushes out the oldest)
+pub struct Recent<K, V> {
+    map: std::collections::HashMap<K, V>,
+    order: std::collections::VecDeque<K>,
+    most: usize,
+}
+
+impl<K: std::hash::Hash + Eq + Clone, V> Recent<K, V> {
+    pub fn new(most: usize) -> Self {
+        Self { map: Default::default(), order: Default::default(), most: most.max(1) }
+    }
+
+    pub fn get(&self, k: &K) -> Option<&V> {
+        self.map.get(k)
+    }
+
+    /// `v` for `k`; one there already stays as it was when `first` (the
+    /// first word wins), else takes `v` (its place in the order kept)
+    pub fn put(&mut self, k: K, v: V, first: bool) {
+        if let Some(had) = self.map.get_mut(&k) {
+            if !first {
+                *had = v;
+            }
+            return;
+        }
+        while self.map.len() >= self.most {
+            let Some(old) = self.order.pop_front() else { break };
+            self.map.remove(&old);
+        }
+        self.order.push_back(k.clone());
+        self.map.insert(k, v);
+    }
+
+    pub fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.map.is_empty()
+    }
+}
 
 /// A QUIC version 1 Initial: a long header (its first bit, never greased),
 /// type 0, version 1 (RFC 9000 17.2.2)
@@ -242,7 +303,8 @@ impl Keys {
     }
 }
 
-/// How many sources' first keys a door remembers (Knock::matched)
+/// How many first packets' keys a door remembers (Knock::matched), and
+/// sources' places (hints): the oldest go first
 const MOST_MATCHED: usize = 4096;
 
 pub enum Side {
@@ -263,10 +325,13 @@ pub struct Knock {
     dropped: std::sync::atomic::AtomicU64,
     /// The app's side: datagrams that came back (any at all: the way is open)
     received: std::sync::atomic::AtomicU64,
-    /// The Zirah's side: for each source, the key its latest first packet
-    /// (QUIC Initial) was tagged with, its place in the list then and what
-    /// it is (matched()); its later packets are tried with that one first
-    matched: std::sync::Mutex<std::collections::HashMap<std::net::SocketAddr, (usize, Which)>>,
+    /// The Zirah's side: for each first packet (QUIC Initial) QUIC takes, by
+    /// its source and connection id, what the key it was tagged with is
+    /// (matched()), the first said for those kept
+    matched: std::sync::Mutex<Recent<(std::net::SocketAddr, Vec<u8>), Which>>,
+    /// and for each source, that key's place in the list: its later packets
+    /// are tried with that one first (only ever a cost: never a door's word)
+    hints: std::sync::Mutex<Recent<std::net::SocketAddr, usize>>,
 }
 
 impl fmt::Debug for Knock {
@@ -277,17 +342,17 @@ impl fmt::Debug for Knock {
 
 impl Knock {
     pub fn new(inner: Arc<dyn AsyncUdpSocket>, side: Side) -> Arc<Self> {
-        Arc::new(Self { inner, side, replays: None, prefix: Vec::new(), dropped: Default::default(), received: Default::default(), matched: Default::default() })
+        Arc::new(Self { inner, side, replays: None, prefix: Vec::new(), dropped: Default::default(), received: Default::default(), matched: std::sync::Mutex::new(Recent::new(MOST_MATCHED)), hints: std::sync::Mutex::new(Recent::new(MOST_MATCHED)) })
     }
 
     /// The app's side, to a relay: `prefix` before each tagged datagram
     pub fn app_via(inner: Arc<dyn AsyncUdpSocket>, key: hmac::Key, prefix: Vec<u8>) -> Arc<Self> {
-        Arc::new(Self { inner, side: Side::App(key), replays: None, prefix, dropped: Default::default(), received: Default::default(), matched: Default::default() })
+        Arc::new(Self { inner, side: Side::App(key), replays: None, prefix, dropped: Default::default(), received: Default::default(), matched: std::sync::Mutex::new(Recent::new(MOST_MATCHED)), hints: std::sync::Mutex::new(Recent::new(MOST_MATCHED)) })
     }
 
     /// The Zirah's side, dropping a first packet that came before
     pub fn guarded(inner: Arc<dyn AsyncUdpSocket>, keys: Arc<RwLock<Keys>>, replays: Arc<Replays>) -> Arc<Self> {
-        Arc::new(Self { inner, side: Side::Zirah(keys), replays: Some(replays), prefix: Vec::new(), dropped: Default::default(), received: Default::default(), matched: Default::default() })
+        Arc::new(Self { inner, side: Side::Zirah(keys), replays: Some(replays), prefix: Vec::new(), dropped: Default::default(), received: Default::default(), matched: std::sync::Mutex::new(Recent::new(MOST_MATCHED)), hints: std::sync::Mutex::new(Recent::new(MOST_MATCHED)) })
     }
 
     pub fn dropped(&self) -> u64 {
@@ -299,12 +364,14 @@ impl Knock {
         self.received.load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// The Zirah's side: what the key was that tagged the latest first
-    /// packet from `from`, so a door can tell how a connection knocked (a
-    /// pairing that holds a secret of its own must not knock with the public
-    /// one, nor with another's); None once forgotten (4096 sources at most)
-    pub fn matched(&self, from: &std::net::SocketAddr) -> Option<Which> {
-        self.matched.lock().unwrap().get(from).map(|(_, w)| *w)
+    /// The Zirah's side: what the key was that tagged the first packet from
+    /// `from` with the connection id `dcid` (quinn's Incoming::orig_dst_cid,
+    /// so the client's own, after a Retry too), so a door can tell how a
+    /// connection knocked (a pairing that holds a secret of its own must not
+    /// knock with the public one, nor with another's). None: not known (the
+    /// oldest go once 4096 are kept), and then the door doesn't say
+    pub fn matched(&self, from: &std::net::SocketAddr, dcid: &[u8]) -> Option<Which> {
+        self.matched.lock().unwrap().get(&(*from, dcid.to_vec())).copied()
     }
 }
 
@@ -357,7 +424,7 @@ impl AsyncUdpSocket for Knock {
                 let m = meta[i];
                 let stride = m.stride.max(1);
                 // (the key its source knocked with, tried first)
-                let hint = self.matched.lock().unwrap().get(&m.addr).map(|(at, _)| *at);
+                let hint = self.hints.lock().unwrap().get(&m.addr).copied();
                 let (w, first) = {
                     let buf = &mut bufs[i][..m.len];
                     // Datagrams of a batch (GRO) one by one: the tagged ones moved
@@ -374,14 +441,16 @@ impl AsyncUdpSocket for Knock {
                             None
                         };
                         if let Some(by) = by.filter(|_| fresh(&buf[r..end - TAG], &buf[end - TAG..end])) {
-                            if is_initial(&buf[r..end - TAG]) {
-                                let mut seen = self.matched.lock().unwrap();
-                                if seen.len() >= MOST_MATCHED && !seen.contains_key(&m.addr) {
-                                    seen.clear();
-                                }
-                                seen.insert(m.addr, by);
-                            }
                             let len = end - r - TAG;
+                            // (only what QUIC takes says how a connection knocked: a
+                            // smaller one, anyone who has a key could send from
+                            // anywhere, and no connection comes of it)
+                            if let Some(dcid) = initial_dcid(&buf[r..end - TAG]).filter(|_| len >= MIN_INITIAL) {
+                                self.matched.lock().unwrap().put((m.addr, dcid.to_vec()), by.1, true);
+                                if by.0 != usize::MAX {
+                                    self.hints.lock().unwrap().put(m.addr, by.0, false);
+                                }
+                            }
                             buf.copy_within(r..r + len, w);
                             if first == 0 {
                                 first = len;
@@ -649,8 +718,9 @@ mod tests {
         let inner = quinn::Runtime::wrap_udp_socket(&quinn::TokioRuntime, std_socket).unwrap();
         let door = Knock::guarded(inner, keys.clone(), Replays::new());
         let (one, two) = (tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap(), tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap());
+        // (as QUIC sends them: 1200 bytes at least; a connection id of 3 bytes)
         let mut initial = vec![0xc0, 0, 0, 0, 1];
-        initial.extend_from_slice(&[3u8; 40]);
+        initial.extend_from_slice(&[3u8; MIN_INITIAL]);
         let mut other = initial.clone();
         other[6] = 9;
         one.send_to(&[&initial[..], &tag(&own_key(&[5u8; 32]), &initial)].concat(), at).await.unwrap();
@@ -665,8 +735,9 @@ mod tests {
             .await
             .expect("it came");
         }
-        assert_eq!(door.matched(&one.local_addr().unwrap()), Some(Which::Own(app)));
-        assert_eq!(door.matched(&two.local_addr().unwrap()), Some(Which::Public));
+        assert_eq!(door.matched(&one.local_addr().unwrap(), &[3, 3, 3]), Some(Which::Own(app)));
+        assert_eq!(door.matched(&two.local_addr().unwrap(), &[9, 3, 3]), Some(Which::Public));
+        assert_eq!(door.matched(&two.local_addr().unwrap(), &[3, 3, 3]), None, "by its connection id too");
         // The public key gone from the list (no pairing knocks that way now): its packets are dropped
         *keys.write().unwrap() = Keys::new(vec![(own_key(&[5u8; 32]), Which::Own(app))]);
         let mut third = initial.clone();
@@ -681,6 +752,112 @@ mod tests {
         .await;
         assert!(got.is_err(), "dropped");
         assert_eq!(door.dropped(), 1);
+    }
+
+    /// `want` datagrams through the door (2 s at most): all that were sent
+    async fn drain(door: &Arc<Knock>, want: usize) -> usize {
+        let mut n = 0;
+        while n < want {
+            let Ok(k) = tokio::time::timeout(std::time::Duration::from_secs(2), std::future::poll_fn(|cx| {
+            let mut b = [0u8; 2048];
+            let mut bufs = [IoSliceMut::new(&mut b)];
+            let mut meta = [RecvMeta::default(); 1];
+                door.poll_recv(cx, &mut bufs, &mut meta).map(|r| r.unwrap())
+            }))
+            .await
+            else {
+                break;
+            };
+            n += k;
+        }
+        n
+    }
+
+    #[tokio::test]
+    async fn nobody_writes_over_how_an_app_knocked() {
+        // All own, pairing open: the pairing key (everyone's) is in the list,
+        // and another paired app has a key too (security review M1)
+        let (app, other) = ([4u8; 32], [8u8; 32]);
+        let (own, others) = (own_key(&[5u8; 32]), own_key(&[6u8; 32]));
+        let keys = Arc::new(RwLock::new(Keys::new(vec![(own_key(&[5u8; 32]), Which::Own(app)), (own_key(&[6u8; 32]), Which::Own(other)), (pairing_key(), Which::Pairing)])));
+        let std_socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let at = std_socket.local_addr().unwrap();
+        let inner = quinn::Runtime::wrap_udp_socket(&quinn::TokioRuntime, std_socket).unwrap();
+        let door = Knock::guarded(inner, keys.clone(), Replays::new());
+        let victim = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let from = victim.local_addr().unwrap();
+        // (an Initial with an 8-byte connection id, `n` in it, padded as QUIC's)
+        let initial = |id: u64, size: usize| {
+            let mut p = vec![0xc0u8, 0, 0, 0, 1, 8];
+            p.extend_from_slice(&id.to_be_bytes());
+            p.resize(size, 0);
+            p
+        };
+        let dcid = 7u64.to_be_bytes();
+        victim.send_to(&[&initial(7, 1200)[..], &tag(&own, &initial(7, 1200))].concat(), at).await.unwrap();
+        assert_eq!(drain(&door, 1).await, 1);
+        assert_eq!(door.matched(&from, &dcid), Some(Which::Own(app)));
+        // (1) small Initials from its address, tagged with the pairing key: QUIC
+        // takes none of them, and nothing is written (the reviewer's 21 bytes too)
+        let mut tiny = vec![0xc0u8, 0, 0, 0, 1];
+        tiny.extend_from_slice(&0u32.to_be_bytes());
+        victim.send_to(&[&tiny[..], &tag(&pairing_key(), &tiny)].concat(), at).await.unwrap();
+        for size in [21, 1199] {
+            let p = initial(7, size);
+            victim.send_to(&[&p[..], &tag(&pairing_key(), &p)].concat(), at).await.unwrap();
+        }
+        assert_eq!(drain(&door, 3).await, 3, "passed on: QUIC drops them");
+        assert_eq!(door.matched(&from, &dcid), Some(Which::Own(app)), "small ones write nothing");
+        // (2) whole ones from its address: with another connection id, a record
+        // of their own; with its (seen on the way), the first word stays
+        let p = initial(9, 1200);
+        victim.send_to(&[&p[..], &tag(&pairing_key(), &p)].concat(), at).await.unwrap();
+        let mut same = initial(7, 1250);
+        same[20] = 1;
+        victim.send_to(&[&same[..], &tag(&others, &same)].concat(), at).await.unwrap();
+        assert_eq!(drain(&door, 2).await, 2);
+        assert_eq!(door.matched(&from, &dcid), Some(Which::Own(app)), "its own stays");
+        assert_eq!(door.matched(&from, &9u64.to_be_bytes()), Some(Which::Pairing));
+        // (3) a flood of new ones past what's kept: the oldest go, the rest stay
+        // (never all at once); its own one then unknown, never the flood's key
+        let flood = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        for n in 0..MOST_MATCHED as u64 {
+            let p = initial(1_000_000 + n, 1200);
+            flood.send_to(&[&p[..], &tag(&pairing_key(), &p)].concat(), at).await.unwrap();
+            if n % 64 == 63 {
+                assert_eq!(drain(&door, 64).await, 64);
+            }
+        }
+        assert_eq!(door.matched(&from, &dcid), None, "the oldest went");
+        let last = (1_000_000 + MOST_MATCHED as u64 - 1).to_be_bytes();
+        assert_eq!(door.matched(&flood.local_addr().unwrap(), &last), Some(Which::Pairing), "the newest stay");
+        let first = 1_000_000u64.to_be_bytes();
+        assert_eq!(door.matched(&flood.local_addr().unwrap(), &first), Some(Which::Pairing), "not all cleared");
+    }
+
+    #[test]
+    fn the_oldest_go_first() {
+        let mut r = Recent::new(3);
+        for k in 0..3 {
+            r.put(k, k * 10, true);
+        }
+        r.put(0, 99, true);
+        assert_eq!(r.get(&0), Some(&0), "the first word stays");
+        r.put(1, 11, false);
+        assert_eq!(r.get(&1), Some(&11), "or is replaced, when asked");
+        r.put(3, 30, true);
+        assert_eq!((r.get(&0), r.get(&1), r.get(&3), r.len()), (None, Some(&11), Some(&30), 3));
+    }
+
+    #[test]
+    fn an_initials_connection_id() {
+        let mut p = vec![0xc0u8, 0, 0, 0, 1, 4, 1, 2, 3, 4, 0];
+        assert_eq!(initial_dcid(&p), Some(&[1u8, 2, 3, 4][..]));
+        p[5] = 21;
+        assert_eq!(initial_dcid(&p), None, "longer than QUIC's 20");
+        p[5] = 9;
+        assert_eq!(initial_dcid(&p), None, "cut short");
+        assert_eq!(initial_dcid(&[0x40, 0, 0, 0, 1, 0]), None, "not an Initial");
     }
 
     #[test]

@@ -689,29 +689,47 @@ async fn knock_at_pairing(st: &Arc<State>, app: &[u8; 32], send: &mut quinn::Sen
     }
 }
 
-/// How a paired app knocked (CONTRACT.md "A knock of its own"): once it
-/// holds its own knock, with that alone, never the public key's (no going
-/// back to the old way) nor another pairing's. None: sent away (END "knock",
-/// told to the shell once for each app); else whether it holds its own now
-/// (a knock with it says so too, when its KNOCK_GOT was lost on the way)
+/// What a paired app's knock says (CONTRACT.md "A knock of its own")
+#[derive(Debug, PartialEq, Eq)]
+enum Knocked {
+    /// Nothing against it: TLS, the proofs and the password decide
+    Fits,
+    /// It knocked with its own: it holds it (its KNOCK_GOT lost on the way)
+    HoldsIt,
+    /// Not its own, though it holds one (no going back), or another's
+    SentAway,
+}
+
+/// Once an app holds its own knock, it knocks with that alone, never the
+/// public key's nor another pairing's. A knock not known (the record's
+/// oldest go first) says nothing
+fn knocked(knocked_with: Option<Which>, app_key: &[u8; 32], own: bool) -> Knocked {
+    match knocked_with {
+        None => Knocked::Fits,
+        Some(Which::Own(k)) if k == *app_key => if own { Knocked::Fits } else { Knocked::HoldsIt },
+        Some(Which::Own(_)) => Knocked::SentAway,
+        Some(Which::Public) | Some(Which::Pairing) => if own { Knocked::SentAway } else { Knocked::Fits },
+    }
+}
+
+/// How a paired app knocked (knocked()). None: sent away (END "knock", told
+/// to the shell once for each app); else whether it holds its own now
 #[allow(clippy::too_many_arguments)]
 async fn knock_fits(st: &Arc<State>, conn: &quinn::Connection, send: &mut quinn::SendStream, knocked_with: Option<Which>, app_key: &[u8; 32], own: bool, address: &str, path: &str) -> Option<bool> {
-    let fits = match knocked_with {
-        Some(Which::Own(k)) => k == *app_key,
-        Some(Which::Public) | Some(Which::Pairing) | None => !own,
-    };
-    if !fits {
-        end(conn, send, "knock").await;
-        if st.knock_said.lock().unwrap().insert(*app_key) {
-            st.tell(ToShell::Refused { address: address.into(), why: "knock".into(), path: path.into() }).await;
+    match knocked(knocked_with, app_key, own) {
+        Knocked::Fits => Some(own),
+        Knocked::HoldsIt => {
+            st.knock_held(app_key).await;
+            Some(true)
         }
-        return None;
+        Knocked::SentAway => {
+            end(conn, send, "knock").await;
+            if st.knock_said.lock().unwrap().insert(*app_key) {
+                st.tell(ToShell::Refused { address: address.into(), why: "knock".into(), path: path.into() }).await;
+            }
+            None
+        }
     }
-    if !own && knocked_with == Some(Which::Own(*app_key)) {
-        st.knock_held(app_key).await;
-        return Some(true);
-    }
-    Some(own)
 }
 
 /// A come-back key as the app sent it: 32 bytes in hex, else nothing
@@ -748,12 +766,14 @@ async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) 
 /// and its way to the relay are the ones the relay said (FLOW).
 async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>, via: &Way, number: &mut Option<u64>) -> Option<String> {
     let address = incoming.remote_address();
-    // The key it knocked with: looked at now, before a later first packet
-    // from the same place says another (CONTRACT.md "A knock of its own")
+    // The key it knocked with (CONTRACT.md "A knock of its own"): over UDP
+    // and through the relay, by its source and first connection id, so one
+    // that sends from its address without that writes nothing over it
+    let dcid = incoming.orig_dst_cid();
     let knocked_with = match via {
-        Way::Udp => st.udp_knock.matched(&address),
+        Way::Udp => st.udp_knock.matched(&address, &dcid),
         Way::Tcp(t) => t.matched(&address),
-        Way::Relay(_) => st.relay_knock.matched(&address),
+        Way::Relay(_) => st.relay_knock.matched(&address, &dcid),
     };
     let (seen, path) = match via {
         Way::Udp => (address, "udp"),
@@ -836,8 +856,10 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         own = knock_fits(st, &conn, &mut send, knocked_with, &app_key, own, &address_text, path).await?;
     }
     // (let in by the public key's knock: its later packets pass while it
-    // lasts, from its address)
-    let _public = (known && knocked_with == Some(Which::Public)).then(|| PublicHeld::new(st, matches!(via, Way::Relay(_)), address));
+    // lasts, from its address; one knocking the old way whose knock isn't
+    // known too, as it may have)
+    let public = knocked_with == Some(Which::Public) || (knocked_with.is_none() && !own);
+    let _public = (known && public).then(|| PublicHeld::new(st, matches!(via, Way::Relay(_)), address));
     let takes_knock = offers.iter().any(|o| o == "knock");
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
     let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
@@ -1980,6 +2002,23 @@ impl Outbox {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_a_knock_says_of_an_app() {
+        let (app, other) = ([1u8; 32], [2u8; 32]);
+        // Once it holds its own, nothing else of its (no going back)
+        assert_eq!(knocked(Some(Which::Own(app)), &app, true), Knocked::Fits);
+        assert_eq!(knocked(Some(Which::Public), &app, true), Knocked::SentAway);
+        assert_eq!(knocked(Some(Which::Pairing), &app, true), Knocked::SentAway);
+        assert_eq!(knocked(Some(Which::Own(other)), &app, true), Knocked::SentAway);
+        assert_eq!(knocked(Some(Which::Own(other)), &app, false), Knocked::SentAway, "another's, never");
+        // Not yet: the old way fits, and its own says it holds it
+        assert_eq!(knocked(Some(Which::Public), &app, false), Knocked::Fits);
+        assert_eq!(knocked(Some(Which::Own(app)), &app, false), Knocked::HoldsIt);
+        // Not known (the oldest gone, review M1): never sent away for that
+        assert_eq!(knocked(None, &app, true), Knocked::Fits);
+        assert_eq!(knocked(None, &app, false), Knocked::Fits);
+    }
 
     #[test]
     fn every_frame_gets_its_credit_back() {
