@@ -571,7 +571,9 @@ zirah_sizes::limits_t limits_of(wayfire_toplevel_view view, std::optional<uint32
         }
     }
 
-    const wf::dimensions_t least = view->toplevel()->get_min_size(), most = view->toplevel()->get_max_size();
+    wf::dimensions_t least = view->toplevel()->get_min_size();
+    const wf::dimensions_t most = view->toplevel()->get_max_size();
+    zirah_sizes::least_for(view->get_app_id(), least.width, least.height, most.width, most.height);
     return zirah_sizes::with_frame(least.width, least.height, most.width, most.height, m.left + m.right,
         m.top + m.bottom);
 }

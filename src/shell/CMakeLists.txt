@@ -438,6 +438,8 @@ target_link_libraries(zirah-arrange-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
 # What a password card says will happen (make tests APP=askwords)
 add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
 target_include_directories(zirah-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# (its list of Zirah's own actions is checked against their .policy files in src/)
+target_compile_definitions(zirah-askwords-tests PRIVATE ZIRAH_SRC="${CMAKE_SOURCE_DIR}")
 target_link_libraries(zirah-askwords-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Voice typing's plain rules and the speech engine's "agree twice" (make tests APP=dictation)

@@ -77,8 +77,10 @@
 #       rsync and SSH to frs.sourceforge.net, as the account SourceForgeUser=
 #       in the main checkout's out/release-local.conf (or ZIRAH_SF_USER), with
 #       the opened release key image's sourceforge/upload_ed25519 (or
-#       ZIRAH_SF_KEY); a broken upload goes on where it stopped. Then
-#       mirror-check. Updates never go there.
+#       ZIRAH_SF_KEY); a broken upload goes on where it stopped, by itself
+#       after a network error (up to 5 tries: ZIRAH_SF_TRIES, the first
+#       pause ZIRAH_SF_PAUSE=30 seconds, then longer). Then mirror-check.
+#       Updates never go there.
 #   scripts/publish.sh mirror-login
 #       Signs in to SourceForge the way mirror does and lists the project's
 #       files: does the upload key work yet? (Needs the key image open.)
@@ -479,6 +481,35 @@ Host frs.sourceforge.net
 EOF
     SSH="ssh -F $SF_DIR/config"
     SFTP="sftp -F $SF_DIR/config"
+}
+# rsync to SourceForge (after sf_login), run from the files' folder. After a
+# network error it goes again by itself: three times in 0.9.13's release (1 Jan
+# 2027) an upload stopped with "Can't assign requested address" and went on
+# fine when started again by hand. Up to SF_TRIES tries, the pauses between
+# them growing (SF_PAUSE seconds, then twice that…); with --partial each try
+# goes on from where the last one stopped. Only a network error: anything else
+# (the key refused, the server's key not the pinned one, a file or folder
+# that isn't there, a full disk) stops at once, as it always did.
+SF_TRIES=${ZIRAH_SF_TRIES:-5}
+SF_PAUSE=${ZIRAH_SF_PAUSE:-30}
+[[ "$SF_TRIES" =~ ^[1-9][0-9]?$ ]] || SF_TRIES=5
+[[ "$SF_PAUSE" =~ ^[0-9]{1,4}$ ]] || SF_PAUSE=30
+SF_NETWORK="Can't assign requested address|Cannot assign requested address|Connection reset|Connection refused|Connection timed out|Operation timed out|timed out|Network is unreachable|Network is down|No route to host|Host is down|Broken pipe|Could not resolve hostname|nodename nor servname|Temporary failure in name resolution|Name or service not known|connection unexpectedly closed|Connection closed by|kex_exchange_identification|Software caused connection abort|unexpected end of file|Timeout, server"
+SF_FATAL="Permission denied|Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|No such file or directory|No space left|Disk quota exceeded|Too many authentication failures|[Aa]uthentication fail"
+sf_rsync() {   # RSYNC ARGUMENTS…
+    local try=1 rc pause=$SF_PAUSE err="$SF_DIR/rsync.err"
+    while :; do
+        rc=0
+        rsync -e "$SSH" "$@" < /dev/null 2> "$err" || rc=$?
+        cat "$err" >&2
+        [ "$rc" -ne 0 ] || return 0
+        if [ "$try" -ge "$SF_TRIES" ] || ! grep -Eq "$SF_NETWORK" "$err" || grep -Eq "$SF_FATAL" "$err"; then
+            return "$rc"
+        fi
+        echo "  rsync stopped on a network error (code $rc, try $try of $SF_TRIES): again in $pause s, from where it stopped" >&2
+        sleep "$pause"
+        try=$((try + 1)) pause=$((pause * 2))
+    done
 }
 # Is every file the folder's SHA256SUMS names served by the mirror at DIRURL,
 # SHA256SUMS itself the same? (the names, then the list's own bytes)
@@ -1178,14 +1209,14 @@ for f in sys.argv[1:]:
         files=$(cd "$D" && awk '{ sub(/^\*/, "", $2); print $2 }' SHA256SUMS)
         echo "To $BASE/v$V/ ($(printf '%s\n' $files | grep -c .) files and the list):"
         # shellcheck disable=SC2086
-        (cd "$D" && rsync -e "$SSH" --partial --times --progress $files "$DEST/v$V/" < /dev/null) || ok=no
+        (cd "$D" && sf_rsync --partial --times --progress $files "$DEST/v$V/") || ok=no
         if [ $ok = yes ]; then
-            (cd "$D" && rsync -e "$SSH" --times SHA256SUMS.gpg SHA256SUMS.mldsa "$DEST/v$V/" < /dev/null \
-                && rsync -e "$SSH" --times SHA256SUMS "$DEST/v$V/" < /dev/null) || ok=no
+            (cd "$D" && sf_rsync --times SHA256SUMS.gpg SHA256SUMS.mldsa "$DEST/v$V/" \
+                && sf_rsync --times SHA256SUMS "$DEST/v$V/") || ok=no
         fi
         if [ $ok = yes ]; then
-            (cd "$D" && rsync -e "$SSH" --times SHA256SUMS.gpg SHA256SUMS.mldsa "$DEST/latest/" < /dev/null \
-                && rsync -e "$SSH" --times SHA256SUMS "$DEST/latest/" < /dev/null) || ok=no
+            (cd "$D" && sf_rsync --times SHA256SUMS.gpg SHA256SUMS.mldsa "$DEST/latest/" \
+                && sf_rsync --times SHA256SUMS "$DEST/latest/") || ok=no
         fi
         [ $ok = yes ] || fx_die "The upload to SourceForge stopped (scripts/publish.sh mirror $V again goes on where it stopped)"
         sf_logout

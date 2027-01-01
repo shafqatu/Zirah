@@ -15,6 +15,11 @@ namespace askwords
  *  says it). Never empty. */
 QString what(const QString &action, const QString &message);
 
+/** What saying yes to one of Zirah's own actions (org.zirah.…) does, in the person's
+ *  language: the card's words for every one that can ask for a password, whatever its
+ *  .policy's English message says. "": not Zirah's, or one that never asks. */
+QString own(const QString &action);
+
 /** Saying yes lets the asker run anything as the administrator, and polkit doesn't say
  *  what: a new service of its own ("start transient unit"), service files, or a sentence
  *  about the system's services that isn't known. Then what() would play it down. */

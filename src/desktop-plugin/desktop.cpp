@@ -203,6 +203,16 @@ static bool pointer_cut_off(wlr_output *handle, const wlr_output_cursor *cursor)
     return false;
 }
 
+// The least a window's app allows (its surface's, 0 for none), with a Windows
+// program's floor when it says none (sizes.hpp's least_for)
+static wf::dimensions_t least_of(wayfire_toplevel_view view)
+{
+    wf::dimensions_t least = view->toplevel()->get_min_size();
+    const wf::dimensions_t most = view->toplevel()->get_max_size();
+    zirah_sizes::least_for(view->get_app_id(), least.width, least.height, most.width, most.height);
+    return least;
+}
+
 class zirah_desktop_screen : public wf::per_output_plugin_instance_t
 {
     // Such a pointer is drawn with the screen instead (software), that picture only:
@@ -483,7 +493,7 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
             wf::geometry_t fit{int(std::round(x)), int(std::round(y)), now.width, now.height};
             if (view->get_allowed_actions() & wf::VIEW_ALLOW_RESIZE)
             {
-                const wf::dimensions_t least = view->toplevel()->get_min_size();
+                const wf::dimensions_t least = least_of(view);
                 const auto frame = view->toplevel()->pending().margins;
                 fit.width  = std::min(size.width, std::max(area.width, least.width + frame.left + frame.right));
                 fit.height = std::min(size.height, std::max(area.height, least.height + frame.top + frame.bottom));
@@ -560,7 +570,7 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
     {
         if (smaller && (view->get_allowed_actions() & wf::VIEW_ALLOW_RESIZE))
         {
-            const wf::dimensions_t least = view->toplevel()->get_min_size();
+            const wf::dimensions_t least = least_of(view);
             const auto frame = view->toplevel()->pending().margins;
             g.width  = std::min(g.width, std::max(area.width, least.width + frame.left + frame.right));
             g.height = std::min(g.height, std::max(area.height, least.height + frame.top + frame.bottom));
@@ -1299,7 +1309,18 @@ static void keep_sizes(const std::shared_ptr<wf::toplevel_t>& toplevel)
         return;
     }
 
-    const wf::dimensions_t least = toplevel->get_min_size(), most = toplevel->get_max_size();
+    wf::dimensions_t least = toplevel->get_min_size();
+    const wf::dimensions_t most = toplevel->get_max_size();
+    if ((least.width <= 0) && (least.height <= 0))
+    {
+        // (A Windows program's window says none: sizes.hpp's least_for)
+        auto view = wf::find_view_for_toplevel(toplevel);
+        if (view)
+        {
+            zirah_sizes::least_for(view->get_app_id(), least.width, least.height, most.width, most.height);
+        }
+    }
+
     if ((least.width <= 0) && (least.height <= 0) && (most.width <= 0) && (most.height <= 0))
     {
         return;

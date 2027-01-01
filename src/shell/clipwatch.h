@@ -76,6 +76,7 @@ private:
     void dispatch();
     void readOffer(zwlr_data_control_offer_v1 *offer, const QStringList &mimes);
     void readNext();
+    void endRead();
 
     wl_display *m_display = nullptr;
     wl_registry *m_registry = nullptr;
