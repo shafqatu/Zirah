@@ -45,12 +45,14 @@ async fn wait(links: &mut mpsc::Receiver<Report>, within: Duration, want: impl F
 }
 
 /// In with the right password, and the picture: whether it went, frames whole
-async fn picture(s: Session) -> (bool, u32, String) {
+pub(super) async fn picture(s: Session) -> (bool, u32, String) {
     let s = Arc::new(s);
     let _ = s.sign_in("right").await;
     let (mut ev, input) = s.clone().run().await;
     let (mut went, mut frames, mut why) = (false, 0, String::new());
-    while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
+    let again = super::Again::start();
+    let mut within = super::Within::secs(30);
+    while let Some(e) = within.next(&mut ev, Duration::from_secs(10)).await {
         match e {
             Event::Go { can, .. } => went = can == "use",
             Event::Frame { number, data, .. } => {
@@ -68,6 +70,10 @@ async fn picture(s: Session) -> (bool, u32, String) {
     }
     let _ = input.send(Input::Bye).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+    if why.is_empty() {
+        why = within.note(&format!("3 whole frames ({frames} came{})", if went { "" } else { ", and no GO" }));
+    }
+    why.push_str(&again.note());
     (went, frames, why)
 }
 
