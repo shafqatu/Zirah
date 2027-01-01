@@ -53,7 +53,9 @@
 //! pages and Send-to files at about that speed (0: at once) and says what
 //! came, PROBE_TAKE=refuse answers each `stopped` (Never chosen while in);
 //! PROBE_FILE=MB drops a file of that size on the window PROBE_FILE_AT s (3)
-//! after GO, at the line's own pace.
+//! after GO, at the line's own pace. PROBE_CLIP=TEXT copies TEXT to the
+//! Zirah every 5 s from 4 s after GO (each with its own number on the end);
+//! what the Zirah copies comes out as CLIPBOARD lines.
 use std::io::Read;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -235,6 +237,20 @@ async fn main() {
                         // (what's for work now, and what the Zirah's rules keep off)
                         println!("DESK {:?} OFF {:?}", s.desk_now(), s.turned_off());
                         live_at = Some(Instant::now());
+                        // PROBE_CLIP=TEXT: this computer's copy, to the Zirah, again and again
+                        if let Ok(text) = std::env::var("PROBE_CLIP") {
+                            let input = input.clone();
+                            tokio::spawn(async move {
+                                tokio::time::sleep(Duration::from_secs(4)).await;
+                                for i in 1u32.. {
+                                    if input.send(Input::Clipboard(format!("{text} {i}"))).await.is_err() {
+                                        return;
+                                    }
+                                    println!("COPIED to the Zirah: “{text} {i}”");
+                                    tokio::time::sleep(Duration::from_secs(5)).await;
+                                }
+                            });
+                        }
                         // PROBE_FILE=MB: a file dropped on the window, a while after GO
                         if let Some(mb) = std::env::var("PROBE_FILE").ok().and_then(|v| v.parse::<u64>().ok()) {
                             let s = s.clone();
@@ -487,7 +503,8 @@ async fn main() {
                     }
                     Event::ComeBackKey { seconds, .. } => println!("COME-BACK KEY for {seconds} s"),
                     Event::Ends { seconds } => println!("ENDS in {seconds} s"),
-                    Event::Clipboard(_) | Event::ComeBack { .. } => {}
+                    Event::Clipboard(t) => println!("CLIPBOARD from the Zirah: {} chars, “{}”", t.chars().count(), t.chars().take(40).collect::<String>()),
+                    Event::ComeBack { .. } => {}
                     Event::Stats(v) => {
                         if std::env::var_os("PROBE_STATS").is_some() {
                             println!("stats {v}");
