@@ -1,0 +1,50 @@
+# Zirah: Windows apps' online part (src/windows/fetch.cpp, zirah-windows-fetch).
+# When a Windows program needs a part of Windows Zirah can't include (the Visual
+# Basic 6 runtime) and the person presses Get it on its card, it fetches the file
+# of Microsoft's the part comes in from Microsoft Update's server and writes the
+# bytes to its standard output; zirah-windows keeps only the part, and only if the
+# file is the one it knows (size and SHA-256). It may use the network (the
+# firewall names it "Windows apps" and lets it reach
+# catalog.s.download.windowsupdate.com only) and read the system's certificates.
+# None of your files, no D-Bus, nothing that runs later. It starts again behind
+# zirah-seal's walls (src/seal, spec "windows-parts").
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-windows-fetch /usr/libexec/zirah-windows-fetch {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/ssl_certs>
+  include <abstractions/openssl>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  # The computer's own addresses (Qt asks the kernel's route netlink, read only)
+  network netlink raw,
+  network netlink dgram,
+  # Name lookups through systemd-resolved (rules for a kernel that enforces
+  # them; Zirah's 6.12 relies on zirah-seal's walls instead)
+  network unix,
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+
+  # ---- The system --------------------------------------------------------
+  /usr/libexec/zirah-windows-fetch mr,
+  /usr/libexec/zirah-seal Px,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/lib/os-release r,
+  /etc/** r,
+  @{PROC}/@{pid}/** r,
+  @{sys}/devices/system/cpu/** r,
+
+  # ---- None of your files ---------------------------------------------------
+  owner @{HOME}/ r,
+  owner /tmp/{,**} rw,
+  deny @{HOME}/** rwlk,
+
+  include if exists <local/zirah.windows-fetch>
+}

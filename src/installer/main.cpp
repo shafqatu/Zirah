@@ -2,6 +2,8 @@
 //   zirah-installer FILE             the package's window: the app beside Applications
 //   zirah-installer --install FILE   the question at once (a package dropped on Applications)
 //   zirah-installer --probe FILE     print what Zirah reads from the package, as JSON
+//   zirah-installer --windows-part JSON   the card for a part of Windows a Windows program
+//                                    needs (zirah-windows starts it: src/windows/parts.h)
 #include "activation.h"
 #include "zirahapp.h"
 #include "fullframes.h"
@@ -48,16 +50,22 @@ int main(int argc, char *argv[])
     QCommandLineOption show("show", "For pictures (with ZIRAH_INSTALLER_SAMPLE=1): show this step with made-up progress "
                                     "(package, store, ask, cant, making, busy, done)", "step");
     show.setFlags(QCommandLineOption::HiddenFromHelp);
-    parser.addOptions({install, probe, show});
+    QCommandLineOption part("windows-part", "The card for a part of Windows a Windows program needs (zirah-windows starts it)", "about");
+    part.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOptions({install, probe, show, part});
     parser.addPositionalArgument("file", "The software package");
     parser.process(app);
-    QString file = parser.positionalArguments().value(0);
-    if (file.startsWith(QLatin1String("file://"))) file = QUrl(file).toLocalFile();
-    if (file.isEmpty() || !QFileInfo(file).isFile()) {
-        std::fprintf(stderr, "zirah-installer: give it a software package\n");
-        return 2;
+    if (parser.isSet(part)) {
+        Installer::setPartStart(parser.value(part));
+    } else {
+        QString file = parser.positionalArguments().value(0);
+        if (file.startsWith(QLatin1String("file://"))) file = QUrl(file).toLocalFile();
+        if (file.isEmpty() || !QFileInfo(file).isFile()) {
+            std::fprintf(stderr, "zirah-installer: give it a software package\n");
+            return 2;
+        }
+        Installer::setStart(file, parser.isSet(install), parser.value(show));
     }
-    Installer::setStart(file, parser.isSet(install), parser.value(show));
 
     QQmlApplicationEngine engine;
     zirah::registerAppTypes(engine);

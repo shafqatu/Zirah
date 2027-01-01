@@ -1,0 +1,12 @@
+{
+ "%1 couldn’t start": "%1 no s’ha pogut iniciar",
+ "It needs a part of Windows that Zirah doesn’t have: %1.": "Necessita una part de Windows que Zirah no té: %1.",
+ "Its part wasn’t in Microsoft’s file as it should be, so Zirah didn’t use it.": "La part no era dins del fitxer de Microsoft com hauria de ser, així que Zirah no l’ha fet servir.",
+ "Microsoft’s website didn’t hand it over. Try again later.": "El lloc web de Microsoft no l’ha lliurada. Torneu-ho a provar més tard.",
+ "Stopped: nothing was kept.": "Aturat: no s’ha conservat res.",
+ "There isn’t room for it: it needs %1 free for a moment.": "No hi ha prou espai: calen %1 lliures durant un moment.",
+ "Visual Basic 6 runtime": "Entorn d’execució del Visual Basic 6",
+ "What came isn’t the file Zirah knows from Microsoft, so Zirah didn’t use it.": "El que ha arribat no és el fitxer que Zirah coneix de Microsoft, així que Zirah no l’ha fet servir.",
+ "Zirah couldn’t reach Microsoft’s website. Connect to the internet and try again.": "Zirah no ha pogut contactar amb el lloc web de Microsoft. Connecteu-vos a internet i torneu-ho a provar.",
+ "Zirah couldn’t start fetching it.": "Zirah no ha pogut començar a baixar-la."
+}

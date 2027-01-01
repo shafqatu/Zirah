@@ -31,6 +31,9 @@ docs/design.md, "Windows apps".
 - `apps/<id>/own/<Folder>`: the app's private Documents, Music… for the visible folders it
   may not see (it saves there instead).
 - `once/`: scratch drives for Open once, deleted when the program ends.
+- `parts/<key>/`: parts of Windows fetched from Microsoft (below, "Parts from Microsoft"):
+  the library (`msvbvm60.dll`) and `part.json` = {"key", "dll", "version", "sha256", "from",
+  "got", "terms": "accepted"}; `.getting` only while Microsoft's file is coming; `parts/.lock`.
 - The runtime's version: `/usr/lib/zirah/windows/VERSION`.
 
 app.json:
@@ -84,11 +87,13 @@ document for queries. Errors: `{"error": "<plain words>", "code": "<word>"}` and
   With `--into`, as `run` and `reset`, first finishes a putting back that was left in the middle
   (`zirah-diary ready`, src/diary/CONTRACT.md); `code` `unfinished`: it can't be, and nothing was done.
   Lines: `{"step": "password"}`, `{"step": "first", "progress": 0.0–1.0}` (only when the
-  account's base is made now, once), `{"step": "drive"}`, `{"step": "running"}` (the
+  account's base is made now, once), `{"step": "drive"}`, `{"step": "running", "id": ID}` (the
   program's own installer windows are up; for keep: copying), `{"step": "apps"}`,
   `{"done": true, "id": ID, "name": NAME, "apps": [{"id": DESKTOP-ID, "name", "icon"}]}`.
-  `code`: `password` (refused or cancelled), `checksum`, `cancelled` (installer closed
-  without installing anything), `failed`, `runtime` (no runtime in this copy of Zirah).
+  `code`: `password` (refused or cancelled), `checksum`, `cancelled` (installer closed, or
+  stopped with `stop ID`, without installing anything), `failed`, `runtime` (no runtime in
+  this copy of Zirah). After `stop ID` what the installer had installed is kept, if it's
+  anything that opens. Parts of Windows the account has already go onto the new drive.
 - `open FILE [ARGS…]`: Open once, no password, a scratch drive; returns when the program ends.
 - `run ID [--program N] [FILE…]`: start an app (the entries' Exec). Files in the visible
   folders are passed as Windows paths (H:\Documents\…).
@@ -103,6 +108,54 @@ document for queries. Errors: `{"error": "<plain words>", "code": "<word>"}` and
   to as they were when it was added (kept in apps/<id>/as-added); its program files and the
   choices on its Control Panel page stay. Refused with code `running` while it runs.
 - `prepare` → lines `{"step": "first", "progress"}`, `{"done": true}`.
+- `stop ID`: its walls down (`K`); an install waiting on its installer then ends as above.
+- `needs ID [--program N]` → `{"parts": [{"key", "title", "have"}], "missing": ["FOO.DLL"]}`.
+- `part info KEY` → `{"key", "title", "maker", "dll", "version", "size", "keep", "page", "have"}`;
+  `part get KEY`: fetches it now, no card (lines as on the card's input below, then
+  `{"done": true}`); codes `offline`, `failed`, `changed`, `space`, `stopped`, `unknown`.
+
+## Parts from Microsoft (decided 1 January 2027: "Fetch on first use")
+
+Some programs need a library Windows has and Wine hasn't, which Zirah may not include:
+every program made with Visual Basic 6 needs Microsoft's `msvbvm60.dll`, and without it
+quits at once without a word. The table is `parts.h`; today it has one part, `vb6`.
+
+- **Before a program starts** (`run`, Open once, opening a file in it) zirah-windows reads
+  its import table and those of its own libraries beside it (peinfo `readImports`, two deep,
+  48 files at most). A library found in its folder, C:\windows, system32/syswow64, winsxs or
+  the runtime's own `lib/wine/*-windows` is there. One the table has is a part; any other
+  is *missing*.
+- **A part the account hasn't got**: zirah-windows starts
+  `zirah-installer --windows-part '{"key","title","maker","size","keep","version","page","package","for","icon"}'`,
+  the card. The card writes `get` or `stop` lines on its standard output and reads
+  zirah-windows' lines on its input: `{"step": "download", "got", "size"}` (4 a second),
+  `{"step": "unpack"}`, `{"error", "code"}`, `{"done": true}`. It ends 0 when the part is
+  there, 3 for Not now or when closed; the program then doesn't start.
+- **Fetching**: `/usr/libexec/zirah-windows-fetch KEY` (fetch.cpp) writes Microsoft's file
+  to its standard output: HTTPS to the part's host only, no redirects (Microsoft's server answers at once),
+  HSTS, no cookies, `Zirah-Windows/<VERSION_ID>`, a minute without a byte or more bytes
+  than the file has ends it; stderr `offline: …` or `failed: …`. Sealed: zirah-seal spec
+  `windows-parts` (network, no screen, no session bus), AppArmor `zirah.windows-fetch` (no
+  files of the person's), the firewall names it **"Windows apps"** (`zirah:windows`) and lets
+  it reach `catalog.s.download.windowsupdate.com` only (`040/060-zirah-windows-parts-*`).
+  zirah-windows counts its size and SHA-256 as it comes; a file that isn't Microsoft's
+  (code `changed`) is thrown away. Then libarchive takes the compressed library out of the
+  cabinet and the library out of that (`unpack.h`), checks its size and SHA-256, keeps it
+  and deletes the rest. It needs its file's size + 64 MB free for a moment (`space`).
+- **The `vb6` part** comes in Windows XP Service Pack 3 (KB936929, 331,805,736 bytes,
+  SHA-256 `62e524a5…6654`, the file winetricks pins too): `i386/msvbvm60.dl_` in it, then
+  `msvbvm60.dll` 6.0.98.2 (1,384,479 bytes, `b18870f6…3aed`), the one every later Windows
+  has. Microsoft no longer offers the runtime on its own (vbrun60sp6.exe is gone). Pressing
+  *Get it from Microsoft* accepts Microsoft's licence terms for it (the card says so and links
+  Microsoft's Visual Basic 6 support page; the package's own EULA is in an LZX folder
+  libarchive can't read, so it isn't shown).
+- **On a drive**: copied into `C:\windows\syswow64` (a 32-bit library) or `system32` of the
+  app's own layer; while the app runs, through its walls (`cmd /c copy` from H:\.opened).
+- **Missing libraries**: the program still starts (its walls then as a child with `--report`);
+  if it ends with a code other than 0 within 30 seconds, a notification says
+  "<name> couldn’t start: it needs a part of Windows that Zirah doesn’t have: FOO.DLL".
+- **Tests**: `ZIRAH_WINDOWS_PARTS_FILE=<json list of parts.h's fields>` gives a made-up table,
+  and zirah-windows uses the fetcher beside it, only when they run from a build folder.
 
 Units: an entry starts as the shell starts every entry, `app-zirah-zirah-windows-<id>-<n>-<digits>`;
 walls started for an install are `app-zirah-zirah-windows-<id>-0-<digits>`; Open once runs in
@@ -148,7 +201,10 @@ begin, when was it gone, when was the app started. The porter checks these and r
 - Files / desktop icons / zirah-open: Windows programs (.exe .msi .lnk .bat .msix .appx)
   open in the Installer (`zirah-installer --install PATH`), as .deb does.
 - The Installer: reads the file (peinfo), shows store match / refusal / the card, runs
-  `zirah-windows install|keep|open` and reads its lines.
+  `zirah-windows install|keep|open` and reads its lines. An installer that showed nothing
+  for a minute gets "If its installer’s window didn’t open, you can stop it" with
+  **Stop it** (`zirah-windows stop ID`). zirah-windows starts the Installer as the card for a
+  part of Windows (`--windows-part`, above).
 - The shell: Trash on a `X-Zirah-Installed=windows` entry → `zirah-windows remove ID`.
 - Control Panel › Software: `zirah-windows list` (home "Windows"); its page per app
   uses `set`, `reset`, `remove`, "Show its C: drive" (opens WIN/apps/<id>/upper/drive_c in Files).

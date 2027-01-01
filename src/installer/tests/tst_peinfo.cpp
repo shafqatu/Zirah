@@ -240,6 +240,36 @@ class PeInfoTest : public QObject
         QCOMPARE(f.verdict, QStringLiteral("ok"));
     }
 
+    // The libraries a program needs (zirah-windows' parts of Windows: src/windows/parts.h)
+    void imports()
+    {
+        PeSpec s;
+        s.plus = false;
+        s.machine = 0x14c;
+        QByteArray b = makePe(s);
+        put32(b, 0x98 + 96 + 8, 0x1000);   // the import table: at the section's start
+        put32(b, 0x98 + 96 + 12, 100);
+        const quint32 names[] = {0x1100, 0x1110, 0x1120, 0x1130};
+        for (int i = 0; i < 4; ++i) put32(b, 0x200 + 20 * i + 12, names[i]);   // then one of zeros
+        b.replace(0x300, 13, QByteArray("MSVBVM60.DLL\0", 13));
+        b.replace(0x310, 13, QByteArray("KERNEL32.dll\0", 13));
+        b.replace(0x320, 13, QByteArray("msvbvm60.dll\0", 13));   // the same, once
+        b.replace(0x330, 8, QByteArray("../x.dl\0", 8));          // not a name
+        const peinfo::Imports im = peinfo::readImports(b);
+        QVERIFY(im.ok);
+        QCOMPARE(im.bits, 32);
+        QCOMPARE(im.dlls, (QStringList{"MSVBVM60.DLL", "KERNEL32.dll"}));
+        // A 64-bit one with no import table, and something that isn't a program
+        const peinfo::Imports none = peinfo::readImports(makePe({}));
+        QVERIFY(none.ok);
+        QCOMPARE(none.bits, 64);
+        QVERIFY(none.dlls.isEmpty());
+        QVERIFY(!peinfo::readImports(QByteArray("not a program")).ok);
+        // A table pointing past the file's end: nothing, no crash
+        put32(b, 0x98 + 96 + 8, 0x7fff0000);
+        QVERIFY(peinfo::readImports(b).dlls.isEmpty());
+    }
+
     void damaged()
     {
         PeSpec s;

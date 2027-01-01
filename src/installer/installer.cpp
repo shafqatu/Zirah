@@ -31,9 +31,13 @@
 #include <QLocale>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSocketNotifier>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtConcurrent/QtConcurrentRun>
+
+#include <algorithm>
+#include <cstdio>
 
 #include <pwd.h>
 #include <sys/xattr.h>
@@ -66,6 +70,7 @@ QString windowsWords(const QString &code, const QString &given)
 QString s_path;
 bool s_askNow = false;
 QString s_show;
+QString s_part;   // --windows-part
 
 QString niceSize(double b)
 {
@@ -177,10 +182,23 @@ void Installer::setStart(const QString &path, bool askNow, const QString &show)
     s_show = show;
 }
 
+void Installer::setPartStart(const QString &about) { s_part = about; }
+
 Installer::Installer(QObject *parent) : QObject(parent)
 {
     // Lent or given back (src/lend): noInstalls
     connect(LendInfo::create(nullptr, nullptr), &LendInfo::statusChanged, this, &Installer::changed);
+    if (!s_part.isEmpty()) {
+        startPart();
+        return;
+    }
+    // A Windows program's installer open a minute: "if its window didn't open, stop it"
+    m_slowInstaller.setSingleShot(true);
+    m_slowInstaller.setInterval(60 * 1000);
+    connect(&m_slowInstaller, &QTimer::timeout, this, [this] {
+        m_installerSlow = m_state == QStringLiteral("busy") && m_windowsAction == QStringLiteral("install") && !m_windowsId.isEmpty();
+        emit changed();
+    });
     m_path = QFileInfo(s_path).absoluteFilePath();
     // What's known at once (the cache, or a guess from the file's name),
     // then the package read in full in the background
@@ -1107,6 +1125,17 @@ void Installer::runWindows(const QString &action)
 
 void Installer::windowsFailed(const QString &code, const QString &message)
 {
+    m_slowInstaller.stop();
+    m_installerSlow = false;
+    // Stopped here: nothing was added, and that's all there is to say
+    if (m_installerStopped && code == QStringLiteral("cancelled")) {
+        m_installerStopped = false;
+        m_failCode = code;
+        m_windowsAction.clear();
+        m_once = false;
+        finished(false, tr("Its installer was stopped. Nothing was added."));
+        return;
+    }
     m_failCode = code;
     m_windowsAction.clear();
     m_once = false;
@@ -1162,9 +1191,18 @@ void Installer::windowsEvent(const QVariantMap &e)
         m_fraction = m_making ? 0.62 : 0.05;
     } else if (step == QStringLiteral("running")) {
         setStage(QStringLiteral("running"), QStringLiteral("now"));
+        // (its app's id, for Stop: the drive is its own until it's done)
+        static const QRegularExpression validId(QStringLiteral("^[a-z0-9-]{1,40}$"));
+        if (const QString id = e.value(QStringLiteral("id")).toString(); install && validId.match(id).hasMatch()) {
+            m_windowsId = id;
+            m_installerSlow = false;
+            m_slowInstaller.start();
+        }
         m_progress = install ? tr("Its installer is open: finish it there") : tr("Copying %1 to its drive").arg(name);
         m_fraction = install ? -1 : (m_making ? 0.7 : 0.3);
     } else if (step == QStringLiteral("apps")) {
+        m_slowInstaller.stop();
+        m_installerSlow = false;
         setStage(QStringLiteral("apps"), QStringLiteral("now"));
         m_progress = tr("Adding it to Applications");
         m_fraction = 0.95;
@@ -1185,6 +1223,132 @@ bool Installer::openWindowsApp(int index)
     return zirahopen::startApp({QString::fromLatin1(kWindows), QStringLiteral("run"), m_windowsId, QStringLiteral("--program"), n},
                                 desktop, name.isEmpty() ? m_info.value(QStringLiteral("name")).toString() : name, QDir::homePath(),
                                 zirah::launchToken())
+        .isEmpty();
+}
+
+void Installer::stopInstaller()
+{
+    static const QRegularExpression validId(QStringLiteral("^[a-z0-9-]{1,40}$"));
+    if (!m_installerSlow || !validId.match(m_windowsId).hasMatch()) return;
+    m_installerStopped = true;
+    m_installerSlow = false;
+    m_progress = tr("Stopping its installer…");
+    emit changed();
+    // Its walls come down; the install then ends with "cancelled" and leaves nothing
+    QProcess::startDetached(QString::fromLatin1(kWindows), {QStringLiteral("stop"), m_windowsId});
+}
+
+// ---- A part of Windows (zirah-windows' card) ---------------------------------------------
+// zirah-windows starts this window with the part's facts when a Windows program needs a
+// part the account hasn't got (src/windows/parts.h). The window only asks and shows: it
+// says "get" or "stop" on its output, and hears how far the fetching is on its input
+// (zirah-windows' `part get` lines). It ends with 0 once the part is there, 3 for Not now.
+
+void Installer::startPart()
+{
+    m_part = QJsonDocument::fromJson(s_part.toUtf8()).object().toVariantMap();
+    m_state = QStringLiteral("part");
+    m_partStage = QStringLiteral("ask");
+    const QString icon = m_part.value(QStringLiteral("icon")).toString();
+    m_info = {{"name", m_part.value(QStringLiteral("for")).toString()},
+              {"kind", "windows"},
+              {"checked", true},
+              {"icon", icon.startsWith(u'/') && QFileInfo(icon).isFile() ? QUrl::fromLocalFile(icon).toString() : QString()}};
+    auto *in = new QSocketNotifier(STDIN_FILENO, QSocketNotifier::Read, this);
+    connect(in, &QSocketNotifier::activated, this, [this, in] {
+        char buf[4096];
+        const ssize_t n = ::read(STDIN_FILENO, buf, sizeof buf);
+        if (n <= 0) {
+            in->setEnabled(false);
+            if (m_partStage != QStringLiteral("done")) QCoreApplication::exit(1);   // zirah-windows went
+            return;
+        }
+        m_partIn.append(buf, n);
+        int nl;
+        while ((nl = m_partIn.indexOf('\n')) >= 0) {
+            const QByteArray line = m_partIn.left(nl);
+            m_partIn.remove(0, nl + 1);
+            partLine(QJsonDocument::fromJson(line).object());
+        }
+    });
+}
+
+void Installer::partLine(const QJsonObject &o)
+{
+    if (o.isEmpty()) return;
+    if (o.contains(QStringLiteral("error"))) {
+        // Stopped by the person: back to the question, with nothing to say
+        const bool stopped = o.value(QStringLiteral("code")).toString() == QStringLiteral("stopped");
+        m_error = stopped ? QString() : o.value(QStringLiteral("error")).toString();
+        m_partStage = stopped ? QStringLiteral("ask") : QStringLiteral("error");
+        m_fraction = -1;
+        m_timeLeft.clear();
+    } else if (o.value(QStringLiteral("done")).toBool()) {
+        m_partStage = QStringLiteral("done");
+        m_fraction = 1;
+        m_timeLeft.clear();
+        m_progress = tr("Ready. %1 opens now.").arg(m_info.value(QStringLiteral("name")).toString());
+        QTimer::singleShot(1500, qApp, [] { QCoreApplication::exit(0); });
+    } else if (o.value(QStringLiteral("step")).toString() == QStringLiteral("download")) {
+        m_partStage = QStringLiteral("getting");
+        const double got = o.value(QStringLiteral("got")).toDouble(), size = o.value(QStringLiteral("size")).toDouble();
+        m_fraction = size > 0 ? std::clamp(got / size, 0.0, 1.0) : -1;
+        m_progress = got > 0 ? tr("%1 of %2").arg(niceSize(got), niceSize(size)) : tr("Asking Microsoft’s website…");
+        if (m_fraction > 0.03 && m_clock.elapsed() > 6000) {
+            const double left = m_clock.elapsed() * (1 - m_fraction) / m_fraction / 1000.0;
+            const int minutes = qMax(1, int(left / 60 + 0.5));
+            m_timeLeft = left < 50 ? tr("Less than a minute left.") : minutes == 1 ? tr("About a minute left.") : tr("About %1 minutes left.").arg(minutes);
+        }
+    } else if (o.value(QStringLiteral("step")).toString() == QStringLiteral("unpack")) {
+        m_partStage = QStringLiteral("unpack");
+        m_fraction = -1;
+        m_timeLeft.clear();
+        m_progress = tr("Keeping the part, throwing the rest away");
+    }
+    emit changed();
+}
+
+void Installer::getPart()
+{
+    if (m_state != QStringLiteral("part") || (m_partStage != QStringLiteral("ask") && m_partStage != QStringLiteral("error"))) return;
+    m_error.clear();
+    m_partStage = QStringLiteral("getting");
+    m_fraction = 0;
+    m_progress = tr("Asking Microsoft’s website…");
+    m_timeLeft.clear();
+    m_clock.start();
+    std::fputs("get\n", stdout);
+    std::fflush(stdout);
+    emit changed();
+}
+
+void Installer::stopPart()
+{
+    if (m_partStage != QStringLiteral("getting")) return;
+    std::fputs("stop\n", stdout);
+    std::fflush(stdout);
+}
+
+void Installer::closePart()
+{
+    if (m_partStage == QStringLiteral("done")) {
+        QCoreApplication::exit(0);
+        return;
+    }
+    if (m_partStage == QStringLiteral("getting") || m_partStage == QStringLiteral("unpack")) {
+        std::fputs("stop\n", stdout);
+        std::fflush(stdout);
+    }
+    QCoreApplication::exit(3);
+}
+
+bool Installer::openPartPage()
+{
+    const QUrl page(m_part.value(QStringLiteral("page")).toString());
+    if (page.scheme() != QLatin1String("https") || !page.host().endsWith(QLatin1String(".microsoft.com"))) return false;
+    // In the person's browser, as Zirah's launcher starts things (the Installer is confined)
+    return zirahopen::startApp({QStringLiteral("/usr/bin/zirah-open"), QStringLiteral("url"), page.toString()}, QStringLiteral("zirah-open"),
+                               tr("Browser"), QDir::homePath(), zirah::launchToken())
         .isEmpty();
 }
 

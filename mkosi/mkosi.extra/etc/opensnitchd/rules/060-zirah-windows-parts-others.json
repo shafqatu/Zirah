@@ -1,0 +1,18 @@
+{
+  "created": "2027-01-01T00:00:00Z",
+  "updated": "2027-01-01T00:00:00Z",
+  "name": "060-zirah-windows-parts-others",
+  "description": "Windows apps: their online part is refused everywhere but Microsoft Update's catalog.s.download.windowsupdate.com (040-zirah-windows-parts-hosts); a refusal beats the allow Zirah's own programs get at Standard",
+  "enabled": true,
+  "precedence": false,
+  "nolog": false,
+  "action": "reject",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "process.path",
+    "sensitive": false,
+    "data": "/usr/libexec/zirah-windows-fetch",
+    "list": null
+  }
+}

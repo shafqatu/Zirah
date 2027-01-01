@@ -45,6 +45,7 @@ qt_add_qml_module(zirah-installer
         BusyView.qml
         DoneView.qml
         LockedView.qml
+        PartView.qml
         OriginLine.qml
         SuggestedChip.qml
         WindowsView.qml

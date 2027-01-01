@@ -149,6 +149,33 @@ FocusScope {
             }
         }
 
+        // A Windows program's installer open a minute: its window may never have come
+        Rectangle {
+            visible: Installer.installerSlow
+            width: parent.width
+            height: slowRow.implicitHeight + 18
+            radius: view.c.square ? 0 : 8
+            color: Look.mono ? view.c.bg : Look.alpha(Look.accent, Look.dark ? 0.12 : 0.06)
+            border.width: Look.mono ? 2 : 1
+            border.color: Look.mono ? Look.ink : Look.alpha(Look.accent, 0.35)
+            Row {
+                id: slowRow
+                x: 12; y: 9
+                width: parent.width - 24
+                spacing: 10
+                PathIcon { y: 2; size: 16; lineWidth: 2; path: Look.icons.window; color: Look.mono ? view.c.text : Look.accent }
+                Text {
+                    width: parent.width - 26 - stopIt.width - 10
+                    anchors.verticalCenter: stopIt.verticalCenter
+                    wrapMode: Text.Wrap
+                    text: qsTr("If its installer’s window didn’t open, you can stop it.")
+                    color: view.c.text
+                    font.family: view.t.font; font.pixelSize: Theme.fs(12)
+                }
+                PushButton { id: stopIt; text: qsTr("Stop it"); onClicked: Installer.stopInstaller() }
+            }
+        }
+
         Item {
             width: parent.width; height: 30
             PushButton {

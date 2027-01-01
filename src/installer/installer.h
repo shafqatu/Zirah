@@ -47,6 +47,7 @@
 #include <QtQml/qqmlregistration.h>
 
 class QProcess;
+class QJsonObject;
 
 class Installer : public QObject
 {
@@ -105,11 +106,21 @@ class Installer : public QObject
     // can't check needs an administrator, and a borrower has none; checked apps
     // come from the Store), or ""
     Q_PROPERTY(QString lentOff READ lentOff NOTIFY changed)
+    // A part of Windows that a Windows program needs (zirah-windows' card, --windows-part,
+    // src/windows/parts.h): { key, title, maker, size, keep, version, page, for, icon }
+    // while the state is "part". Its stage: "ask", "getting", "unpack", "error", "done"
+    Q_PROPERTY(QVariantMap part READ part NOTIFY changed)
+    Q_PROPERTY(QString partStage READ partStage NOTIFY changed)
+    // A Windows program's own installer has been open a minute: if no window of its
+    // came, the person can stop it (stopInstaller)
+    Q_PROPERTY(bool installerSlow READ installerSlow NOTIFY changed)
   public:
     explicit Installer(QObject *parent = nullptr);
 
     /** Before the window: the package, and whether to ask at once. show: a state, for snapshots. */
     static void setStart(const QString &path, bool askNow, const QString &show);
+    /** Instead: the card for a part of Windows (zirah-windows --windows-part's JSON). */
+    static void setPartStart(const QString &about);
 
     QString state() const { return m_state; }
     QVariantMap info() const { return m_info; }
@@ -136,6 +147,18 @@ class Installer : public QObject
     QVariantMap virus() const { return m_virus; }
     bool noInstalls() const;
     QString lentOff() const;
+    QVariantMap part() const { return m_part; }
+    QString partStage() const { return m_partStage; }
+    bool installerSlow() const { return m_installerSlow; }
+
+    /** The part's card: Get it (zirah-windows fetches it from Microsoft), Stop, Not now. */
+    Q_INVOKABLE void getPart();
+    Q_INVOKABLE void stopPart();
+    Q_INVOKABLE void closePart();
+    /** Microsoft's page about the part, in the person's browser. */
+    Q_INVOKABLE bool openPartPage();
+    /** A Windows program's installer that showed nothing: its walls stopped. */
+    Q_INVOKABLE void stopInstaller();
 
     /** The app was dragged to Applications (or Install… pressed): the question. */
     Q_INVOKABLE void ask();
@@ -174,6 +197,13 @@ class Installer : public QObject
     void printBoxProgress(const QString &job, const QString &line);
 
   private:
+    void startPart();
+    void partLine(const QJsonObject &o);
+    QVariantMap m_part;
+    QString m_partStage;
+    QByteArray m_partIn;
+    bool m_installerSlow = false, m_installerStopped = false;
+    QTimer m_slowInstaller;
     void lookUpPrintBox();
     void printBoxInstall();
     QString m_printJob;

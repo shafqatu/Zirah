@@ -159,6 +159,7 @@ zirah-weather-fetch enforce
 zirah-widget-net enforce
 zirah-widget-walled enforce
 zirah-widgets enforce
+zirah-windows-fetch enforce
 zirah-workflow-run enforce
 zirah-workflow-run//command enforce
 zirah-workflow-web enforce

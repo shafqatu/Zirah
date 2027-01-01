@@ -5,15 +5,20 @@
 // drive per app (its changes over the account's one empty drive), starts the
 // app's programs behind its walls (zirah-windows-wall), and writes the
 // desktop entries that make them ordinary Zirah apps.
+#include "parts.h"
+#include "unpack.h"
 #include "peglue.h"
 #include "regfile.h"
 #include "screens.h"
 #include "winrules.h"
 #include "../common/diarytell.h"
 #include "windowsdrive.h"
+#include "../common/peinfo.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
@@ -25,6 +30,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QMimeDatabase>
 #include <QProcess>
 #include <QRandomGenerator>
@@ -33,7 +39,9 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QThread>
+#include <QUrl>
 
 #include <algorithm>
 #include <cerrno>
@@ -51,6 +59,7 @@
 #include <sys/wait.h>
 #include <sys/xattr.h>
 #include <unistd.h>
+
 
 using namespace zirahwindows;
 
@@ -559,8 +568,10 @@ void putEnv(const QHash<QString, QString> &env)
     for (const char *drop : {"LD_PRELOAD", "LD_LIBRARY_PATH", "DISPLAY", "WINESERVER", "WINELOADER", "WINEDLLPATH"}) qunsetenv(drop);
 }
 
-// Runs the walls as a child and waits for them; the first program's end code
-int runWalls(const QStringList &wall, const QHash<QString, QString> &env, const std::function<void()> &tick = {})
+// Runs the walls as a child and waits for them; the first program's end code.
+// ended: told the first program's end code as soon as the walls say it (--report)
+int runWalls(const QStringList &wall, const QHash<QString, QString> &env, const std::function<void()> &tick = {},
+             const std::function<void(int)> &ended = {})
 {
     QProcess p;
     QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
@@ -572,14 +583,24 @@ int runWalls(const QStringList &wall, const QHash<QString, QString> &env, const 
     if (!p.waitForStarted(5000)) return -1;
     int code = -1;
     QByteArray out;
+    const auto lines = [&](bool last) {
+        out += p.readAllStandardOutput();
+        if (last) out += '\n';
+        int nl;
+        while ((nl = out.indexOf('\n')) >= 0) {
+            const QByteArray line = out.left(nl);
+            out.remove(0, nl + 1);
+            if (!line.startsWith("ended ")) continue;
+            code = line.mid(6).toInt();
+            if (ended) ended(code);
+        }
+    };
     while (p.state() != QProcess::NotRunning) {
         p.waitForReadyRead(500);
-        out += p.readAllStandardOutput();
+        lines(false);
         if (tick) tick();
     }
-    out += p.readAllStandardOutput();
-    for (const QByteArray &line : out.split('\n'))
-        if (line.startsWith("ended ")) code = line.mid(6).toInt();
+    lines(true);
     if (p.exitStatus() != QProcess::NormalExit || (p.exitCode() != 0 && code < 0)) return -1;
     return code < 0 ? 0 : code;
 }
@@ -1237,6 +1258,347 @@ void finishPutBack(const QString &id)
     quit(why.isEmpty() ? tr("The app couldn’t be started.") : why, "unfinished");
 }
 
+// ---- Parts of Windows from Microsoft (parts.h) ------------------------------------------
+//
+// A program that needs a library the runtime hasn't got (msvbvm60.dll: every program
+// made with Visual Basic 6) quits at once without a word. So before a program starts
+// its import table is read (and those of its own libraries beside it): a part Zirah
+// can fetch is put on its drive, fetched from Microsoft first, after the person says
+// yes on its card, when the account hasn't got it yet; any other library that isn't
+// anywhere is named if the program then quits at once.
+
+// What the person reads of it (the card's problems, the notification) is in their language:
+// QCoreApplication::translate written out, so that lupdate finds it (windows.json)
+QString partsDir() { return winDir() + QStringLiteral("/parts"); }
+QString partFile(const Part &p) { return partsDir() + u'/' + p.key + u'/' + p.dll; }
+
+bool havePart(const Part &p)
+{
+    const QString f = partFile(p);
+    return QFileInfo(f).size() == p.dllSize && sha256Of(f) == p.dllSha256;
+}
+
+// The names in a folder of a drive (its own layer over the empty drive under it), in
+// lower case, as Windows compares them
+class DriveNames
+{
+  public:
+    explicit DriveNames(QStringList roots) : m_roots(std::move(roots)) {}
+    // rel: "drive_c/windows/syswow64", as on the disk
+    bool has(const QString &rel, const QString &lowerName) { return names(rel).contains(lowerName); }
+    // Where one is, the upper layer first ("" when it isn't)
+    QString path(const QString &rel, const QString &lowerName) const
+    {
+        for (const QString &root : m_roots) {
+            const QDir d(root + u'/' + rel);
+            for (const QString &e : d.entryList(QDir::Files | QDir::Hidden))
+                if (e.toLower() == lowerName) return d.filePath(e);
+        }
+        return {};
+    }
+    // In any folder one down (side-by-side libraries: C:\windows\winsxs\<assembly>\)
+    bool hasBelow(const QString &rel, const QString &lowerName)
+    {
+        if (!m_below.contains(rel)) {
+            QSet<QString> all;
+            for (const QString &root : m_roots) {
+                const QDir d(root + u'/' + rel);
+                for (const QString &sub : d.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+                    for (const QString &e : QDir(d.filePath(sub)).entryList(QDir::Files | QDir::Hidden)) all.insert(e.toLower());
+            }
+            m_below.insert(rel, all);
+        }
+        return m_below.value(rel).contains(lowerName);
+    }
+
+  private:
+    const QSet<QString> &names(const QString &rel)
+    {
+        auto it = m_names.find(rel);
+        if (it == m_names.end()) {
+            QSet<QString> all;
+            for (const QString &root : m_roots)
+                for (const QString &e : QDir(root + u'/' + rel).entryList(QDir::Files | QDir::Hidden)) all.insert(e.toLower());
+            it = m_names.insert(rel, all);
+        }
+        return *it;
+    }
+    QStringList m_roots;
+    QHash<QString, QSet<QString>> m_names, m_below;
+};
+
+struct Needs
+{
+    QList<Part> parts;     // parts of Windows Zirah fetches from Microsoft
+    QStringList missing;   // other libraries that aren't anywhere, as the program names them
+};
+
+// What a program needs that its drive hasn't got. roots: the drive's layers, its own
+// first; exe: the program's file; folder: the program's folder on the drive
+// ("drive_c/Program Files/X"), or "" when it isn't on it (Open once)
+Needs needsOf(const QStringList &roots, const QString &exe, const QString &folder)
+{
+    Needs out;
+    DriveNames names(roots);
+    QList<QPair<QString, int>> todo{{exe, 0}};   // the program, then its own libraries beside it
+    QSet<QString> seen;
+    for (int i = 0; i < todo.size() && i < 48; ++i) {
+        const peinfo::Imports im = peinfo::readImports(todo[i].first);
+        if (!im.ok) continue;
+        const QString sys = im.bits == 64 ? QStringLiteral("drive_c/windows/system32") : QStringLiteral("drive_c/windows/syswow64");
+        const QStringList builtin = im.bits == 64 ? QStringList{"x86_64-windows", "aarch64-windows"} : QStringList{"i386-windows"};
+        for (const QString &dll : im.dlls) {
+            const QString n = dll.toLower();
+            if (seen.contains(n)) continue;
+            seen.insert(n);
+            // API sets (api-ms-win-…): the runtime answers for them
+            if (n.startsWith(QLatin1String("api-ms-")) || n.startsWith(QLatin1String("ext-ms-"))) continue;
+            if (!folder.isEmpty() && names.has(folder, n)) {
+                if (todo[i].second < 2) todo.append({names.path(folder, n), todo[i].second + 1});
+                continue;
+            }
+            if (names.has(sys, n) || names.has(QStringLiteral("drive_c/windows"), n)
+                || names.hasBelow(QStringLiteral("drive_c/windows/winsxs"), n))
+                continue;
+            bool inRuntime = false;
+            for (const QString &b : builtin) inRuntime = inRuntime || QFileInfo::exists(kRuntime + QStringLiteral("/lib/wine/") + b + u'/' + n);
+            if (inRuntime) continue;
+            const Part p = partFor(n);
+            if (p.key.isEmpty()) out.missing << dll;
+            else if (std::none_of(out.parts.cbegin(), out.parts.cend(), [&](const Part &x) { return x.key == p.key; })) out.parts << p;
+        }
+    }
+    return out;
+}
+
+// A part the account has, onto a drive's own layer (upper), where Windows looks for it.
+// Only while the drive isn't in use: a running app's goes through its walls (placePart)
+bool putPart(const QString &upper, const Part &p)
+{
+    const QString dir = upper + QStringLiteral("/drive_c/windows/") + p.system;
+    QDir().mkpath(dir);
+    const QString to = dir + u'/' + p.dll;
+    QFile::remove(to);
+    return QFile::copy(partFile(p), to);
+}
+
+bool placePart(const QJsonObject &app, const Part &p)
+{
+    const QString id = app.value("id").toString();
+    if (!running(id)) return putPart(drivePath(app), p);
+    // In use: copied in from inside its walls (an overlay's layer mustn't change under it)
+    const QString slot = QString::number(QRandomGenerator::global()->generate64(), 16).left(10);
+    const QString from = QStringLiteral("H:\\.opened\\") + slot + u'\\' + p.dll;
+    const QString to = QStringLiteral("C:\\windows\\") + p.system + u'\\';
+    QString why;
+    const int code = doorStart(id, {}, {slot + u'\t' + partFile(p)}, {kWine, "cmd", "/c", "copy", "/y", from, to}, true, &why);
+    return code == 0;
+}
+
+// Its file's size in plain words ("332 MB")
+QString sizeWords(qint64 bytes)
+{
+    if (bytes >= 1000 * 1000 * 1000) return QCoreApplication::translate("zirah::Windows", "%1 GB").arg(QLocale().toString(double(bytes) / 1e9, 'f', 1));
+    if (bytes >= 10 * 1000 * 1000) return QCoreApplication::translate("zirah::Windows", "%1 MB").arg(QLocale().toString(qRound64(double(bytes) / 1e6)));
+    return QCoreApplication::translate("zirah::Windows", "%1 MB").arg(QLocale().toString(double(bytes) / 1e6, 'f', 1));
+}
+
+QString beside(const QString &name, const QString &installed)
+{
+    if (partsFromBuildFolder()) {
+        const QString here = QCoreApplication::applicationDirPath() + u'/' + name;
+        if (QFileInfo(here).isExecutable()) return here;
+    }
+    return installed;
+}
+
+// Fetches a part's file from Microsoft (zirah-windows-fetch, walled; the firewall lets it
+// reach Microsoft Update's server only), checks it, takes the library out and keeps only
+// that. tell() gets the lines `part get` prints; stopped() is asked now and then
+bool getPart(const Part &p, const std::function<void(const QJsonObject &)> &tell, const std::function<bool()> &stopped)
+{
+    const auto fail = [&](const QString &why, const QString &code) {
+        tell({{"error", why}, {"code", code}});
+        return false;
+    };
+    const QString dir = partsDir() + u'/' + p.key;
+    QDir().mkpath(dir);
+    const int lock = lockFile(partsDir() + QStringLiteral("/.lock"));
+    auto unlock = qScopeGuard([lock] { if (lock >= 0) ::close(lock); });
+    if (havePart(p)) return true;   // (got meanwhile, by another program of the person's)
+    const QStorageInfo disk(dir);
+    if (disk.isValid() && disk.bytesAvailable() < p.size + 64 * 1024 * 1024)
+        return fail(QCoreApplication::translate("zirah::Windows", "There isn’t room for it: it needs %1 free for a moment.").arg(sizeWords(p.size + 64 * 1024 * 1024)), "space");
+
+    const QString getting = dir + QStringLiteral("/.getting");
+    QFile out(getting);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) return fail(QCoreApplication::translate("zirah::Windows", "It couldn’t be saved."), "failed");
+    auto tidy = qScopeGuard([&] { out.close(); QFile::remove(getting); });
+    QProcess fetch;
+    fetch.setStandardInputFile(QProcess::nullDevice());
+    fetch.start(beside(QStringLiteral("zirah-windows-fetch"), QStringLiteral("/usr/libexec/zirah-windows-fetch")), {p.key});
+    if (!fetch.waitForStarted(5000)) return fail(QCoreApplication::translate("zirah::Windows", "Zirah couldn’t start fetching it."), "failed");
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    qint64 got = 0;
+    QElapsedTimer since;
+    since.start();
+    tell({{"step", "download"}, {"got", 0}, {"size", double(p.size)}});
+    for (;;) {
+        if (fetch.state() != QProcess::NotRunning) fetch.waitForReadyRead(250);
+        const QByteArray bytes = fetch.readAllStandardOutput();
+        if (!bytes.isEmpty()) {
+            hash.addData(bytes);
+            got += bytes.size();
+            if (out.write(bytes) != bytes.size()) {
+                fetch.kill();
+                fetch.waitForFinished(3000);
+                return fail(QCoreApplication::translate("zirah::Windows", "It couldn’t be saved."), "failed");
+            }
+        }
+        if (since.elapsed() >= 250) {
+            tell({{"step", "download"}, {"got", double(got)}, {"size", double(p.size)}});
+            since.restart();
+        }
+        if (stopped()) {
+            fetch.kill();
+            fetch.waitForFinished(3000);
+            return fail(QCoreApplication::translate("zirah::Windows", "Stopped: nothing was kept."), "stopped");
+        }
+        if (fetch.state() == QProcess::NotRunning && bytes.isEmpty() && fetch.bytesAvailable() == 0) break;
+    }
+    out.close();
+    const QString err = QString::fromUtf8(fetch.readAllStandardError()).trimmed().section(u'\n', -1);
+    if (fetch.exitStatus() != QProcess::NormalExit || fetch.exitCode() != 0) {
+        if (err.startsWith(QLatin1String("offline:")))
+            return fail(QCoreApplication::translate("zirah::Windows", "Zirah couldn’t reach Microsoft’s website. Connect to the internet and try again."), "offline");
+        return fail(QCoreApplication::translate("zirah::Windows", "Microsoft’s website didn’t hand it over. Try again later."), "failed");
+    }
+    if (got != p.size || QString::fromLatin1(hash.result().toHex()) != p.sha256)
+        return fail(QCoreApplication::translate("zirah::Windows", "What came isn’t the file Zirah knows from Microsoft, so Zirah didn’t use it."), "changed");
+    tell({{"step", "unpack"}});
+    const QByteArray dll = unpackPart(getting, p);
+    if (dll.size() != p.dllSize || QString::fromLatin1(QCryptographicHash::hash(dll, QCryptographicHash::Sha256).toHex()) != p.dllSha256)
+        return fail(QCoreApplication::translate("zirah::Windows", "Its part wasn’t in Microsoft’s file as it should be, so Zirah didn’t use it."), "changed");
+    QSaveFile keep(partFile(p));
+    if (!keep.open(QIODevice::WriteOnly) || keep.write(dll) != dll.size() || !keep.commit()) return fail(QCoreApplication::translate("zirah::Windows", "It couldn’t be saved."), "failed");
+    writeJson(dir + QStringLiteral("/part.json"), {{"key", p.key}, {"dll", p.dll}, {"version", p.version}, {"sha256", p.dllSha256},
+                                                   {"from", p.url}, {"got", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
+                                                   {"terms", "accepted"}});
+    return true;
+}
+
+// The card on which the person says yes to a part (the Installer's "part" step, a
+// window of its own), which shows how far the fetching is. The card only asks and
+// shows: it says "get" (or "stop") on its output, and hears the lines of getPart on
+// its input. True when the account has the part now.
+bool askForPart(const Part &p, const QString &appName, const QString &icon)
+{
+    QProcess card;
+    card.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    const QJsonObject about{{"key", p.key},           {"title", tr(p.title.toUtf8().constData())}, {"maker", p.maker}, {"size", double(p.size)},
+                            {"keep", double(p.dllSize)}, {"version", p.version}, {"page", p.page}, {"package", p.package},
+                            {"for", appName}, {"icon", icon}};
+    card.start(QStringLiteral("/usr/bin/zirah-installer"),
+               {QStringLiteral("--windows-part"), QString::fromUtf8(QJsonDocument(about).toJson(QJsonDocument::Compact))});
+    if (!card.waitForStarted(10000)) return false;
+    QByteArray heard;
+    bool stop = false;
+    const auto listen = [&](int ms) {
+        if (card.state() != QProcess::NotRunning) card.waitForReadyRead(ms);
+        heard += card.readAllStandardOutput();
+        QStringList words;
+        int nl;
+        while ((nl = heard.indexOf('\n')) >= 0) {
+            words << QString::fromUtf8(heard.left(nl)).trimmed();
+            heard.remove(0, nl + 1);
+        }
+        return words;
+    };
+    const auto tell = [&](const QJsonObject &o) {
+        if (card.state() == QProcess::NotRunning) return;
+        card.write(QJsonDocument(o).toJson(QJsonDocument::Compact) + '\n');
+        card.waitForBytesWritten(1000);
+    };
+    while (card.state() != QProcess::NotRunning) {
+        if (!listen(500).contains(QStringLiteral("get"))) continue;
+        stop = false;
+        const bool ok = getPart(p, tell, [&] {
+            if (listen(0).contains(QStringLiteral("stop"))) stop = true;
+            return stop || card.state() == QProcess::NotRunning;
+        });
+        if (ok) {
+            tell({{"done", true}});
+            card.waitForFinished(15000);
+            break;
+        }
+    }
+    if (card.state() != QProcess::NotRunning) card.kill();
+    card.waitForFinished(3000);
+    return havePart(p);
+}
+
+// A program that quit at once, with the libraries it needs that aren't anywhere
+void tellMissing(const QString &appName, const QString &icon, const QString &entry, const QStringList &missing)
+{
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+                                                    QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
+    QStringList names = missing.mid(0, 5);
+    if (missing.size() > 5) names.last() += QStringLiteral("…");
+    m.setArguments({QCoreApplication::translate("zirah::Windows", "Windows apps"), 0u, icon.isEmpty() ? QString() : QUrl::fromLocalFile(icon).toString(),
+                    QCoreApplication::translate("zirah::Windows", "%1 couldn’t start").arg(appName),
+                    QCoreApplication::translate("zirah::Windows", "It needs a part of Windows that Zirah doesn’t have: %1.").arg(QLocale().createSeparatedList(names)), QStringList(),
+                    QVariantMap{{QStringLiteral("desktop-entry"), entry}}, 15000});
+    QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
+}
+
+// Before a program starts: its parts on its drive (the card first, when the account
+// hasn't got one). False when the person said Not now (it doesn't start).
+bool readyParts(const QJsonObject &app, const Needs &needs, const QString &name, const QString &icon, const QString &upper = {})
+{
+    for (const Part &p : needs.parts) {
+        if (!havePart(p) && !askForPart(p, name, icon)) return false;
+        if (!(upper.isEmpty() ? placePart(app, p) : putPart(upper, p))) quit(tr("%1 couldn’t be put on its drive.").arg(tr(p.title.toUtf8().constData())), "failed");
+    }
+    return true;
+}
+
+int cmdPart(const QStringList &args)
+{
+    const QString what = args.value(0);
+    const Part p = partNamed(args.value(1));
+    if (p.key.isEmpty()) quit(tr("Zirah doesn’t know that part of Windows."), "unknown");
+    if (what == QLatin1String("info")) {
+        say({{"key", p.key}, {"title", tr(p.title.toUtf8().constData())}, {"maker", p.maker}, {"dll", p.dll}, {"version", p.version}, {"size", double(p.size)},
+             {"keep", double(p.dllSize)}, {"page", p.page}, {"have", havePart(p)}});
+        return 0;
+    }
+    if (what == QLatin1String("get")) {
+        if (!getPart(p, [](const QJsonObject &o) { say(o); }, [] { return false; })) return 1;
+        say({{"done", true}});
+        return 0;
+    }
+    quit(tr("part info KEY or part get KEY"), "usage");
+}
+
+// What a program needs that its drive hasn't got: `needs ID [--program N]`
+int cmdNeeds(const QStringList &args)
+{
+    if (args.isEmpty()) quit(tr("No app was named."), "usage");
+    const QJsonObject app = loadApp(args[0]);
+    const int n = args.indexOf(QStringLiteral("--program")) >= 0 ? args.value(args.indexOf(QStringLiteral("--program")) + 1).toInt() : 0;
+    QJsonObject prog;
+    for (const QJsonValue &v : app.value("programs").toArray())
+        if (v.toObject().value("n").toInt() == n) prog = v.toObject();
+    QString inside;
+    const QString exe = findOnDrive(app, prog.value("exe").toString(), &inside);
+    if (exe.isEmpty()) quit(tr("The program isn’t on its drive any more."), "failed");
+    const Needs needs = needsOf({drivePath(app), lowerPath(app)}, exe, QFileInfo(inside).path().mid(insideDrive().size() + 1));
+    QJsonArray parts;
+    for (const Part &p : needs.parts) parts.append(QJsonObject{{"key", p.key}, {"title", tr(p.title.toUtf8().constData())}, {"have", havePart(p)}});
+    say({{"parts", parts}, {"missing", QJsonArray::fromStringList(needs.missing)}});
+    return 0;
+}
+
 int cmdInstall(const QStringList &args, bool keep)
 {
     QString file, sha, into, name;
@@ -1322,25 +1684,42 @@ int cmdInstall(const QStringList &args, bool keep)
         QStringList prog{kWine};
         if (facts.value("kind").toString() == QLatin1String("msi")) prog << QStringLiteral("msiexec") << QStringLiteral("/i") << winFile;
         else prog << winFile;
-        say({{"step", "running"}});
+        // Stopped by the person (`stop ID`: an installer that showed no window): what it
+        // installed by then is kept, if it's anything
+        const QString stoppedMark = appDir(id) + QStringLiteral("/.stopped");
+        QFile::remove(stoppedMark);
+        say({{"step", "running"}, {"id", id}});
         QString why;
         int code = doorStart(id, {}, handed, prog, true, &why);
-        if (code < 0 && why == QLatin1String("gone")) {
+        bool stopped = QFileInfo::exists(stoppedMark);
+        if (code < 0 && why == QLatin1String("gone") && !stopped) {
             // The walls came down as we knocked: once more
             if (!startWallsAside(app)) giveUp(tr("Its Windows drive couldn’t be started."), "failed");
             code = doorStart(id, {}, handed, prog, true, &why);
+            stopped = QFileInfo::exists(stoppedMark);
         }
-        if (code < 0) giveUp(tr("Its installer didn’t start."), "failed");
+        QFile::remove(stoppedMark);
+        if (code < 0 && !stopped) giveUp(tr("Its installer didn’t start."), "failed");
         // Installers often finish in a helper that outlives them for a moment
-        QThread::msleep(2500);
+        if (!stopped) QThread::msleep(2500);
         say({{"step", "apps"}});
         QJsonArray progs = scanPrograms(app);
         if (progs.isEmpty()) {
+            if (stopped) giveUp(tr("Its installer was stopped. Nothing was added."), "cancelled");
             if (code != 0) giveUp(tr("Its installer was closed before it finished. Nothing was added."), "cancelled");
             giveUp(tr("It installed nothing that can be opened."), "failed");
         }
         addFileTypes(app, progs);
         app.insert("programs", progs);
+    }
+    // The parts of Windows its programs need that the account has already (parts.h): on
+    // its drive now. One it hasn't got yet is asked for when the program first opens
+    for (const QJsonValue &v : app.value("programs").toArray()) {
+        QString inside;
+        const QString exe = findOnDrive(app, v.toObject().value("exe").toString(), &inside);
+        if (exe.isEmpty()) continue;
+        for (const Part &p : needsOf({drivePath(app), lowerPath(app)}, exe, QFileInfo(inside).path().mid(insideDrive().size() + 1)).parts)
+            if (havePart(p)) placePart(app, p);
     }
     const QJsonObject vf = app.value("programs").toArray().first().toObject();
     if (app.value("publisher").toString().isEmpty()) {
@@ -1440,7 +1819,14 @@ int cmdRun(const QStringList &args)
         updateDrive(app, version);
     }
     QString inside;
-    if (findOnDrive(app, prog.value("exe").toString(), &inside).isEmpty()) quit(tr("The program isn’t on its drive any more."), "failed");
+    const QString exeFile = findOnDrive(app, prog.value("exe").toString(), &inside);
+    if (exeFile.isEmpty()) quit(tr("The program isn’t on its drive any more."), "failed");
+    // The parts of Windows it needs (parts.h) on its drive before it starts: after a yes
+    // on their card when the account hasn't got them; Not now, and it doesn't start
+    const QString progName = prog.value("name").toString(app.value("name").toString());
+    const QString icon = prog.value("icon").toString().isEmpty() ? QString() : appDir(id) + u'/' + prog.value("icon").toString();
+    const Needs needs = needsOf({drivePath(app), lowerPath(app)}, exeFile, QFileInfo(inside).path().mid(insideDrive().size() + 1));
+    if (!readyParts(app, needs, progName, icon)) return 1;
     QString cwd = QFileInfo(inside).path();
     if (const QString wd = prog.value("workdir").toString(); !wd.isEmpty()) {
         QString wdInside;
@@ -1458,8 +1844,19 @@ int cmdRun(const QStringList &args)
     }
     QStringList wall = wallArgs(app, id);
     for (const QString &s : handed) wall << QStringLiteral("--file") << s;
-    wall << QStringLiteral("--cwd") << cwd << QStringLiteral("--") << argv;
-    execWalls(wall, wineEnv(app));
+    if (needs.missing.isEmpty()) {
+        wall << QStringLiteral("--cwd") << cwd << QStringLiteral("--") << argv;
+        execWalls(wall, wineEnv(app));
+    }
+    // A library it needs isn't anywhere: the walls as a child instead, to see whether it
+    // quits at once (then the person is told which), as it would without a word
+    wall << QStringLiteral("--report") << QStringLiteral("--cwd") << cwd << QStringLiteral("--") << argv;
+    QElapsedTimer t;
+    t.start();
+    const int code = runWalls(wall, wineEnv(app), {}, [&](int ended) {
+        if (ended != 0 && t.elapsed() < 30000) tellMissing(progName, icon, prog.value("desktop").toString(), needs.missing);
+    });
+    return code < 0 ? 1 : 0;
 }
 
 int cmdOpen(const QStringList &args)
@@ -1527,7 +1924,18 @@ int cmdOpen(const QStringList &args)
         reg.set(QStringLiteral("Control Panel\\Desktop"), QStringLiteral("LogPixels"), RegFile::dword(quint32(std::lround(96 * largestScale()))));
         reg.save();
     }
-    const int code = runWalls(wall, wineEnv(app));
+    // The parts of Windows it needs (parts.h), on its scratch drive
+    const QString name = displayName(facts, file, {});
+    const Needs needs = needsOf({dir + QStringLiteral("/upper"), baseDir(version)}, file, {});
+    if (!readyParts(app, needs, name, {}, dir + QStringLiteral("/upper"))) {
+        removeTree(dir);
+        return 1;
+    }
+    QElapsedTimer t;
+    t.start();
+    const int code = runWalls(wall, wineEnv(app), {}, [&](int ended) {
+        if (!needs.missing.isEmpty() && ended != 0 && t.elapsed() < 30000) tellMissing(name, {}, QStringLiteral("org.zirah.Installer"), needs.missing);
+    });
     removeTree(dir);
     return code < 0 ? 1 : 0;
 }
@@ -1669,6 +2077,8 @@ int cmdStop(const QStringList &args)
 {
     if (args.isEmpty()) quit(tr("No app was named."), "usage");
     const QString id = loadApp(args[0]).value("id").toString();
+    // (an install waiting on its installer then knows it was stopped, not gone)
+    if (QFile mark(appDir(id) + QStringLiteral("/.stopped")); mark.open(QIODevice::WriteOnly)) mark.close();
     if (!stopWalls(id, 15000)) quit(tr("The app is still running. Close it and try again."), "running");
     say({{"done", true}});
     return 0;
@@ -1709,7 +2119,8 @@ int usage()
 {
     std::fputs("usage: zirah-windows info FILE | install FILE --sha256 HEX [--into ID] [--name NAME] | keep FILE --sha256 HEX [--name NAME]\n"
                "                     | open FILE [FILES…] | run ID [--program N] [FILES…] | remove ID [--keep-settings] | list\n"
-               "                     | set ID KEY VALUE | reset ID | prepare | state ID | stop ID | restored ID\n",
+               "                     | set ID KEY VALUE | reset ID | prepare | state ID | stop ID | restored ID\n"
+               "                     | needs ID [--program N] | part info KEY | part get KEY\n",
                stderr);
     return 2;
 }
@@ -1736,5 +2147,7 @@ int main(int argc, char *argv[])
     if (cmd == QLatin1String("state")) return cmdState(args);
     if (cmd == QLatin1String("stop")) return cmdStop(args);
     if (cmd == QLatin1String("restored")) return cmdRestored(args);
+    if (cmd == QLatin1String("part")) return cmdPart(args);
+    if (cmd == QLatin1String("needs")) return cmdNeeds(args);
     return usage();
 }
