@@ -47,7 +47,11 @@ The shell sends:
 | `stop-all` | `{"why"}` |
 | `off` | `{}` |
 
-A peer is `{"ed25519": hex, "mldsa": hex, "name", "system", "may"}`.
+A peer is `{"ed25519": hex, "mldsa": hex, "name", "system", "may", "knockSecret": hex, "own": bool}`:
+`knockSecret` (64 hex, when the security service has one) and `own` (its app
+has shown it holds it) are "A knock of its own"'s; the shell drops its own
+copy of the secrets once they're sent, and the line moves them out of the
+message and wipes it.
 
 The line sends:
 
@@ -55,7 +59,7 @@ The line sends:
 |---|---|
 | `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made; the shell hands them to the security service (`SaveRemoteKeys`), which keeps them once, 0600, in `/var/lib/zirah-security/remote/<uid>.json`, never in the person's home |
 | `ready` | `{"port", "id", "print", "tcp"}`: the door is open; `print` is the key's fingerprint shown in Control Panel; `tcp` the TCP port of the same line, 0 if it couldn't take one (UDP works without it) |
-| `refused` | `{"address", "why", "path"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up`; `path` as `hello`'s (`""` while pairing) |
+| `refused` | `{"address", "why", "path"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up`, `knock` (a paired app knocked with a key that isn't its own: "A knock of its own"; said once for each app while the line runs); `path` as `hello`'s (`""` while pairing) |
 | `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
 | `paired` | peer JSON + `"id"`: save it |
 | `pair-closed` | `{"why": "time"|"tries"}` |
@@ -64,6 +68,7 @@ The line sends:
 | `code` | `{"id"}`, then a newline and the second step's six numbers (only after `password-result` asked for them; the line passes at most 7 bytes, spaces taken out, and only six digits are ever right) |
 | `come-back` | `{"id", "leave": bool}`, then a newline and the come-back key the app sent, in hex (at most once a connection) |
 | `come-back-got` | `{"id"}`: the app has the newest come-back key (COME_BACK_GOT) |
+| `knock-held` | `{"key": hex}`: the app paired with this Ed25519 key holds its pairing's knock secret now (it said KNOCK_GOT, or knocked with it): the shell calls `RemoteKnockHeld(key)` ("A knock of its own") |
 | `live` | `{"id", "group", "cipher"}` |
 | `stats` | `{"id", "stats": {…}}`, every second while live |
 | `bye` | `{"id", "why"}`: `lost` (QUIC gave up on the line: timed out or reset; or the app let it go because its computer slept, closing with `slept`), `app-gone` (the app stopped reporting), `app` (it left), or what the shell said |
@@ -75,9 +80,10 @@ Control Panel never sees the keys or the six numbers.
 
 | method | what |
 |---|---|
-| `RemoteDoor() → JSON` | `{"keys", "apps": [peer…]}`: what the line starts with |
+| `RemoteDoor() → JSON` | `{"keys", "apps": [peer…]}`: what the line starts with (each app with its `knockSecret` and `own`, "A knock of its own"; a pairing without a secret yet gets one now) |
 | `SaveRemoteKeys(json) → bool` | the line's new keys, saved once |
-| `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it |
+| `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it; makes its knock secret (paired again: a new one) |
+| `RemoteKnockHeld(key) → bool` | the line said `knock-held` for this paired app (Ed25519, 64 hex): its `knock` is `own` from now on; false when it isn't paired or has no secret |
 | `RemotePairingClosed(why)` | time or tries |
 | `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
 | `RemoteDoorLog(text)` | a line in Security Center |
@@ -94,7 +100,7 @@ administrator's password, shorter doesn't) and `SetRemoteEndAfter(seconds)`
 administrator's password, sooner doesn't). Longer and later are polkit's
 `org.zirah.security.remote-longer` (the password card: "To let sessions
 from other computers last longer."), shorter and sooner `remote-off`. The status JSON's `desktop` has
-`apps`, `pairing {open, until, may}`, `print`, `sessions`, `away`,
+`apps` (each with `knock`: `old` or `own`, "A knock of its own"; never the secret), `pairing {open, until, may}`, `print`, `sessions`, `away`,
 `comeBack` (600 unless the owner chose) and `endAfter` (0 unless the owner
 chose). When pairing opens, the shell makes the six numbers
 (`QRandomGenerator::system()`), shows them on its card at the top right
@@ -160,9 +166,77 @@ flood of new first packets, which takes the key, comes), over UDP and TCP
 alike, so nobody can make the Zirah start handshakes with packets they
 recorded in that time of the line's run (the record is in memory: a line
 started again has none). Only QUIC version 1 is taken. The key is
-`HKDF(salt "zirah-remote knock v1", the Zirah's Ed25519 public key)`, which
-only paired apps know. While pairing is open, the Zirah also takes
-`HKDF(salt "zirah-remote knock pairing v1", "")`.
+`HKDF(salt "zirah-remote knock own v1", the pairing's knock secret)`, which
+only that paired app and this Zirah know ("A knock of its own"); an app
+paired before it had one knocks with `HKDF(salt "zirah-remote knock v1", the
+Zirah's Ed25519 public key)`, taken only while such a pairing is left. While
+pairing is open, the Zirah also takes `HKDF(salt "zirah-remote knock pairing
+v1", "")`; once it closes, that key takes no first packet, only the pairing
+connection's own later packets, for 20 s (time to give it its knock secret).
+
+## A knock of its own
+
+From Zirah 0.9.14 and Zirah Remote 0.1.1, each pairing has a knock secret
+of its own, so the knock no longer rests on the Zirah's public key (which
+anyone who ever saw it knows: an old paired computer, a probe's keys, a
+relay): to everyone but the apps paired with it, the Zirah's port looks
+closed.
+
+- **The secret**: 32 random bytes for each paired app, made by the security
+  service when the app is paired (`RemotePaired`; paired again, a new one)
+  or, for a pairing from before, the first time the door asks
+  (`RemoteDoor`). Kept in `/var/lib/zirah-security/remote/<uid>.knock-<the
+  app's Ed25519 key>` (root's, 0600, in the 0700 folder), written once, never
+  in the service's saved state; overwritten and removed when the app is
+  forgotten (Forget, or 6 months unused), and at the service's start for any
+  whose app isn't paired. Its knock key: `HKDF(salt "zirah-remote knock own
+  v1", secret)`; through a relay `HKDF(salt "zirah-remote knock relay v1",
+  secret)` ("Through a relay").
+- **Old or own**: each paired app is `old` (its app knocks with the public
+  key's) until it has shown it holds its secret, then `own`. The line
+  takes the public key's knock only while any pairing is `old` (none left:
+  the port says nothing even to someone who knows the Zirah's public key),
+  each pairing's own always, and the pairing key only while pairing is open.
+  A first packet costs at most one HMAC for each of those (2 + the
+  pairings); the later packets of a way in, one (the key its first packet
+  knocked with, tried first).
+- **Giving it** (Zirah → app, on the sealed control stream): an app that
+  takes one offers `"knock"` in HELLO. The line sends `0x15` KNOCK
+  `{"secret": <64 hex>}` right after HELLO_BACK to a paired app whose
+  pairing is `old` (before the password: TLS has already proved it holds
+  the pairing's private key, and a knock lets nobody in), and on the pairing
+  connection after PAIR_DONE, once the shell's next app list brings the new
+  pairing's secret (5 s at most; none in time, and its first sign-in brings
+  it). The app keeps it with the pairing, as its own private key is kept,
+  then sends `0x16` KNOCK_GOT `{}`; from then on it knocks with it alone.
+  The line tells the shell `knock-held {"key"}`, the shell the security
+  service (`RemoteKnockHeld`, the shell's door only, as `RemotePaired`), which
+  marks it `own`; the line has already stopped taking the public key for it.
+  A KNOCK_GOT lost on the way: the app knocks with its secret next time, and
+  a connection whose first packet matched a pairing's own key counts as
+  held too (`knock-held` again).
+- **No going back**: once the TLS handshake says which paired app it is, a
+  connection from an `own` app that knocked with the public key or the
+  pairing key, or from any paired app that knocked with another pairing's
+  secret, is closed with END `knock` (the shell's log says once for each
+  app: "a paired app knocked with a knock that isn't its own (the old way, or
+  another pairing's), so it wasn't let in"). The app takes `knock` as not paired: pairing again
+  gives it a new secret. Over TCP and through the relay the same (by the
+  first frame's or the flow's first packet's key).
+- **Apps from before** (remote-v0.1.0) offer no `"knock"`: they get no
+  KNOCK and go on knocking the old way, taken while their pairing is `old`.
+  Control Panel › Remote access shows such a pairing with "Update Zirah
+  Remote on <name>: it still knocks the old way".
+- **A secret lost on the Zirah** (its file removed or broken): the door's
+  next look makes a new one. A pairing that was `own` stays so (never back
+  to the old way): its app, still knocking with the one it kept, gets no
+  answer until it's paired again, and the log says so ("…'s knock secret was
+  lost on this computer; pair it again to connect"). One still `old` gets the
+  new one at its next sign-in. A secret that can't be made (no randomness, a
+  full disk): the app is given none, and an `own` one gets no key at all.
+- What it doesn't change: the knock is a gate before the seal, never part
+  of it. A paired app, or someone holding one's secret, still meets TLS,
+  which takes paired apps' keys only, then the proofs and the password.
 
 ## Over TCP
 
@@ -229,11 +303,13 @@ relay that is taken over can drop or delay packets, learn who talks to
 which Zirah and when, and how much; never the picture, the input, the
 password or a private key. What it does learn: each Zirah's public
 Ed25519 key, when it links (its TLS key, which the relay checks against
-its list), and the relay knock keys (KEYS). Until each pairing has a
-knock secret of its own (a later version), the Zirah's public key is what its
-direct knock key is made from, so a relay that is taken over could knock
-on the Zirah's own port where that can be reached, as a paired app can:
-it still gets no further than TLS, which takes paired apps' keys only.
+its list), and the relay knock keys (KEYS). Each pairing's direct knock key
+is made from its own secret, never given to the relay ("A knock of its own"),
+so a relay that is taken over can't knock on the Zirah's own port; only
+while a pairing is left from before (its app not updated yet) is the
+public-key one taken there too, which the relay can work out, as anyone who
+ever saw this Zirah's public key can: then it gets no further than TLS, which
+takes paired apps' keys only.
 The relay's files never hold a Zirah's key (its list keeps their SHA-256).
 No pairing goes through a relay: pairing is where the app reaches the
 Zirah itself. (Its administrator's guide: src/remote/relay/README.md.)
@@ -303,11 +379,12 @@ within 10 s (a Zirah that reads none) ends the link.
 **The relay knock keys**: an app tags its packets through a relay with a
 relay knock key, never with a key that knocks on the Zirah directly, so
 the relay, which checks the tags, is never given one that does (though
-until then it can work the Zirah's out from its public key: see above). A relay
-knock key is `HKDF(salt "zirah-remote knock relay v1", ikm)`, expanded as
-the knock's keys (info `zirah-remote knock key`, 32 bytes). For now there
-is one, ikm the Zirah's Ed25519 public key; once each pairing has a secret
-of its own (a later version), one for each pairing, ikm its secret. An app's
+while a pairing from before is left it can work out the public-key one: see
+above). A relay knock key is `HKDF(salt "zirah-remote knock relay v1", ikm)`,
+expanded as the knock's keys (info `zirah-remote knock key`, 32 bytes): one
+for each pairing, ikm its knock secret, and while a pairing from before is
+left one more, ikm the Zirah's Ed25519 public key (at most 255 pairings' in
+a KEYS, with that one). An app's
 packets name the key they're tagged with by its id, the first 8 bytes of
 SHA-256("zirah-relay id v2" ‖ the Zirah's Ed25519 public key (32 bytes) ‖
 key), so the relay checks one tag for each. The id is bound to the Zirah:
@@ -318,11 +395,10 @@ key until each pairing has its own, or learn a pairing's) only gets an id of its
 which no app of the other's names: never the other's flows. Until a
 Zirah's KEYS has come, the relay makes no flows for it. An id another
 linked Zirah has already (two the same: 2^64 to one) isn't taken (and the
-relay logs it). For now a Zirah has the one key, so its id is the
-same for all its apps: the relay (and anyone watching apps' packets to
-it) can tell which packets go to the same Zirah, though not whose apps
-they are; with a key for each pairing, the id tells one pairing's from
-another's only. Each flow keeps its key, and its packets are checked with
+relay logs it). With a key for each pairing, the id tells one pairing's
+packets from another's, and the relay (and anyone watching apps' packets
+to it) can tell which packets are the same pairing's, though not whose;
+apps from before all name the one public-key id. Each flow keeps its key, and its packets are checked with
 that one alone. New KEYS without a flow's key: the flow is forgotten
 (GONE).
 
@@ -752,7 +828,7 @@ picked 31 Dec).
 One bidirectional stream, opened by the app. Framing: u32 big-endian length,
 kind, body.
 
-App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
+App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM · `0x16` KNOCK_GOT `{}` ·
 `0x20` SIGN_IN · `0x26` COME_BACK `{"key", "leave"}` · `0x28` COME_BACK_GOT `{}` · `0x29` CODE `{"code"}` · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
 (i32 x, i32 y, in the Zirah's screen pixels) · `0x32` BUTTON (u8 1 left,
 2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
@@ -765,7 +841,7 @@ whose HELLO_BACK offers `"view"`) · `0x44` SHOW `{"feeds": [screen, …]}`
 · `0x3c` SEND_GOT.
 
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
-`0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
+`0x14` PAIR_DONE · `0x15` KNOCK `{"secret"}` · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x25` COME_BACK_KEY `{"key", "seconds"}` · `0x27` COME_BACK_RESULT
 `{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x45` SCREENS (if it
@@ -782,7 +858,8 @@ for both (`wire::OFFERS`): `"come-back"` and `"second-step"` ("Coming
 back", "A second step") are used only when both ends offer them; the app
 sends VIEW (`"view"`, "The app's window") and SHOW (`"screens"`: with
 SCREENS and the feed byte, "Several screens") only to a Zirah that offered
-them. An older app (remote-v0.1.0) offers none of them and an older Zirah
+them; the Zirah gives KNOCK only to an app that offered `"knock"` ("A knock
+of its own"). An older app (remote-v0.1.0) offers none of them and an older Zirah
 none, so both go on as before. What's for work has a list of its own,
 `"desk"` ("For work").
 
