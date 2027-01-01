@@ -284,14 +284,14 @@ fn halfway(o: &HashMap<SocketAddr, Conn>, here: (bool, u128), but: u64) -> usize
 /// The knock on one frame (packet and tag): a right tag, and a QUIC Initial
 /// is one never seen before; the first frame must be such an Initial. The key
 /// that tagged it (tried with `hint` first: where the connection's first one's
-/// was; a later frame also with a key kept for what knocked as the first one
-/// did, `knocked`: knock::Keys::find_after)
-fn knocks(keys: &RwLock<knock::Keys>, replays: &knock::Replays, frame: &[u8], first: bool, hint: Option<usize>, knocked: Option<knock::Which>) -> Option<(usize, knock::Which)> {
+/// was; a later frame also with a key kept for the connection, by its address
+/// as quinn sees it, `from`: knock::Keys::find_after)
+fn knocks(keys: &RwLock<knock::Keys>, replays: &knock::Replays, frame: &[u8], first: bool, hint: Option<usize>, from: &SocketAddr) -> Option<(usize, knock::Which)> {
     if frame.len() <= knock::TAG {
         return None;
     }
     let (p, t) = frame.split_at(frame.len() - knock::TAG);
-    let by = keys.read().unwrap().find_from(p, t, hint, knocked, !first && !knock::is_initial(p))?;
+    let by = keys.read().unwrap().find_from(p, t, hint, from, !first && !knock::is_initial(p))?;
     ((!first || knock::is_initial(p)) && (!knock::is_initial(p) || replays.first(t))).then_some(by)
 }
 
@@ -355,7 +355,8 @@ impl Server {
                 let mut first_packet = None;
                 let mut by = None;
                 if let Some((f, rest)) = first_frame(&pre) {
-                    if let Some(b) = knocks(&keys, &replays, f, true, None, None) {
+                    // (a first frame: no key kept for later packets is tried, whatever the address)
+                    if let Some(b) = knocks(&keys, &replays, f, true, None, &real) {
                         first_packet = Some(f[..f.len() - knock::TAG].to_vec());
                         by = Some(b);
                         pre = rest.to_vec();
@@ -405,7 +406,7 @@ impl Server {
                         }
                     });
                     let mut first = !already;
-                    let (mut hint, mut knocked_with) = (by.map(|(at, _)| at), by.map(|(_, w)| w));
+                    let mut hint = by.map(|(at, _)| at);
                     loop {
                         let by = if first { since + FIRST_WITHIN } else { tokio::time::Instant::now() + IDLE };
                         let got = tokio::select! {
@@ -441,7 +442,7 @@ impl Server {
                         // The knock: a packet without its tag ends the connection
                         // (the first must be a QUIC Initial not seen before), as
                         // does a first one from a place with enough halfway
-                        let knocked_by = knocks(&keys, &replays, &buf, first, hint, knocked_with);
+                        let knocked_by = knocks(&keys, &replays, &buf, first, hint, &from);
                         let ok = knocked_by.is_some() && (!first || {
                             let mut o = outs.lock().unwrap();
                             let room = halfway(&o, place(real.ip()), mine) < MOST_HALFWAY_FROM_ONE;
@@ -463,7 +464,6 @@ impl Server {
                             knocked.store(true, Ordering::Relaxed);
                             first = false;
                             hint = knocked_by.map(|(at, _)| at);
-                            knocked_with = knocked_by.map(|(_, w)| w);
                         }
                         buf.truncate(buf.len() - knock::TAG);
                         if tx.try_send((from, buf)).is_err() {
@@ -822,7 +822,7 @@ mod tests {
         let (_, from) = next(&server).await;
         assert_eq!(server.matched(&from), Some(knock::Which::Pairing));
         let until = std::time::Instant::now() + Duration::from_secs(20);
-        *keys.write().unwrap() = knock::Keys::new(Vec::new()).with_after(knock::pairing_key(), knock::Which::Pairing, until);
+        *keys.write().unwrap() = knock::Keys::new(Vec::new()).with_after(knock::pairing_key(), knock::Which::Pairing, until, vec![from]);
         send(&mut s, Some(&pairing), b"\x41 still pairing").await;
         assert_eq!(next(&server).await.0, b"\x41 still pairing");
         let mut t = TcpStream::connect(addr).await.unwrap();

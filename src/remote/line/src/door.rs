@@ -48,8 +48,8 @@ const MOST_OWN: usize = relay::MOST_KEYS - 1;
 
 /// Once pairing closes, the pairing connection's own later packets still
 /// carry the pairing key's tag, for this long at most (never a first packet,
-/// nor anyone else's: knock::Keys::find_after): time to give it its knock
-/// secret and hear that it kept it (knock_at_pairing, 15 s at most)
+/// nor from anywhere but its address: knock::Keys::find_after): time to give
+/// it its knock secret and hear that it kept it (knock_at_pairing, 15 s at most)
 const PAIRING_FINISHES: Duration = Duration::from_secs(20);
 
 /// How long rebuild_knock keeps the public key for a live connection's later
@@ -57,43 +57,46 @@ const PAIRING_FINISHES: Duration = Duration::from_secs(20);
 const PUBLIC_LIVE_AT_MOST: Duration = Duration::from_secs(366 * 24 * 3600);
 
 /// Connections the public key's knock let in (apps paired before 0.1.1),
-/// live now, by way in. One that comes to hold its own knock on the way
-/// (KNOCK at sign-in, then KNOCK_GOT) goes on knocking as it began, so when
-/// that leaves no pairing knocking the old way, rebuild_knock keeps the key
-/// for their later packets alone (never a first packet: knock::Keys::find_after)
-#[derive(Default, Clone, Copy)]
+/// live now, by way in, at their addresses as quinn sees them. One that comes
+/// to hold its own knock on the way (KNOCK at sign-in, then KNOCK_GOT) goes
+/// on knocking as it began, so when that leaves no pairing knocking the old
+/// way, rebuild_knock keeps the key for their later packets alone, from
+/// there alone (never a first packet, nor from anywhere else:
+/// knock::Keys::find_after)
+#[derive(Default, Clone)]
 struct PublicLive {
-    direct: usize,
-    relay: usize,
+    direct: Vec<SocketAddr>,
+    relay: Vec<SocketAddr>,
 }
 
-/// One of those, while its connection lasts; the last one's end takes the
-/// public key away (when no pairing knocks the old way)
+/// One of those, while its connection lasts; each end takes its address
+/// away, the last the key (when no pairing knocks the old way)
 struct PublicHeld {
     st: Arc<State>,
     relay: bool,
+    at: SocketAddr,
 }
 
 impl PublicHeld {
-    fn new(st: &Arc<State>, relay: bool) -> Self {
+    fn new(st: &Arc<State>, relay: bool, at: SocketAddr) -> Self {
         let mut n = st.public_live.lock().unwrap();
-        *if relay { &mut n.relay } else { &mut n.direct } += 1;
+        if relay { &mut n.relay } else { &mut n.direct }.push(at);
         drop(n);
-        PublicHeld { st: st.clone(), relay }
+        st.rebuild_knock();
+        PublicHeld { st: st.clone(), relay, at }
     }
 }
 
 impl Drop for PublicHeld {
     fn drop(&mut self) {
-        let last = {
+        {
             let mut n = self.st.public_live.lock().unwrap();
-            let c = if self.relay { &mut n.relay } else { &mut n.direct };
-            *c -= 1;
-            *c == 0
-        };
-        if last {
-            self.st.rebuild_knock();
+            let list = if self.relay { &mut n.relay } else { &mut n.direct };
+            if let Some(i) = list.iter().position(|a| *a == self.at) {
+                list.swap_remove(i);
+            }
         }
+        self.st.rebuild_knock();
     }
 }
 
@@ -205,6 +208,9 @@ struct State {
     pairing_closed: StdMutex<Option<Instant>>,
     /// Connections the public key's knock let in, live now (PublicHeld)
     public_live: StdMutex<PublicLive>,
+    /// The pairing connection's address (as quinn sees it), the latest: its
+    /// later packets alone keep the pairing key a while once pairing closes
+    pairing_at: StdMutex<Option<SocketAddr>>,
     conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
     /// The ids of those through the relay
     relayed: StdMutex<std::collections::HashSet<String>>,
@@ -239,6 +245,9 @@ impl State {
         let mut closed = self.pairing_closed.lock().unwrap();
         if open {
             *closed = None;
+            if !was {
+                *self.pairing_at.lock().unwrap() = None;
+            }
         } else if was {
             *closed = Some(Instant::now());
         }
@@ -277,19 +286,19 @@ impl State {
             kept.push(r);
         }
         drop(peers);
-        let live = *self.public_live.lock().unwrap();
+        let live = self.public_live.lock().unwrap().clone();
         let mut direct = knock::Keys::new(direct);
         let mut through = knock::Keys::new(through);
         if !old {
             // (every pairing holds its own now, but the public key's knock let
             // in a connection still live: its later packets alone, till it ends)
             let until = Instant::now() + PUBLIC_LIVE_AT_MOST;
-            if live.direct > 0 {
-                direct = direct.with_after(knock::paired_key(&self.identity.ed25519), Which::Public, until);
+            if !live.direct.is_empty() {
+                direct = direct.with_after(knock::paired_key(&self.identity.ed25519), Which::Public, until, live.direct);
             }
-            if live.relay > 0 {
+            if !live.relay.is_empty() {
                 let r = knock::relay_key_bytes(&self.identity.ed25519);
-                through = through.with_after(knock::key_of(&r), Which::Public, until);
+                through = through.with_after(knock::key_of(&r), Which::Public, until, live.relay);
                 // (in the relay's KEYS still, or it forgets that flow: a new one
                 // it makes with it is dropped here, at its first packet)
                 kept.push(r);
@@ -298,7 +307,7 @@ impl State {
         // (pairing just closed: its connection's later packets, a little while)
         let closed = *self.pairing_closed.lock().unwrap();
         if let Some(until) = closed.map(|t| t + PAIRING_FINISHES).filter(|u| !open && Instant::now() < *u) {
-            direct = direct.with_after(knock::pairing_key(), Which::Pairing, until);
+            direct = direct.with_after(knock::pairing_key(), Which::Pairing, until, self.pairing_at.lock().unwrap().iter().copied().collect());
         }
         *self.knock_keys.write().unwrap() = direct;
         *self.relay_knock_keys.write().unwrap() = through;
@@ -483,6 +492,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         window: StdMutex::new(None),
         pairing_closed: StdMutex::new(None),
         public_live: StdMutex::default(),
+        pairing_at: StdMutex::new(None),
         conns: StdMutex::new(HashMap::new()),
         relayed: StdMutex::default(),
         to_shell,
@@ -825,8 +835,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if known {
         own = knock_fits(st, &conn, &mut send, knocked_with, &app_key, own, &address_text, path).await?;
     }
-    // (let in by the public key's knock: its later packets pass while it lasts)
-    let _public = (known && knocked_with == Some(Which::Public)).then(|| PublicHeld::new(st, matches!(via, Way::Relay(_))));
+    // (let in by the public key's knock: its later packets pass while it
+    // lasts, from its address)
+    let _public = (known && knocked_with == Some(Which::Public)).then(|| PublicHeld::new(st, matches!(via, Way::Relay(_)), address));
     let takes_knock = offers.iter().any(|o| o == "knock");
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
     let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
@@ -850,7 +861,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         // Pairing has a connection of its own: the knock takes the public
         // pairing key only while pairing is open, so the app comes back by
         // its saved keys to sign in
-        let paired = pair(st, id, &address_text, &name, &system, &exporter, &transcript, &mldsa, &app_key, &mut send, &mut recv, &mut rx).await;
+        let paired = pair(st, id, address, &address_text, &name, &system, &exporter, &transcript, &mldsa, &app_key, &mut send, &mut recv, &mut rx).await;
         if paired.is_some() && takes_knock {
             knock_at_pairing(st, &app_key, &mut send, &mut recv).await;
         }
@@ -968,6 +979,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
 async fn pair(
     st: &Arc<State>,
     id: &str,
+    at: SocketAddr,
     address: &str,
     name: &str,
     system: &str,
@@ -987,6 +999,8 @@ async fn pair(
             return None;
         }
         w.busy = true;
+        // (where its later packets come from once pairing closes: rebuild_knock)
+        *st.pairing_at.lock().unwrap() = Some(at);
         (w.code.clone(), w.may.clone())
     };
     let release = |st: &Arc<State>| {
