@@ -3,7 +3,11 @@
 //   make tests APP=askwords
 #include "askwords.h"
 
+#include <QDirIterator>
+#include <QFile>
+#include <QSet>
 #include <QTest>
+#include <QXmlStreamReader>
 
 using askwords::what;
 
@@ -34,7 +38,9 @@ private slots:
         row("org.dpkg.pkexec.update-alternatives", "Authentication is required to run update-alternatives", "To run update-alternatives.");
         row("org.zirah.users.add", "An administrator’s password is needed to add a person to this computer.", "To add a person to this computer.");
         row("org.zirah.diary.less", "Your password is needed to clear the diary or write less in it, so that no app can hide what it did.", "To clear the diary or write less in it, so that no app can hide what it did.");
-        row("org.zirah.disks.set-up", "Setting up a disk needs an administrator’s password.", "Setting up a disk needs an administrator’s password.");
+        row("org.zirah.disks.set-up", "Setting up a disk needs an administrator’s password.", "To set up a disk.");
+        // One of Zirah's that never asks (yes by itself): its message as it is
+        row("org.zirah.power.mode", "Changing the power mode.", "Changing the power mode.");
         row("com.example.other", "Zum Ändern ist eine Anmeldung nötig.", "Zum Ändern ist eine Anmeldung nötig.");
         row("org.freedesktop.login1.set-wall-message", "", "To change something for everyone on this computer.");
     }
@@ -42,6 +48,43 @@ private slots:
     {
         QFETCH(QString, action); QFETCH(QString, message); QFETCH(QString, said);
         QCOMPARE(what(action, message), said);
+    }
+
+    // Every one of Zirah's actions that can ask for a password has the card's own
+    // words (translated with the shell's), and only those: checked against each
+    // org.zirah.*.policy in src/
+    void ownActions()
+    {
+        QSet<QString> asking, quiet;
+        QDirIterator it(QStringLiteral(ZIRAH_SRC), {QStringLiteral("org.zirah.*.policy")}, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile f(it.next());
+            QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(f.fileName()));
+            QXmlStreamReader x(&f);
+            QString id;
+            bool asks = false;
+            while (!x.atEnd()) {
+                x.readNext();
+                if (x.isStartElement() && x.name() == QLatin1String("action")) {
+                    id = x.attributes().value(QLatin1String("id")).toString();
+                    asks = false;
+                } else if (x.isStartElement() && x.name().startsWith(QLatin1String("allow_"))) {
+                    asks |= x.readElementText().trimmed().startsWith(QLatin1String("auth_"));
+                } else if (x.isEndElement() && x.name() == QLatin1String("action")) {
+                    (asks ? asking : quiet).insert(id);
+                }
+            }
+            QVERIFY2(!x.hasError(), qPrintable(f.fileName() + u' ' + x.errorString()));
+        }
+        QVERIFY(asking.size() > 50);
+        for (const QString &id : std::as_const(asking)) {
+            const QString w = askwords::own(id);
+            QVERIFY2(w.startsWith(QLatin1String("To ")) && w.endsWith(u'.'), qPrintable(id + QStringLiteral(" has no words of the card's own")));
+            QCOMPARE(what(id, QStringLiteral("Some other message.")), w);
+        }
+        for (const QString &id : std::as_const(quiet)) QVERIFY2(askwords::own(id).isEmpty(), qPrintable(id + QStringLiteral(" never asks")));
+        QVERIFY(askwords::own(QStringLiteral("org.zirah.no-such-thing")).isEmpty());
+        QVERIFY(askwords::own(QStringLiteral("org.freedesktop.hostname1.set-hostname")).isEmpty());
     }
 
     // Something else done to a unit isn't said to be starting it
