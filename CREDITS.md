@@ -9,7 +9,7 @@ Some parts come from others and keep their own licences:
 
 | What | Where | Licence |
 |---|---|---|
-| Fonts: Caveat, Chivo, IBM Plex Sans, Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Sans Devanagari, Pixelify Sans, and Zirah Naskh and Zirah Nastaliq (renamed Noto) | `mkosi/mkosi.extra/usr/share/fonts/truetype/zirah/` | SIL Open Font License 1.1, authors in `OFL.txt` there |
+| Fonts: Caveat, Chivo, IBM Plex Sans, Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Sans Devanagari, Pixelify Sans, and Zirah Naskh and Zirah Nastaliq (renamed Noto) | `mkosi/mkosi.extra/usr/share/fonts/truetype/zirah/` | SIL Open Font License 1.1, authors in `OFL.txt` there (`ZirahFileIcons.ttf` there is Zirah's own, drawn from `branding/file-icons/`: CC BY-SA 4.0) |
 | USB Maker's fonts: Chivo, IBM Plex Sans, Inter, JetBrains Mono, Pixelify Sans | `usb-maker/ui/fonts/` | SIL Open Font License 1.1, a licence file beside each |
 | The website's wordmark font: Sora SemiBold, as Debian's fonts-sora ships it | `website/fonts/` | SIL Open Font License 1.1, `Sora-OFL.txt` there |
 | Wallpaper photographs, paintings and a render, from Unsplash | `branding/wallpapers/photos/`, `branding/wallpapers/art/` | Unsplash License; makers in `branding/wallpapers/CREDITS.md` |
@@ -29,6 +29,7 @@ Some parts come from others and keep their own licences:
 | Changes to Wine | `mkosi/wine/patches/` | LGPL-2.1-or-later, Wine's licence |
 | Places for Clocks and Weather, downloaded when an image is built | `scripts/build-places.sh` | GeoNames, CC BY 4.0 |
 | Urdu and Pashto dictionary, downloaded when an image is built | `scripts/build-dictionary-ur-ps.sh` | Wiktionary (CC BY-SA 4.0 or GFDL 1.3+) and the Austrian Academy of Sciences' Open Pashto-English Dictionary (CC BY 4.0); details in the package's copyright file |
+| tldr's pages for the Terminal (`tldr tar`), the tldr-pages project's release 2.3: Linux and common pages in English and Zirah's languages, downloaded when an image is built (pinned SHA-256) | `scripts/build-tldr.sh` | CC BY 4.0, © the tldr-pages team and contributors; the package's copyright file says so |
 | The emoji picker's emoji, names and groups, from Unicode's data (Debian's unicode-data) | `src/shell/emoji/emoji.json` | Unicode License v3; the text goes along (`/usr/share/doc/zirah-data/Unicode.txt`) |
 | Network Monitor's countries: the IPFire Location database, as Tor converts it (Debian's tor-geoipdb), copied unchanged | `/usr/share/zirah/geoip/` in the image | CC BY-SA 4.0, IPFire Project; the files keep their own header saying so |
 | Zirah Dictionary's English words: WordNet 3.0 and GCIDE, from Debian's packages | `/usr/share/zirah/dictionary/` in the image | WordNet's licence and GPL (GCIDE); texts in `mkosi/mkosi.extra/usr/share/zirah/dictionary/licences/` |

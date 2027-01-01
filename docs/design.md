@@ -2327,6 +2327,66 @@ F1–F14. Left out: Fira Code and Cascadia Code (L8, 17 MB), the drop-down termi
   last 60 lines, and says in a few sentences what went wrong and what to try. It never goes online. It needs the AI on
   and its leave to read text handed to it (Control Panel › Professor).
 
+### Zirah Terminal 0.9.14: modern commands, their colours and file signs (designed 1 January, built 2 January 2027)
+The person picked every recommendation: the modern command-line tools, all from Debian 13's main, with colours that
+follow the Terminal's scheme and Zirah's own file signs.
+- **The tools** (`mkosi.conf`): for every day eza, ripgrep, fd-find, bat, fzf, zoxide, git-delta, jq and tree; for
+  disks and programs duf, du-dust, ncdu, btop and procs; and tealdeer, plocate, sd, hyperfine, xh, tmux, micro, entr,
+  hexyl and fastfetch. `fd` and `bat` get their usual names in `/usr/local/bin` (Debian calls them fdfind and batcat),
+  so `/usr/bin` is untouched. btop and micro are hidden from Applications (`hidden-apps`), and Terminal's Commands
+  lists them with the others. EDITOR stays nano.
+- **Safe swaps**, only in shells you type in (`/usr/share/zirah/shell/tools.sh`, read by `zirah.zsh` and by bash's
+  interactive `/etc/bash.bashrc`; scripts never read it): `ls`, `ll`, `la` and `tree` are eza, and `cat` is bat
+  without its decorations. Each goes back to the classic command when its output goes to a pipe or a file, or for an
+  option the new one reads differently. grep, find, ps, df, du and top stay themselves, and root's shells are left
+  as Debian has them. fzf's keys are on: Ctrl+R finds a command typed before, Ctrl+T a file, Alt+C a folder to go
+  into, and `**` then Tab a file for any command. zoxide gives `z` and `zi`. The person's own aliases and functions
+  (Control Panel › Environment & Aliases) go over all of these.
+- **Colours follow the scheme:** every tool is given only the 16 colours and bold, never colours of its own, so each
+  of the 14 schemes and Match the desktop draws them its own way. That covers LS_COLORS (`shell/dircolors`, for ls,
+  completion, fd and tree), eza's theme (`eza/theme.yml`), bat's and delta's `ansi` theme (`/etc/gitconfig` makes
+  delta git's pager), fzf, btop's TTY theme, procs, ripgrep, and man pages through bat. Gel's green, cyan and yellow
+  and Unix Classic's blue and red were darkened or lightened, in the same hue, to at least 4.5:1 on their own
+  background (the person's pick). Bold is drawn bright, so on Zirah's light schemes a few bright colours are still
+  near 3.3:1: those are never used for long runs of text.
+- **Dates by their true age:** `ll` colours a date bold blue for the last day, blue for the last six months, and the
+  text's own colour for anything older. eza's own `--color-scale=age` gives every date one colour with 16 colours,
+  and its gradient uses colours outside the scheme, so `tools.sh` puts the time in the date and colours it itself.
+  On 2 January a file from 30 December is still new.
+- **File signs** (`branding/file-icons/`, made into `ZirahFileIcons.ttf` by `scripts/file-icons.py`): 106 signs of
+  Zirah's own, drawn with the in-app icons' line, no company's or project's logo, nothing traced. They sit at the
+  272 characters eza uses (lsd, lf and ranger share most of them), and fontconfig
+  (`64-zirah-file-icons.conf`) gives them to every monospace font. One cell wide, the sign is drawn 0.83 em (the
+  person asked for them larger) and reaches into the space that eza, lsd, lf and ranger all put after a sign (eza's
+  `EZA_ICON_SPACING` must stay 1 or more). A language gets a code sign (functional ones the lambda), never its logo.
+  Folders eza has no sign for (Documents, Projects, Screenshots, bin, .cache, tests, Backups…) get theirs through
+  `eza/theme.yml`, at U+100000 on, which no other font uses. Signs show in Zirah Terminal and in other terminals on
+  this computer, never over SSH, where the other end may not have the font; `ZIRAH_TERMINAL_ICONS=on` or `off`
+  overrides this.
+- **tldr** (tealdeer) reads pages that come with the image, in English and in the 23 of Zirah's languages the
+  tldr-pages project has (`scripts/build-tldr.sh`: release 2.3, pinned by its sha256, common and Linux pages only,
+  about 9 MB sealed). Afrikaans, Estonian, Filipino, Croatian, Hungarian, Lithuanian, Latvian, Malay, Pashto, Slovak
+  and Slovenian have none and get English. It never fetches: `tldr --update` says the pages come with Zirah's
+  updates. The pages are CC BY 4.0, © the tldr-pages team and contributors (CREDITS.md, Help's page).
+- **man** (man-db, the manual pages without the rest of the documentation: `WithDocs=yes`, then
+  `mkosi.postinst.chroot` keeps only the pages, in English and Zirah's languages, and the copyright files). man shows
+  its pages through bat. The index for `man -k` and `apropos` is made while the image is built; the sealed image
+  keeps it in `/usr/share/factory/var/cache/man` and tmpfiles copies it into `/var/cache/man`, and
+  `zirah-version-changed` takes the old one away after an update so the new one is copied. man-db's daily timer is
+  off, since /usr never changes between updates.
+- **plocate** indexes the whole computer, homes too, 15 minutes after start-up and once a day, only on mains power
+  and at the lowest priority for the processor and the disk. Searches show only what the person searching could open
+  (plocate checks each folder on the way); every home is 0700, so nobody finds another person's files. Guests'
+  homes are in memory and never indexed. `updatedb.conf` leaves out `.git`, `.cache`, containers' and Flatpak's
+  folders, removable drives and overlay mounts.
+- **Terminal's Commands** has a Modern commands group: each tool with what it's for and an example, chosen to type
+  it at the prompt (▢ blanks, Tab between them), and fzf's keys, chosen to press them. Help has "Use the modern
+  commands in the Terminal".
+- **fastfetch** shows Zirah's round shield in the scheme's white and yellow (`/etc/xdg/fastfetch/config.jsonc`).
+- **Size:** the tools and their libraries about 32 MB of the sealed image, man pages and man-db about 14.5 MB, tldr's
+  pages about 9 MB: about 55 MB sealed (erofs packs small files together). A development image's ext4 gives each of
+  tldr's 23,000 pages a 4 KB block, so there it's about 190 MB (tldr 93 MB, man pages 20 MB, the tools 81 MB).
+
 ### Notes: Markdown, pictures and books (designed and built 10 December 2026)
 The person's todo.md asked for .md editing and viewing; later "read all images in the markdown linked" and "read multiple
 .md files as one document by opening a folder", the order from a common .md file. Chosen: layout B (side by side),
