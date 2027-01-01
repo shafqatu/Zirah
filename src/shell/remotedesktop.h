@@ -27,7 +27,7 @@
 //   - coming back (CONTRACT.md "Coming back"): once in, an app that offers it
 //     gets a one-time key; only its SHA-256 stays here, in memory. When the
 //     line drops (not when the app leaves), the session is kept for the time
-//     chosen in Sharing (10 minutes unless the owner chose 2 minutes to 8
+//     chosen in Remote access (10 minutes unless the owner chose 2 minutes to 8
 //     hours): the same paired app comes back with the key instead of the
 //     password, and gets a new key. Never after the shell restarts
 //   - through a relay (CONTRACT.md "Through a relay"; remoterelay.h): with

@@ -202,7 +202,7 @@ Item {
                                     height: cellColumn.implicitHeight + 22
                                     activeFocusOnTab: true
                                     Accessible.role: Accessible.Button
-                                    Accessible.name: modelData.label + ". " + modelData.desc
+                                    Accessible.name: modelData.label + (modelData.id === "remote" && RemoteMark.on ? ", " + qsTr("On") : "") + ". " + modelData.desc
                                     Keys.onReturnPressed: home.opened(modelData.id)
                                     Keys.onSpacePressed: home.opened(modelData.id)
 
@@ -223,6 +223,27 @@ Item {
                                             item: cell.modelData; size: 48
                                             scale: mouse.containsMouse && !Theme.reduceMotion ? 1.06 : 1
                                             Behavior on scale { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
+                                            // What's on now (Remote access), in amber on the picture's corner
+                                            Rectangle {
+                                                visible: cell.modelData.id === "remote" && RemoteMark.on
+                                                x: parent.width - 14; y: -6
+                                                width: onRow.implicitWidth + 12; height: 18
+                                                radius: home.c.square ? 0 : 9
+                                                // A solid pale amber (deep at night): the card may be see-through
+                                                readonly property color w: home.c.warn
+                                                color: home.c.mono ? home.c.bg
+                                                     : Theme.dark ? Qt.rgba(w.r * 0.3, w.g * 0.3, w.b * 0.3, 1)
+                                                     : Qt.rgba(1 - (1 - w.r) * 0.14, 1 - (1 - w.g) * 0.14, 1 - (1 - w.b) * 0.14, 1)
+                                                border.width: 1
+                                                border.color: home.c.mono ? home.c.text : Qt.rgba(home.c.warn.r, home.c.warn.g, home.c.warn.b, 0.45)
+                                                Row {
+                                                    id: onRow
+                                                    anchors.centerIn: parent
+                                                    spacing: 4
+                                                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: home.c.square ? 0 : 3; color: home.c.mono ? home.c.text : home.c.warn }
+                                                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("On"); color: home.c.mono ? home.c.text : home.c.warn; font.family: home.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
+                                                }
+                                            }
                                             PathIcon {
                                                 visible: !!cell.modelData.app && !cell.markBeside
                                                 x: parent.width + 3; y: 1

@@ -22,6 +22,10 @@ class ControlPanelApp : public QObject
     // (a page with every item in a sidebar), and the page it showed last
     Q_PROPERTY(QString view READ view WRITE setView NOTIFY viewChanged)
     Q_PROPERTY(QString lastPage READ lastPage WRITE setLastPage NOTIFY viewChanged)
+    // Sharing & Casting became Remote access and Casting (0.9.14): a note on
+    // both pages until it's closed, for someone who had used Control Panel
+    // before (not on a fresh install, nor for a new user)
+    Q_PROPERTY(bool splitNote READ splitNote NOTIFY viewChanged)
 
   public:
     static ControlPanelApp *instance();
@@ -36,6 +40,8 @@ class ControlPanelApp : public QObject
     void setView(const QString &view);
     QString lastPage() const { return m_lastPage; }
     void setLastPage(const QString &page);
+    bool splitNote() const { return m_splitNote; }
+    Q_INVOKABLE void closeSplitNote();
     bool nightLightAvailable() const;
 
     // The shell's settings
@@ -99,5 +105,6 @@ class ControlPanelApp : public QObject
     bool m_offerNonFree = true;
     QString m_view = "grid";
     QString m_lastPage;
+    bool m_splitNote = false;
     int m_wallpapersRevision = 0;
 };

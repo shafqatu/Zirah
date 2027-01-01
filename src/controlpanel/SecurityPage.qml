@@ -433,7 +433,7 @@ Column {
                         opacity: tile.modelData.kind === "none" ? 0.8 : 1
                         Text { width: parent.width; wrapMode: Text.Wrap; text: tile.modelData.title; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                         Text { width: parent.width; wrapMode: Text.Wrap; text: tile.modelData.detail; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
-                        // A way to where it's changed (Remote access › Sharing)
+                        // A way to where it's changed (Remote access › its own page)
                         Text {
                             visible: !!tile.modelData.link
                             topPadding: 2

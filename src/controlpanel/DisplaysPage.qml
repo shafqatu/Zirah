@@ -1215,7 +1215,7 @@ Column {
                 id: castRow
                 anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
-                PushButton { text: qsTr("Sharing & Casting…"); onClicked: if (page.host) page.host.open("sharing") }
+                PushButton { text: qsTr("Casting…"); onClicked: if (page.host) page.host.open("casting") }
             }
         }
     }

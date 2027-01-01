@@ -34,6 +34,9 @@ ControlPanelApp::ControlPanelApp(QObject *parent) : QObject(parent)
     m_offerNonFree = s.value("offerNonFree", true).toBool();
     m_view = s.value("view").toString() == "list" ? "list" : "grid";
     m_lastPage = s.value("lastPage").toString();
+    // Decided once: a page seen before this version (its lastPage kept) shows the note
+    if (!s.contains("splitNote")) s.setValue("splitNote", s.contains("lastPage") || s.contains("view"));
+    m_splitNote = s.value("splitNote").toBool();
 }
 
 ControlPanelApp *ControlPanelApp::instance()
@@ -76,6 +79,15 @@ void ControlPanelApp::setLastPage(const QString &page)
     m_lastPage = page;
     QSettings s(configDir() + "/controlpanel.conf", QSettings::IniFormat);
     s.setValue("lastPage", page);
+    emit viewChanged();
+}
+
+void ControlPanelApp::closeSplitNote()
+{
+    if (!m_splitNote) return;
+    m_splitNote = false;
+    QSettings s(configDir() + "/controlpanel.conf", QSettings::IniFormat);
+    s.setValue("splitNote", false);
     emit viewChanged();
 }
 

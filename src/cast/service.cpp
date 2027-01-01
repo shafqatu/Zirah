@@ -1,4 +1,5 @@
 #include "service.h"
+#include "../common/buscaller.h"
 #include "../common/protectedcaller.h"
 
 #include "channel.h"
@@ -32,6 +33,8 @@
 namespace
 {
 const QString kErr = QStringLiteral("org.zirah.Cast.Error.");
+// Control Panel: it may turn casting on or off (SetOn), beside the shell
+[[maybe_unused]] const char *const kControlPanel = "/usr/bin/zirah-control-panel";
 constexpr int kIdleMs = 90 * 1000;   // nothing to do for this long: quit (D-Bus starts it again)
 
 QString json(const QJsonValue &v)
@@ -45,10 +48,18 @@ CastService::CastService(QObject *parent)
     : QObject(parent)
     , m_discovery(new Discovery(this))
 {
+    // Control Panel › Casting's switch (off: nothing below looks or connects)
+    m_on = config().value(QLatin1String("on")).toBool(true);
+#ifdef ZIRAH_HAVE_TRUST
+    // …which only Control Panel and the shell turn (callerMaySwitch): known
+    // after an add-on joins too
+    zirah_trust::remember_system_file(kControlPanel);
+#endif
     connect(m_discovery, &Discovery::changed, this, [this] {
         // Each Google Cast device found gets the genuine-device check once
-        for (const Screen &s : m_discovery->screens())
-            if (s.kind == QLatin1String("googlecast") && !m_genuine.contains(s.id)) prove(s);
+        if (m_on)
+            for (const Screen &s : m_discovery->screens())
+                if (s.kind == QLatin1String("googlecast") && !m_genuine.contains(s.id)) prove(s);
         changedSoon();
     });
     m_changed.setSingleShot(true);
@@ -102,6 +113,31 @@ void CastService::sendError(const QString &name, const QString &text)
     else qWarning("cast: %s", qPrintable(text));
 }
 
+bool CastService::refusedOff()
+{
+    if (m_on) return false;
+    sendError(QStringLiteral("Off"), QStringLiteral("Casting is off in Control Panel › Casting."));
+    return true;
+}
+
+void CastService::SetOn(bool on)
+{
+    if (!callerMaySwitch()) return;
+    if (on == m_on) return;
+    m_on = on;
+    QJsonObject o = config();
+    o.insert(QStringLiteral("on"), on);
+    saveConfig(o);
+    qInfo("cast: casting turned %s", on ? "on" : "off");
+    // Off: what's cast stops (each session closes its firewall door as it ends)
+    if (!on) StopAll();
+    else
+        for (const Screen &s : m_discovery->screens())
+            if (s.kind == QLatin1String("googlecast") && !m_genuine.contains(s.id)) prove(s);
+    updateLooking();
+    changedSoon();
+}
+
 void CastService::Look(bool on)
 {
     const QString who = calledFromDBus() ? message().service() : QStringLiteral("local");
@@ -138,10 +174,11 @@ bool CastService::miracastScreen(const QString &id, Screen *out)
 
 void CastService::updateLooking()
 {
-    // Keep looking while something is cast, so the TV's name and state stay known
-    m_discovery->setActive(!m_lookers.isEmpty() || !m_sessions.isEmpty());
+    // Keep looking while something is cast, so the TV's name and state stay
+    // known; never while casting is off (those asking are kept for when it's on)
+    m_discovery->setActive(m_on && (!m_lookers.isEmpty() || !m_sessions.isEmpty()));
     // Wi-Fi Direct: only while someone looks (it keeps the card busy)
-    p2p()->setDiscovering(!m_lookers.isEmpty());
+    p2p()->setDiscovering(m_on && !m_lookers.isEmpty());
     m_idle.start();
     changedSoon();
 }
@@ -184,17 +221,36 @@ QString configPath()
 }
 }
 
-QStringList CastService::savedAddresses()
+// cast.json: "addresses" (screens added by address), "on" (this switch);
+// Control Panel › Casting also keeps "sound" and "pointer" there, what a cast
+// from the shell's Cast panel starts with
+QJsonObject CastService::config()
 {
     QFile f(configPath());
     if (!f.open(QIODevice::ReadOnly)) return {};
+    return QJsonDocument::fromJson(f.readAll()).object();
+}
+
+void CastService::saveConfig(const QJsonObject &o)
+{
+    QDir().mkpath(QFileInfo(configPath()).path());
+    QSaveFile f(configPath());
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(QJsonDocument(o).toJson());
+        f.commit();
+    }
+}
+
+QStringList CastService::savedAddresses()
+{
     QStringList out;
-    for (const QJsonValue &v : QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("addresses")).toArray()) out << v.toString();
+    for (const QJsonValue &v : config().value(QLatin1String("addresses")).toArray()) out << v.toString();
     return out;
 }
 
 QString CastService::AddScreen(const QString &address)
 {
+    if (refusedOff()) return {};
     const QString host = address.count(QLatin1Char(':')) == 1 ? address.section(QLatin1Char(':'), 0, 0) : address;
     const quint16 port = address.count(QLatin1Char(':')) == 1 ? quint16(address.section(QLatin1Char(':'), 1).toUInt()) : 8009;
     const QHostAddress ip(host);
@@ -215,19 +271,37 @@ QString CastService::AddScreen(const QString &address)
     const QString key = QStringLiteral("%1:%2").arg(ip.toString()).arg(port);
     if (!saved.contains(key)) {
         saved << key;
-        QDir().mkpath(QFileInfo(configPath()).path());
-        QSaveFile f(configPath());
-        if (f.open(QIODevice::WriteOnly)) {
-            f.write(QJsonDocument(QJsonObject{{"addresses", QJsonArray::fromStringList(saved)}}).toJson());
-            f.commit();
-        }
+        QJsonObject o = config();
+        o.insert(QStringLiteral("addresses"), QJsonArray::fromStringList(saved));
+        saveConfig(o);
     }
     return s.id;
+}
+
+void CastService::ForgetScreen(const QString &id)
+{
+    // googlecast:address-192.168.1.20-8009
+    static const QString prefix = QStringLiteral("googlecast:address-");
+    if (!id.startsWith(prefix)) {
+        sendError(QStringLiteral("Refused"), QStringLiteral("Only a screen added by its address can be forgotten."));
+        return;
+    }
+    const QString rest = id.mid(prefix.size());
+    const QString key = rest.section(QLatin1Char('-'), 0, -2) + QLatin1Char(':') + rest.section(QLatin1Char('-'), -1);
+    QStringList saved = savedAddresses();
+    if (saved.removeAll(key) > 0) {
+        QJsonObject o = config();
+        o.insert(QStringLiteral("addresses"), QJsonArray::fromStringList(saved));
+        saveConfig(o);
+    }
+    m_genuine.remove(id);
+    m_discovery->removeManual(id);
 }
 
 QString CastService::Screens()
 {
     QJsonArray out;
+    if (!m_on) return json(out);   // off: none is listed (apps show no TV)
     QSet<QString> casting;
     for (const auto &s : std::as_const(m_sessions))
         if (s) casting.insert(s->screen().id);
@@ -250,6 +324,7 @@ QString CastService::Screens()
                                {"video", s.video},
                                {"group", s.group},
                                {"address", s.address.toString()},
+                               {"manual", s.id.startsWith(QLatin1String("googlecast:address-"))},
                                {"casting", casting.contains(s.id)}});
     }
     return json(out);
@@ -262,7 +337,7 @@ QString CastService::Status()
         if (s) sessions.append(s->status());
     for (const auto &s : std::as_const(m_mira))
         if (s) sessions.append(s->status());
-    return json(QJsonObject{{"looking", m_discovery->active()}, {"sessions", sessions}, {"wifiDirect", p2p()->available()}});
+    return json(QJsonObject{{"on", m_on}, {"looking", m_discovery->active()}, {"sessions", sessions}, {"wifiDirect", p2p()->available()}});
 }
 
 GoogleCastSession *CastService::session(const QString &id)
@@ -302,6 +377,7 @@ GoogleCastSession *CastService::startGoogleCast(const Screen &s, bool trust, QSt
 
 GoogleCastSession *CastService::open(const QString &screenId, const QVariantMap &options)
 {
+    if (refusedOff()) return nullptr;
     const Screen *s = m_discovery->screen(screenId);
     if (!s) {
         sendError(QStringLiteral("NoScreen"), QStringLiteral("That screen isn't here any more."));
@@ -370,6 +446,27 @@ bool CastService::callerIsShell() const
 #endif
 }
 
+bool CastService::callerMaySwitch()
+{
+    if (!calledFromDBus()) return true;
+    // One answer from the bus for every check: a caller it can't name is nobody
+    const zirah::BusCaller caller = connection().interface() ? zirah::busCaller(connection(), message()) : zirah::BusCaller();
+    if (caller.known()) {
+#ifdef ZIRAH_HAVE_TRUST
+        // The shell can't be looked at (not dumpable): the group it keeps says it
+        if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return true;
+        if (caller.stillThere() && zirah_trust::runs(pid_t(caller.pid), kControlPanel)) {
+            const std::string why = zirah_trust::distrust(pid_t(caller.pid), kControlPanel);
+            if (why.empty() && caller.stillThere()) return true;   // (still that very process after /proc was read)
+            if (!why.empty()) qWarning("cast: not trusting %s (pid %u): it %s", kControlPanel, caller.pid, why.c_str());
+        }
+#endif
+    }
+    qWarning("cast: SetOn refused: not Control Panel or the desktop (%s)", qPrintable(message().service()));
+    sendError(QStringLiteral("Refused"), QStringLiteral("Only Control Panel › Casting turns casting on or off."));
+    return false;
+}
+
 QString CastService::CastStream(const QString &screen, const QDBusUnixFileDescriptor &fd, const QString &what, const QString &title,
                                 const QVariantMap &options)
 {
@@ -394,6 +491,7 @@ QString CastService::CastMiracast(const QString &screenId, const QString &what, 
         sendError(QStringLiteral("Refused"), QStringLiteral("Only the desktop casts the screen."));
         return {};
     }
+    if (refusedOff()) return {};
     Screen s;
     if (!miracastScreen(screenId, &s)) {
         const Screen *found = m_discovery->screen(screenId);

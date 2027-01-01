@@ -47,7 +47,7 @@ struct program_t
 };
 
 // Zirah Remote's screen program only as the shell's remote desktop (Control
-// Panel › Sharing: the shell starts one for each connection, behind its door,
+// Panel › Remote access: the shell starts one for each connection, behind its door,
 // a paired app's key and the account's password; src/remotedesktop). Started
 // by anything else, it could watch the screen and type with nobody asked.
 const program_t remoteDesktop{"/usr/libexec/zirah-remote-desktop", "/usr/bin/zirah-shell"};
@@ -79,7 +79,7 @@ struct sensitive_t
 const std::vector<sensitive_t>& sensitive_globals()
 {
     static const std::vector<sensitive_t> list = {
-        // Reading the screen: remote desktop (Control Panel › Sharing) uses
+        // Reading the screen: remote desktop (Control Panel › Remote access) uses
         // wlr-screencopy; export-dmabuf nobody yet
         {"zwlr_screencopy_manager_v1", {remoteDesktop}},
         {"zwlr_export_dmabuf_manager_v1", {remoteDesktop}},

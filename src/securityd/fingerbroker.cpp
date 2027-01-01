@@ -583,7 +583,7 @@ void FingerBroker::checkShadow()
 }
 
 // Someone watches or controls this screen from another computer (Control
-// Panel › Sharing: Zirah Remote, whose sessions the shell's door reports to
+// Panel › Remote access: Zirah Remote, whose sessions the shell's door reports to
 // the security service): a finger at the desk must never say yes for them
 bool FingerBroker::remoteViewing() const
 {

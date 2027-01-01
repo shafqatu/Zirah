@@ -36,7 +36,9 @@ var items = [
     { id: "power", group: "Hardware", label: "Power & Battery", desc: "Sleep, battery health", long: "Sleep, the lid, power modes and battery health.", bg: "#DCFCE7", fg: "#166534", d: "M7 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z M21 10v4 M10 9l-2 3h4l-2 3", plan: ["Power mode: saver, balanced, performance", "When to dim, lock and sleep", "Battery health and a charge limit to make it last", "What the lid and the power button do"] },
     { id: "hardware", group: "Hardware", label: "Hardware", desc: "Every part, and its driver", long: "Every part of this computer, and the driver each one uses.", bg: "#E2E8F0", fg: "#1E293B", page: true, d: "M8 8h8v8H8z M5 5h14v14H5z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3" },
     { id: "drivers", group: "Hardware", label: "Drivers", desc: "Free and non-free", long: "Drivers that make some hardware work better, free and non-free.", bg: "#FFEDD5", fg: "#C2410C", page: true, d: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z" },
-    { id: "sharing", group: "Hardware", label: "Sharing & Casting", desc: "Remote access, nearby share, cast screens", long: "Let other computers reach this one, send files to phones and computers nearby, and show your screen on a TV.", bg: "#CCFBF1", fg: "#0F766E", d: "M3 18a3 3 0 0 1 3 3 M3 14a7 7 0 0 1 7 7 M3 10a11 11 0 0 1 11 11 M3 7V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5", plan: ["Nearby Share: send and receive files with phones and computers that run the free LocalSend app", "Who can send you files: nobody, contacts, everyone for 10 minutes", "Cast your screen or one window to Google TV and Chromecast", "Mirror to monitors and TVs that support Miracast"] },
+    { id: "remote", group: "Hardware", label: "Remote access", desc: "Remote login and remote desktop", long: "Let other computers reach this one: log in from a terminal, or see and use this screen with the Zirah Remote app. Help from a friend is here too.", bg: "#CCFBF1", fg: "#0F766E", page: true, d: "M4 5h16v14H4z M7.5 9.5l3 2.5-3 2.5 M12.5 15h4" },
+    { id: "casting", group: "Hardware", label: "Casting", desc: "Show this screen on a TV", long: "Your screen, one window, a video or photos on a TV or screen nearby, with Google Cast or Miracast.", bg: "#FCE7F3", fg: "#BE185D", page: true, d: "M3 5h18v12H3z M8 21h8 M12 17v4 M10 8.5l5 2.5-5 2.5z" },
+    { id: "nearby", group: "Hardware", label: "Nearby Share", desc: "Send files to phones nearby", long: "", bg: "#CCFBF1", fg: "#0F766E", app: "org.zirah.Nearby", d: "M4 9h13 M14 5.5L17.5 9 14 12.5 M20 15H7 M10 11.5L6.5 15l3.5 3.5" },
 
     { id: "doctor", group: "System", label: "Zirah Doctor", desc: "Check-up and repair", long: "", bg: "#CCFBF1", fg: "#0F766E", app: "org.zirah.Doctor", d: "M6 3v5a4 4 0 0 0 8 0V3 M10 12v3a5 5 0 0 0 10 0v-2.5 M20 8.5a2 2 0 1 0 0.01 0" },
     { id: "tasks", group: "System", label: "Task Manager", desc: "Apps, CPU and memory", long: "", bg: "#DCFCE7", fg: "#15803D", app: "org.zirah.TaskManager", d: "M3 12h4l3-8 4 16 3-8h4" },
@@ -64,7 +66,7 @@ var parts = [
     { id: "security/diary", group: "Security & Privacy", label: "Diary", desc: "What every app did in its locker", long: "Files it opened, sites it reached, the camera, the microphone. And its whole locker put back to a day before.", words: "diary history log activity what did it do record app locker rewind put back go back undo update broken broke older version restore roll back rollback downgrade yesterday before snapshot spy spying files opened sites reached", bg: "#DBEAFE", fg: "#1D4ED8", page: true, d: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11 M9 8h6" },
     { id: "travel/locks", group: "Security & Privacy", label: "Stricter while away", desc: "Six locks for the road", long: "A PIN at start, no fingerprint, new USB devices wait, locked when the lid closes, VPN first on open Wi-Fi, and not seen by others.", words: "travel trip strict stricter locks pin fingerprint usb lid vpn open wi-fi wifi hidden nearby bluetooth remote border", bg: "#F3E7DB", fg: "#8A4F24", page: true, d: "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3" },
     { id: "security/visits", group: "Security & Privacy", label: "Help from a friend", desc: "Who helped, and what they did", long: "The visits of the last 30 days: what was opened, changed and sent, and the way back.", words: "friend help helped visits visit support remote assistance screen sharing who was here what did they do history record change back", bg: "#CCFBF1", fg: "#0F766E", page: true, d: "M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M2.5 19c0-3.3 2.4-5.5 5.5-5.5 1.2 0 2.3.3 3.2.9 M13 8l8 3.2-3.6 1.2L16.2 16z" },
-    { id: "sharing/help", group: "Hardware", label: "Help between two homes", desc: "Where a friend’s computer finds yours", long: "The switch, the meeting point and the name your friend reads.", words: "friend help remote support assistance teamviewer anydesk quick assist meeting point finder wormhole stun address homes apart", bg: "#CCFBF1", fg: "#0F766E", page: true, d: "M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M2.5 19c0-3.3 2.4-5.5 5.5-5.5 1.2 0 2.3.3 3.2.9 M13 8l8 3.2-3.6 1.2L16.2 16z" },
+    { id: "remote/help", group: "Hardware", label: "Help between two homes", desc: "Where a friend’s computer finds yours", long: "The switch, the meeting point and the name your friend reads.", words: "friend help remote support assistance teamviewer anydesk quick assist meeting point finder wormhole stun address homes apart", bg: "#CCFBF1", fg: "#0F766E", page: true, d: "M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M2.5 19c0-3.3 2.4-5.5 5.5-5.5 1.2 0 2.3.3 3.2.9 M13 8l8 3.2-3.6 1.2L16.2 16z" },
     { id: "users/lend", group: "Personal", label: "Lend this computer", desc: "To someone else, for a while", long: "A friend, a child, a partner or a repair shop uses it in an account of its own, walled off from your things.", words: "lend lent lending borrow borrower guest account friend partner child kid repair shop someone else use my computer laptop", bg: "#F5E6C8", fg: "#8A5A12", owner: true, d: "M15 3.5a5.5 5.5 0 1 0 0.01 0 M11.2 12.8L3.5 20.5 M5.5 18.5l2.2 2.2 M8 16l2.2 2.2 M15 7.2h.01" },
     { id: "security/lending", group: "Security & Privacy", label: "Lending", desc: "Every time this computer was lent", long: "Who borrowed it, when and for how long, and what happened. Kept for a year, on your disk only.", words: "lend lent lending borrow borrowed borrower guest account friend partner child kid repair shop someone else use my computer who used it history note kept desktop", bg: "#F5E6C8", fg: "#8A5A12", page: true, owner: true, d: "M15 3.5a5.5 5.5 0 1 0 0.01 0 M11.2 12.8L3.5 20.5 M5.5 18.5l2.2 2.2 M8 16l2.2 2.2 M15 7.2h.01" },
     { id: "security/once", group: "Security & Privacy", label: "Just this once", desc: "Open files in a throwaway locker", long: "Anything opened just this once runs in a locker that sees only it, and is thrown away when it closes.", words: "open it just this once throwaway throw away disposable temporary sandbox sandboxed isolate isolated container macro macros suspicious suspect untrusted unknown unsafe risky attachment attachments exe installer virus malware quarantine test try", bg: "#DBEAFE", fg: "#1D4ED8", page: true, d: "M7 3h10 M7 21h10 M8 3c0 4.5 8 4.5 8 9s-8 4.5-8 9 M16 3c0 4.5-8 4.5-8 9s8 4.5 8 9" }
@@ -76,7 +78,10 @@ var keywords = {
     disks: "storage space full drive cleanup", env: "path variables alias shell zsh bash export", drivers: "nvidia firmware gpu graphics card",
     browser: "browser web browser default browser links firefox chrome google chrome edge microsoft edge brave chromium internet",
     webapps: "web app webapp pwa site streaming netflix youtube prime video amazon hulu hbo max disney teams microsoft outlook office 365 word excel powerpoint gmail google docs slack whatsapp discord telegram zoom make app",
-    hardware: "devices specs system information lspci usb pci", sharing: "airdrop airplay cast chromecast localsend miracast send files remote login ssh remote desktop zirah remote rdp vnc teamviewer anydesk screen sharing",
+    hardware: "devices specs system information lspci usb pci",
+    remote: "sharing remote login ssh terminal remote desktop zirah remote rdp vnc teamviewer anydesk screen sharing pair relay friend help",
+    casting: "sharing cast casting chromecast google tv miracast airplay tv television projector mirror mirroring show on tv screen sharing",
+    nearby: "sharing airdrop localsend send files receive files phone",
     software: "install uninstall apps store programs startup autostart default", security: "firewall antivirus usb encryption secure boot apparmor",
     screenshot: "screenshot screen shot print screen prtsc snip capture grab record recording recorder video screencast screen share sharing colour color picker ocr text clipboard",
     fonts: "typeface font text size", displays: "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight", network: "internet ethernet vpn anyconnect cisco globalprotect palo alto fortigate fortinet ikev2 ipsec l2tp sstp wireguard openvpn tailscale nordvpn proton mullvad surfshark expressvpn tunnel kill switch start boot wifi wi-fi wireless wlan hidden ssid router dns address trust trusted",
@@ -117,18 +122,29 @@ var borrower = false
 function setBorrower(b) { borrower = !!b }
 function shown(it) { return !(borrower && it.owner) }
 
+// Old names that still open their pages, for the links people and other
+// programs have: Sharing & Casting became Remote access and Casting in
+// 0.9.14 (zirah-control-panel --page sharing, sharing/help; Zirah Remote
+// 0.1.1 says "Control Panel › Sharing")
+var renamed = { sharing: "remote" }
+function current(id) {
+    var top = (id || "").split("/")[0]
+    return renamed[top] ? renamed[top] + id.slice(top.length) : id
+}
+
 function byId(id) {
+    if (renamed[id]) id = renamed[id]
     for (var i = 0; i < items.length; ++i) if (items[i].id === id) return items[i]
     return null
 }
 
 // The illustrated picture (branding/icons) an item's page shows, for Control
 // Panel's tiles and the launcher's search alike: its own id, or the Zirah app
-// it shares a drawing with (no "sharing" or "phones" picture is drawn); a
+// it shares a drawing with (no "casting" or "phones" picture is drawn); a
 // page inside a page has its page's
-var sharedIcon = { sharing: "cast", tasks: "taskmanager", disks: "diskusage", phones: "phone" }
+var sharedIcon = { casting: "cast", tasks: "taskmanager", disks: "diskusage", phones: "phone" }
 function iconOf(id) {
-    var top = (id || "").split("/")[0]
+    var top = current(id || "").split("/")[0]
     return sharedIcon[top] || top
 }
 

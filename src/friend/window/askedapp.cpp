@@ -144,7 +144,7 @@ void AskedApp::sendAway() { send({{"do", "send-away"}}); }
 void AskedApp::lookForWindows() { send({{"do", "windows"}}); }
 void AskedApp::putBack(int row) { send({{"do", "put-back"}, {"n", row}}); }
 void AskedApp::openSecurity() { zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("security/visits")}, QStringLiteral("zirah-control-panel")); }
-void AskedApp::openSharing() { zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("sharing/help")}, QStringLiteral("zirah-control-panel")); }
+void AskedApp::openSharing() { zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("remote/help")}, QStringLiteral("zirah-control-panel")); }
 void AskedApp::openNetwork() { zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("network")}, QStringLiteral("zirah-control-panel")); }
 
 void AskedApp::helpAFriend()

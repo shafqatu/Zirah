@@ -8,6 +8,8 @@ import Zirah.Shell
 // plays, and Cast. "One window" then shows the windows by their live
 // pictures; "A video or photos" the newest ones in Videos and Pictures.
 // The panel keeps one size while open (Popup.qml): pages swap inside it.
+// Each cast starts with Control Panel › Casting's choices (sound, pointer);
+// while casting is off there, opening the panel opens that page instead.
 Item {
     id: panel
     readonly property var t: Theme.t
@@ -17,6 +19,7 @@ Item {
     readonly property bool mono: t.style === "mono"
     readonly property bool square: t.popRadius === 0
     readonly property color rose: mono ? t.text : "#DB2777"
+    readonly property bool plainLinks: mono || Theme.name === "Unix Classic"
     width: 448
     height: 596
     focus: true
@@ -33,6 +36,12 @@ Item {
         function onChanged() { if (Cast.problem.screen) panel.picked = Cast.problem.screen }
     }
     onShownChanged: {
+        // Casting is off (Control Panel › Casting): its page, where it's turned
+        // on (which closes the panel), once this change is told. Closing the
+        // panel from inside it is a binding loop that leaves "shown" stuck at
+        // true, and the next open then never comes here (seen in QEMU, 2 Jan 2027)
+        if (shown && !Cast.castingOn) { Qt.callLater(() => { if (Shell.openPanel === "cast") Shell.openSettingsPage("casting") }); return }
+        if (shown) sound = Cast.startSound
         Cast.watch(shown)
         if (!shown) { page = "main"; Cast.watchThumbnails([]); if (Cast.problem.text !== undefined) Cast.dismissProblem() }
     }
@@ -50,7 +59,7 @@ Item {
                        : s.genuine === "no" ? { kind: "warn", text: qsTr("Not proven") }
                        : { kind: "none", text: qsTr("Checking…") }
             const soundOnly = s.video === false || s.group === true
-            const state = s.casting ? qsTr("Casting") : soundOnly ? qsTr("Sound only")
+            const state = s.casting ? qsTr("Casting", "a screen's state") : soundOnly ? qsTr("Sound only")
                         : s.genuine === "no" ? qsTr("Asks first") : s.status ? qsTr("In use") : qsTr("Ready")
             const kind = s.kind === "miracast" ? qsTr("Miracast · by Wi-Fi Direct")
                        : s.kind === "mice" ? qsTr("Miracast over the network")
@@ -58,7 +67,7 @@ Item {
                        : !s.model || s.model === "Google Cast" ? qsTr("Google Cast")
                        : qsTr("%1 · Google Cast").arg(s.model)
             out.push({ id: s.id, name: s.name, kind: kind, pill: pill, state: state,
-                       usable: !(soundOnly && panel.what !== "file"), ready: state === qsTr("Ready") || state === qsTr("Casting") })
+                       usable: !(soundOnly && panel.what !== "file"), ready: state === qsTr("Ready") || state === qsTr("Casting", "a screen's state") })
         }
         out.sort((a, b) => (b.usable - a.usable) || (b.ready - a.ready) || a.name.localeCompare(b.name))
         return out
@@ -77,12 +86,12 @@ Item {
         if (trust) Cast.trustScreen(current.id)
         if (!trust && current.pill.kind === "warn" && !Cast.trusted(current.id)) { Cast.askTrust(current.id); return }
         if (what === "screen") {
-            Cast.castScreen(current.id, Shell.mainScreen, sound, true, trust)
+            Cast.castScreen(current.id, Shell.mainScreen, sound, Cast.pointer, trust)
             Shell.closePanels()
         } else if (what === "window") {
             if (page !== "windows") { page = "windows"; Cast.watchThumbnails(windowIds()); return }
             if (pickedWindow < 0) return
-            Cast.castWindow(current.id, pickedWindow, windowTitle(pickedWindow), sound, true, trust)
+            Cast.castWindow(current.id, pickedWindow, windowTitle(pickedWindow), sound, Cast.pointer, trust)
             Shell.closePanels()
         } else {
             if (page !== "files") { page = "files"; Cast.refreshRecent(); return }
@@ -143,17 +152,34 @@ Item {
         width: parent.width - 32
         spacing: 12
 
-        // Who this is
+        // Who this is, and the way to its settings
         Row {
+            width: parent.width
             spacing: 10
             FxIcon { iconId: "cast"; size: 32; anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                Text { text: qsTr("Cast"); color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
+                Text { id: castName; text: qsTr("Cast"); color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                 Text {
+                    id: castWhere
+                    width: Math.min(implicitWidth, col.width - 32 - 30 - settingsLink.implicitWidth)
+                    elide: Text.ElideRight
                     text: panel.networkName ? qsTr("TVs and screens on %1").arg(panel.networkName) : qsTr("Not on a network")
                     color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
                 }
+            }
+            Item { width: Math.max(0, parent.width - 32 - 3 * parent.spacing - Math.max(castName.implicitWidth, castWhere.width) - settingsLink.width); height: 1 }
+            Text {
+                id: settingsLink
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Casting settings…")
+                color: panel.glass ? "#FFFFFF" : panel.plainLinks ? panel.t.text : panel.t.accentInk
+                font.family: panel.t.font; font.pixelSize: Theme.fs(12)
+                font.underline: panel.plainLinks || settingsMouse.containsMouse
+                Accessible.role: Accessible.Link
+                Accessible.name: text
+                MouseArea { id: settingsMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: Shell.openSettingsPage("casting") }
             }
         }
 
@@ -247,7 +273,7 @@ Item {
                                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                                 width: 64; horizontalAlignment: Text.AlignRight
                                 text: row.modelData.state
-                                color: row.modelData.state === qsTr("Ready") ? panel.c.ok : row.modelData.state === qsTr("Casting") ? panel.rose : panel.t.muted
+                                color: row.modelData.state === qsTr("Ready") ? panel.c.ok : row.modelData.state === qsTr("Casting", "a screen's state") ? panel.rose : panel.t.muted
                                 font.family: panel.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                             }
                             MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; enabled: row.modelData.usable
@@ -392,7 +418,7 @@ Item {
             Text {
                 width: parent.width; wrapMode: Text.Wrap
                 text: Cast.recent.length === 0 ? qsTr("No videos or photos in Videos, Pictures or Downloads yet.")
-                                              : qsTr("The TV plays the file itself, as sharp as it is. Zirah Video and Zirah Pictures have a TV button too.")
+                                              : qsTr("The TV plays the file itself, as sharp as it is.")
                 color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
             }
         }

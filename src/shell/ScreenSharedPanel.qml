@@ -99,7 +99,7 @@ Item {
         Text {
             width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15
             text: RemoteDesktop.sessions.length > 0
-                  ? qsTr("Stop ends it at once. Remote desktop stays on for the apps you paired; turn it off in Sharing.")
+                  ? qsTr("Stop ends it at once. Remote desktop stays on for the apps you paired; turn it off in Remote access.")
                   : qsTr("Nobody is connected now.")
             color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
         }
@@ -108,8 +108,8 @@ Item {
             spacing: 8
             PushButton {
                 fontSize: 12; padding: 14
-                text: qsTr("Sharing settings")
-                onClicked: { Shell.closePanels(); Shell.openSettingsPage("sharing") }
+                text: qsTr("Remote desktop settings")
+                onClicked: { Shell.closePanels(); Shell.openSettingsPage("remote/desktop") }
             }
             PushButton {
                 visible: RemoteDesktop.sessions.length > 1

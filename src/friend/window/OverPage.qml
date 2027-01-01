@@ -36,7 +36,7 @@ SorryBody {
                        text: qsTr("It’s the public server that introduces two homes to each other. Either it’s away just now, or this computer has no internet. Nobody on this network has that code."), rows: [home, later] },
         off: { move: "thinking", sign: "home", hue: FriendLook.slate, title: qsTr("Help between two homes is turned off"),
                text: qsTr("It’s turned off on this computer, and nobody on this network has that code."),
-               rows: [{ d: FriendLook.icons.network, hue: FriendLook.teal, title: qsTr("Turn it on"), text: qsTr("In Control Panel › Sharing. Then try the code again.") },
+               rows: [{ d: FriendLook.icons.network, hue: FriendLook.teal, title: qsTr("Turn it on"), text: qsTr("In Control Panel › Remote access. Then try the code again.") },
                       { d: FriendLook.icons.home, hue: FriendLook.blue, title: qsTr("Or go to your friend"), text: qsTr("On the same network it works without it.") }] },
         rubbish: { move: "surprised", sign: "cross", hue: FriendLook.red, title: qsTr("The other side didn’t speak as it should"),
                    text: qsTr("What came from there made no sense, so Zirah stopped at once."),

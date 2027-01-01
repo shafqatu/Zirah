@@ -51,6 +51,7 @@ Item {
         property bool bold: false
         property bool external: false
         property bool fresh: false          // a new page: a small "New" beside it
+        property string mark: ""            // what's on now, in amber beside it (Remote access: "On")
         default property alias icon: iconSlot.data
         readonly property bool navRow: true
         signal activated()
@@ -64,7 +65,7 @@ Item {
         }
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: label
+        Accessible.name: mark ? label + ", " + mark : label
         Keys.onReturnPressed: { nav.byKeys = true; activated() }
         Keys.onSpacePressed: { nav.byKeys = true; activated() }
         Keys.onUpPressed: nav.step(row, -1)
@@ -74,7 +75,7 @@ Item {
         Text {
             id: text
             x: 39; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - (row.external ? 24 : row.fresh ? newTag.width + 12 : 6)
+            width: parent.width - x - (row.external ? 24 : row.mark ? stateTag.width + 12 : row.fresh ? newTag.width + 12 : 6)
             elide: Text.ElideRight
             text: row.label
             color: row.on ? nav.t.selText : nav.t.sideText
@@ -95,6 +96,16 @@ Item {
             radius: nav.t.appRadius > 0 ? 8 : 0
             color: nav.t.style === "mono" ? "#000000" : Qt.rgba(0.05, 0.65, 0.91, 0.18)
             Text { id: newText; anchors.centerIn: parent; text: qsTr("New"); color: nav.t.style === "mono" ? "#FFFFFF" : nav.t.sideText; font.family: nav.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.DemiBold }
+        }
+        Row {
+            id: stateTag
+            visible: row.mark !== ""
+            anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            // (the words in the row's own colour on the picked row, which amber may not stand out on)
+            readonly property color tone: nav.t.style === "mono" ? (row.on ? nav.t.selText : nav.t.sideText) : Theme.c.warn
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: nav.t.appRadius > 0 ? 3.5 : 0; color: stateTag.tone }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: row.mark; color: row.on ? nav.t.selText : stateTag.tone; font.family: nav.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
         }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: { nav.byKeys = false; row.activated() } }
     }
@@ -170,6 +181,7 @@ Item {
                             on: modelData.id === nav.current
                             external: !!modelData.app
                             fresh: modelData.isNew === true
+                            mark: modelData.id === "remote" && RemoteMark.on ? qsTr("On") : ""
                             onActivated: nav.opened(modelData.id)
                             Tile { item: entry.modelData; size: 22 }
                         }

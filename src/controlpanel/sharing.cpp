@@ -1,8 +1,6 @@
 #include "sharing.h"
 #include "passwordwait.h"
 
-#include "opener.h"
-
 #include <QClipboard>
 #include <QDateTime>
 #include <QDBusConnection>
@@ -93,31 +91,10 @@ bool SharingStatus::admin() const
     return false;
 }
 
-void SharingStatus::openNearby()
-{
-    zirah::launchApp(QStringLiteral("org.zirah.Nearby"), {QStringLiteral("--page"), QStringLiteral("who")});
-}
-
-void SharingStatus::openCast()
-{
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
-                                                    QStringLiteral("org.zirah.Shell"), QStringLiteral("TogglePanel"));
-    m << QStringLiteral("cast");
-    QDBusConnection::sessionBus().asyncCall(m);
-}
-
 void SharingStatus::refresh()
 {
     m_remote = callJson(QStringLiteral("Remote")).toMap();
     m_network = callJson(QStringLiteral("Network")).toMap();
-    {
-        // Nearby Share's choice, from its own settings (its window changes it)
-        QFile f(QDir::homePath() + QStringLiteral("/.config/zirah/nearby.json"));
-        const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
-        const QString mode = o.value(QLatin1String("mode")).toString();
-        const bool ended = mode == QLatin1String("everyone") && o.value(QLatin1String("everyoneUntil")).toInteger() <= QDateTime::currentSecsSinceEpoch();
-        m_nearbyMode = mode == QLatin1String("off") || (mode == QLatin1String("everyone") && !ended) ? mode : QStringLiteral("known");
-    }
     m_strict = callJson(QStringLiteral("Status")).toMap().value(QStringLiteral("level")).toString() == QLatin1String("strict");
     readKeys();
     emit changed();
@@ -460,7 +437,8 @@ void SharingStatus::removeKey(const QString &line)
 
 void SharingStatus::copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
 
-QString SharingStatus::clock(qint64 secs) const { return QDateTime::fromSecsSinceEpoch(secs).toString(QStringLiteral("HH:mm")); }
+// (nothing for a time the service left out: never 1970's)
+QString SharingStatus::clock(qint64 secs) const { return secs > 0 ? QDateTime::fromSecsSinceEpoch(secs).toString(QStringLiteral("HH:mm")) : QString(); }
 
 QString SharingStatus::left(qint64 secs) const
 {

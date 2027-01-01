@@ -182,7 +182,7 @@ var pages = [
               { t: "Press Cast to, the button with your TV’s name." }],
       note: "The TV needs to be on the same network.",
       say: "Click the signs at the right of the top bar, then Cast.", label: "Open Cast", open: { panel: "cast" },
-      about: ["page:sharing"], also: ["screens", "wifi"] },
+      about: ["page:casting"], also: ["screens", "wifi"] },
 
     // ---- phones, and files from others ----
     { id: "phone", q: "Link my phone",
@@ -222,7 +222,7 @@ var pages = [
               { t: "Tell them the code it shows." }],
       note: "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.",
       say: "Open Nearby Share and let everyone here send for 10 minutes. They use the LocalSend app.", label: "Open Nearby Share", open: { app: "org.zirah.Nearby" },
-      about: ["org.zirah.Nearby", "page:sharing"], also: ["phone-file", "wifi-trust"] },
+      about: ["org.zirah.Nearby"], also: ["phone-file", "wifi-trust"] },
     { id: "downloads", q: "Download a big file",
       words: "downloading large slow pause resume broken stopped link links save web manager iso firefox finished where", sure: "downloading downloads",
       steps: [{ t: "Open the start menu, type “down” and pick Downloads.", at: { start: "down", hit: "Downloads", icon: "org.zirah.Downloads" } },

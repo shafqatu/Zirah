@@ -74,5 +74,9 @@ if(TARGET zirah-capture-client)
 endif()
 
 # Tests (not installed): tests/casttests.cpp and the pretend TV tests/fakecast.py
-qt_add_executable(zirah-cast-tests tests/casttests.cpp)
+# (with the service itself, for Control Panel › Casting's switch; without the
+# shell's check, so nothing in the tests can cast the screen)
+qt_add_executable(zirah-cast-tests tests/casttests.cpp service.cpp service.h
+                  ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
+target_include_directories(zirah-cast-tests PRIVATE ${CMAKE_SOURCE_DIR}/capture)
 target_link_libraries(zirah-cast-tests PRIVATE zirah-cast-core)

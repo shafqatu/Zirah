@@ -226,7 +226,23 @@ Item {
         }
     }
 
+    // The way to Control Panel › Casting
+    Text {
+        id: settingsLink
+        x: 16; anchors.verticalCenter: actions.verticalCenter
+        width: Math.min(implicitWidth, actions.x - x - 12)
+        elide: Text.ElideRight
+        text: qsTr("Casting settings…")
+        color: panel.t.style === "glass" ? "#FFFFFF" : panel.mono || Theme.name === "Unix Classic" ? panel.t.text : panel.t.accentInk
+        font.family: panel.t.font; font.pixelSize: Theme.fs(12)
+        font.underline: panel.mono || Theme.name === "Unix Classic" || settingsMouse.containsMouse
+        Accessible.role: Accessible.Link
+        Accessible.name: text
+        MouseArea { id: settingsMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: Shell.openSettingsPage("casting") }
+    }
     Row {
+        id: actions
         anchors.right: parent.right; anchors.rightMargin: 16
         anchors.bottom: parent.bottom; anchors.bottomMargin: 16
         spacing: 8

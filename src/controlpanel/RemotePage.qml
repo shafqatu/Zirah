@@ -4,13 +4,14 @@ import Zirah.Ui
 import Zirah.ControlPanel
 import "Paint.js" as Paint
 
-// Control Panel › Sharing & Casting (the canvas board "Remote access"):
-// remote login and remote desktop, both off until turned on here. At the top,
-// the four ways this computer can share, drawn, each with its state: remote
-// login, remote desktop, Nearby Share and Cast (the shell's panel). Turning
-// one on asks one question with the safe choices already picked, then the
-// administrator's password (the shell's prompt). While one is on, the page
-// shows how to connect, who is connected, and when it turns off by itself.
+// Control Panel › Remote access (the canvas board "Remote access"; until
+// 0.9.14 Sharing & Casting, whose id "sharing" still opens it): remote login
+// and remote desktop, both off until turned on here, and help from a friend.
+// At the top, the three drawn, each with its state. Turning one on asks one
+// question with the safe choices already picked, then the administrator's
+// password (the shell's prompt). While one is on, the page shows how to
+// connect, who is connected, and when it turns off by itself. Casting has a
+// page of its own (CastingPage.qml), and Nearby Share opens its app.
 Column {
     id: page
     property var host
@@ -36,8 +37,11 @@ Column {
     function where(p) {
         if (!p.on) return ""
         if (p.where === "any") return qsTr("on any network")
-        return p.here ? qsTr("only on %1").arg(page.remote.network) : qsTr("not on this network: only on the one where it was turned on")
+        return p.here ? qsTr("only on %1").arg(page.remote.network || qsTr("this network")) : qsTr("not on this network: only on the one where it was turned on")
     }
+    // A line of what the service said, its parts that are there only: a
+    // value it left out shows nothing, never "undefined"
+    function joined(parts) { return parts.filter(v => v !== undefined && v !== null && String(v) !== "").join(" · ") }
     function status(p, name) {
         if (Sharing.strict) return qsTr("Off · Strict keeps it off")
         if (!p.on) return qsTr("Off")
@@ -147,7 +151,9 @@ Column {
     readonly property color screenFill: c.mono ? c.bg : "#0F172A"
     readonly property color glow: c.mono ? c.text : Paint.mix(hueColor, "#FFFFFF", 0.25)
 
-    // ---- The four ways to share, drawn ------------------------------------------------
+    SplitNote { width: parent.width; host: page.host; here: "remote" }
+
+    // ---- The three ways in, drawn ----------------------------------------------------
     PageHero {
         id: hero
         width: parent.width
@@ -172,7 +178,7 @@ Column {
                     spacing: 2
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: page.onCount === 0 ? qsTr("Nothing is shared") : page.onCount === 2 ? qsTr("Remote login and remote desktop are on")
+                        text: page.onCount === 0 ? qsTr("Remote login and remote desktop are off") : page.onCount === 2 ? qsTr("Remote login and remote desktop are on")
                               : page.login.on === true ? qsTr("Remote login is on") : qsTr("Remote desktop is on")
                         color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold
                     }
@@ -186,18 +192,17 @@ Column {
             Grid {
                 id: ways
                 width: parent.width
-                columns: width > 620 ? 4 : 2
+                columns: width > 520 ? 3 : 1
                 spacing: 10
                 Repeater {
                     model: [
                         { id: "login", name: qsTr("Remote login"), sub: qsTr("From another computer’s terminal, with SSH") },
                         { id: "desktop", name: qsTr("Remote desktop"), sub: qsTr("With the Zirah Remote app") },
-                        { id: "nearby", name: qsTr("Nearby Share"), sub: qsTr("Send and receive files with phones that run LocalSend") },
-                        { id: "cast", name: qsTr("Cast to a screen"), sub: qsTr("Google Cast and Miracast screens") }]
+                        { id: "friend", name: qsTr("Help from a friend"), sub: qsTr("A code for one time") }]
                     delegate: Rectangle {
                         id: way
                         required property var modelData
-                        readonly property bool built: modelData.id === "login" || modelData.id === "desktop" || modelData.id === "nearby" || modelData.id === "cast"
+                        readonly property bool built: true
                         readonly property var info: modelData.id === "login" ? page.login : modelData.id === "desktop" ? page.desk : ({})
                         readonly property bool isOn: built && info.on === true
                         width: (ways.width - (ways.columns - 1) * ways.spacing) / ways.columns
@@ -207,18 +212,14 @@ Column {
                         border.width: isOn ? 2 : 1
                         border.color: page.c.mono ? page.c.text : isOn ? page.c.warn : wayMouse.containsMouse && built ? page.hue.mid : page.hue.line
                         Accessible.role: built ? Accessible.Button : Accessible.StaticText
-                        Accessible.name: modelData.name + ", " + (modelData.id === "nearby" ? Sharing.nearbyMode : modelData.id === "cast" ? qsTr("in Quick settings") : built ? page.brief(info, modelData.id) : qsTr("coming later"))
+                        Accessible.name: modelData.name + ", " + (modelData.id === "friend" ? qsTr("Only when you ask") : page.brief(info, modelData.id))
                         MouseArea {
                             id: wayMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             enabled: way.built
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: {
-                                if (way.modelData.id === "nearby") Sharing.openNearby()
-                                else if (way.modelData.id === "cast") Sharing.openCast()
-                                else if (page.host) page.host.scrollToItem(way.modelData.id === "login" ? loginCard : deskCard)
-                            }
+                            onClicked: if (page.host) page.host.scrollToItem(way.modelData.id === "login" ? loginCard : way.modelData.id === "desktop" ? deskCard : friendCard)
                         }
                         // The picture
                         Rectangle {
@@ -287,55 +288,41 @@ Column {
                                 }
                             }
 
-                            // Nearby Share: a file, from a laptop to a phone
+                            // Help from a friend: this screen with the friend's pointer on it,
+                            // reached with a code for one time
                             Item {
-                                visible: way.modelData.id === "nearby"
+                                visible: way.modelData.id === "friend"
                                 anchors.centerIn: parent
                                 width: 150; height: 64
                                 Rectangle {
-                                    x: 0; y: 18; width: 54; height: 34
-                                    radius: page.c.square ? 0 : 3
+                                    x: 0; y: 2; width: 84; height: 52
+                                    radius: page.c.square ? 0 : 4
                                     color: page.screenFill
                                     border.width: page.c.mono ? 1 : 0; border.color: page.c.text
-                                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.bottom; width: 64; height: 4; radius: 2; color: page.ink }
+                                    Rectangle { x: 10; y: 10; width: 44; height: 28; radius: page.c.square ? 0 : 2; color: page.c.mono ? page.c.bg : "#E2E8F0"; border.width: page.c.mono ? 1 : 0; border.color: page.c.text }
+                                    Rectangle { x: 16; y: 17; width: 24; height: 3; radius: 1.5; color: page.c.mono ? page.c.text : "#94A3B8" }
+                                    Rectangle { x: 16; y: 24; width: 16; height: 3; radius: 1.5; color: page.c.mono ? page.c.text : "#94A3B8" }
+                                    Glyph { x: 50; y: 24; px: 14; stroke: 2; d: "M5 3l14 8-6 2-3 6z"; ink: page.c.mono ? page.c.text : "#F59E0B" }
+                                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.bottom; width: 20; height: 6; color: page.ink; visible: !page.c.mono }
                                 }
                                 Shape {
                                     anchors.fill: parent
                                     preferredRendererType: Shape.CurveRenderer
                                     ShapePath { strokeColor: page.ink; strokeWidth: 1.5; fillColor: "transparent"; strokeStyle: ShapePath.DashLine; dashPattern: [2, 2]
-                                                PathSvg { path: "M58 22 C 80 -2, 104 -2, 120 16" } }
+                                                PathSvg { path: "M88 30 C 96 20, 104 20, 108 26" } }
                                 }
+                                // The code, once
                                 Rectangle {
-                                    x: 70; y: 0; width: 16; height: 20
-                                    radius: page.c.square ? 0 : 2
+                                    x: 106; y: 16; width: 44; height: 30
+                                    radius: page.c.square ? 0 : 6
                                     color: page.c.mono ? page.c.bg : "#FFFFFF"
                                     border.width: 1; border.color: page.ink
-                                    Column { x: 3; y: 6; spacing: 2; Repeater { model: 3; delegate: Rectangle { width: 9; height: 1.5; color: page.ink } } }
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 3
+                                        Repeater { model: 6; delegate: Rectangle { width: 4; height: 4; radius: page.c.square ? 0 : 2; color: page.ink } }
+                                    }
                                 }
-                                Rectangle {
-                                    x: 120; y: 14; width: 26; height: 46
-                                    radius: page.c.square ? 0 : 5
-                                    color: page.screenFill
-                                    border.width: page.c.mono ? 1 : 0; border.color: page.c.text
-                                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 4; width: 8; height: 2; radius: 1; color: page.c.mono ? page.c.text : "#475569" }
-                                }
-                            }
-
-                            // Casting: a television, and Zirah's cast sign (play, moving along;
-                            // not Google's corner arcs)
-                            Item {
-                                visible: way.modelData.id === "cast"
-                                anchors.centerIn: parent
-                                width: 110; height: 64
-                                Rectangle {
-                                    x: 0; y: 2; width: 110; height: 52
-                                    radius: page.c.square ? 0 : 4
-                                    color: page.screenFill
-                                    border.width: page.c.mono ? 1 : 0; border.color: page.c.text
-                                    Glyph { anchors.centerIn: parent; px: 26; stroke: 2; d: "M11 6.5l8 5.5-8 5.5z M2 8h6 M1 12h7 M2 16h6"; ink: page.glow }
-                                }
-                                Rectangle { x: 20; y: 56; width: 4; height: 7; color: page.ink }
-                                Rectangle { x: 86; y: 56; width: 4; height: 7; color: page.ink }
                             }
                         }
                         Column {
@@ -347,9 +334,7 @@ Column {
                         }
                         Pill {
                             x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 10
-                            text: way.modelData.id === "nearby" ? (Sharing.nearbyMode === "off" ? qsTr("Off") : Sharing.nearbyMode === "everyone" ? qsTr("Everyone, 10 min") : qsTr("Devices you know"))
-                                : way.modelData.id === "cast" ? qsTr("In Quick settings")
-                                : way.built ? page.brief(way.info, way.modelData.id) : qsTr("Coming later")
+                            text: way.modelData.id === "friend" ? qsTr("Only when you ask") : page.brief(way.info, way.modelData.id)
                             kind: way.isOn ? "warn" : "none"
                         }
                     }
@@ -358,26 +343,6 @@ Column {
         }
     }
 
-    // Strict keeps it off
-    Card {
-        visible: Sharing.strict
-        width: parent.width
-        padding: 14
-        Row {
-            width: parent.width
-            spacing: 12
-            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 22; color: page.c.ok; path: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5" }
-            Column {
-                width: parent.width - 34 - strictLink.width - 12
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-                Text { text: qsTr("Strict keeps remote access off"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("To use remote login or remote desktop, choose Standard in Security Center.")
-                       color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
-            }
-            PushButton { id: strictLink; anchors.verticalCenter: parent.verticalCenter; fontSize: 12; text: qsTr("Security Center"); onClicked: page.host.open("security") }
-        }
-    }
     Text {
         visible: !Sharing.service
         width: parent.width; wrapMode: Text.Wrap
@@ -391,11 +356,7 @@ Column {
         color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
     }
 
-    // ---- Help from a friend (src/friend): a code for one time, nothing that stays on ----
-    FriendSharing { id: friendCard; width: parent.width; host: page.host }
-    Timer { running: !!page.host && page.host.subPage === "help"; interval: 250; onTriggered: page.host.scrollToItem(friendCard) }   // once the page is laid out
-
-    Text { text: qsTr("REMOTE ACCESS"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold; font.letterSpacing: 0.5 }
+    Text { text: qsTr("REMOTE LOGIN"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold; font.letterSpacing: 0.5 }
 
     // ---- Remote login ----
     Card {
@@ -431,6 +392,32 @@ Column {
                 onToggled: (on) => { if (on) page.asking = "login"; else Sharing.turnOff("login") }
             }
         }
+        // Strict keeps remote login and remote desktop off: said beside the switch it keeps off
+        Rectangle {
+            visible: Sharing.strict
+            x: 54
+            width: parent.width - 54
+            height: strictRow.implicitHeight + 20
+            radius: page.c.square ? 0 : 8
+            color: page.c.mono ? page.c.bg : Paint.alpha(page.c.ok, 0.08)
+            border.width: 1; border.color: page.c.mono ? page.c.text : Paint.alpha(page.c.ok, 0.3)
+            Row {
+                id: strictRow
+                x: 12; y: 10
+                width: parent.width - 24
+                spacing: 10
+                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; color: page.c.mono ? page.c.text : page.c.ok; path: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5" }
+                Column {
+                    width: parent.width - 30 - strictLink.width - 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Strict keeps remote access off"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("To use remote login or remote desktop, choose Standard in Security Center.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                }
+                PushButton { id: strictLink; anchors.verticalCenter: parent.verticalCenter; fontSize: 12; padding: 12; text: qsTr("Security Center"); onClicked: page.host.open("security") }
+            }
+        }
         // While it's on: how to connect, the fingerprint, the keys, who is connected, the end time
         Column {
             visible: page.login.on === true
@@ -440,7 +427,7 @@ Column {
                 label: qsTr("Connect with")
                 value: "ssh " + (page.login.who === "admins" ? qsTr("name") : (page.login.owner || Sharing.userName)) + "@" + (page.remote.address || qsTr("this computer"))
                 mono: true
-                hint: page.login.here ? qsTr("From a terminal on the other computer, on %1").arg(page.remote.network)
+                hint: page.login.here ? qsTr("From a terminal on the other computer, on %1").arg(page.remote.network || qsTr("this network"))
                                       : qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
                 action: qsTr("Copy")
                 onAct: Sharing.copy(value)
@@ -472,7 +459,7 @@ Column {
                             Text {
                                 width: parent.width - removeKey.width - 10; elide: Text.ElideRight
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: (modelData.comment || modelData.short) + " · " + modelData.type
+                                text: page.joined([modelData.comment || modelData.short, modelData.type])
                                 color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
                             }
                             LinkText { id: removeKey; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Remove"); danger: true
@@ -553,7 +540,9 @@ Column {
                             width: sessCol.width; height: 22
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: qsTr("%1 from %2 · since %3").arg(modelData.user).arg(modelData.from).arg(Sharing.clock(modelData.since))
+                                // (no time when the service left it out: never a lone "since")
+                                text: modelData.since > 0 ? qsTr("%1 from %2 · since %3").arg(modelData.user || qsTr("Someone")).arg(modelData.from || qsTr("Unknown")).arg(Sharing.clock(modelData.since))
+                                                          : qsTr("%1 from %2").arg(modelData.user || qsTr("Someone")).arg(modelData.from || qsTr("Unknown"))
                                 color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
                             }
                             LinkText { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Disconnect"); danger: true
@@ -571,6 +560,8 @@ Column {
             }
         }
     }
+
+    Text { text: qsTr("REMOTE DESKTOP"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold; font.letterSpacing: 0.5 }
 
     // ---- Remote desktop ----
     Card {
@@ -801,7 +792,7 @@ Column {
                                 id: appText
                                 width: parent.width - appMay.width - forgetApp.width - 20
                                 anchors.verticalCenter: parent.verticalCenter
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.name + (modelData.system ? " · " + modelData.system : "")
+                                Text { width: parent.width; elide: Text.ElideRight; text: page.joined([modelData.name || qsTr("An app"), modelData.system])
                                        color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
                                 Text { width: parent.width; elide: Text.ElideRight
                                        readonly property bool inNow: (page.desk.sessions || []).some(s => s.key === modelData.key)
@@ -995,8 +986,8 @@ Column {
             DetailRow {
                 label: qsTr("Connected")
                 value: (page.desk.sessions || []).length + (page.desk.away || []).length === 0 ? qsTr("Nobody now")
-                       : (page.desk.sessions || []).map(s => s.name + " · " + s.address)
-                             .concat((page.desk.away || []).map(s => qsTr("%1 (coming back)").arg(s.name))).join(", ")
+                       : (page.desk.sessions || []).map(s => page.joined([s.name || qsTr("An app"), s.address]))
+                             .concat((page.desk.away || []).map(s => qsTr("%1 (coming back)").arg(s.name || qsTr("An app")))).join(", ")
                 hint: qsTr("The top bar says Screen shared while anyone is, with Stop")
             }
             // How long a session whose line dropped waits for its app (the board "Coming back on its own")
@@ -1098,6 +1089,11 @@ Column {
             }
         }
     }
+
+    // ---- Help from a friend (src/friend): a code for one time, nothing that stays on ----
+    Text { text: qsTr("HELP FROM A FRIEND"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold; font.letterSpacing: 0.5 }
+    FriendSharing { id: friendCard; width: parent.width; host: page.host }
+    Timer { running: !!page.host && page.host.subPage === "help"; interval: 250; onTriggered: page.host.scrollToItem(friendCard) }   // once the page is laid out
 
     // ---- Turning one on: one question, the safe choices already picked ----
     Item {
