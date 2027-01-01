@@ -35,8 +35,9 @@ qt_add_qml_module(zirah-widgets
         keybox.cpp keybox.h
         hostkeys.cpp
         ../net/rules.cpp ../net/rules.h
-        # who calls the keys' methods (Control Panel's program, unsteered)
+        # who calls the keys' methods (Control Panel's program, unsteered), in the bus's one answer
         ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
+        ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
         ${ZIRAH_OWN_WIDGET_SOURCES}
 )
 # Zirah's own widgets: which there are (the sheet, List(), Feeds)

@@ -25,6 +25,7 @@
 #include <QUrl>
 
 #include "../../capture/trust.hpp"
+#include "../../common/buscaller.h"
 
 #include <algorithm>
 #include <unistd.h>
@@ -649,17 +650,6 @@ void WidgetsBus::Place(const QString &widget) { m_host->place(widget); }
 void WidgetsBus::Remove(const QString &widget) { m_host->remove(widget); }
 QString WidgetsBus::List() { return m_host->list(); }
 void WidgetsBus::SetScripts(bool on) { m_host->setScripts(on); }
-namespace {
-// The pid a process descriptor refers to now, -1 once that process ended
-long pidOfPidfd(int pidfd)
-{
-    QFile info(QStringLiteral("/proc/self/fdinfo/%1").arg(pidfd));
-    if (!info.open(QIODevice::ReadOnly)) return -1;
-    for (const QByteArray &line : info.read(4096).split('\n'))
-        if (line.startsWith("Pid:")) return line.mid(4).trimmed().toLong();
-    return -1;
-}
-}
 
 bool WidgetsBus::fromControlPanel()
 {
@@ -668,23 +658,12 @@ bool WidgetsBus::fromControlPanel()
     // (taken when it connected): a pid used again by another process
     // meanwhile doesn't pass. Zirah's bus (dbus-daemon 1.16 on Linux 6.12)
     // always gives one (seen in QEMU, 23 Dec), so a reply without it is
-    // refused: no pidfd_open() of a pid that may already be someone else's
-    QDBusMessage ask = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
-                                                      QStringLiteral("org.freedesktop.DBus"), QStringLiteral("GetConnectionCredentials"));
-    ask << message().service();
-    const QDBusMessage reply = connection().call(ask, QDBus::Block, 5000);
-    uint pid = 0;
-    QDBusUnixFileDescriptor desc;   // (closed when it goes)
-    if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
-        const QVariantMap creds = qdbus_cast<QVariantMap>(reply.arguments().constFirst());
-        pid = creds.value(QStringLiteral("ProcessID")).toUInt();
-        const QVariant fd = creds.value(QStringLiteral("ProcessFD"));
-        if (fd.isValid()) desc = qdbus_cast<QDBusUnixFileDescriptor>(fd);
-    }
-    const int pidfd = desc.isValid() ? desc.fileDescriptor() : -1;
-    bool ok = pid != 0 && pidfd >= 0 && pidOfPidfd(pidfd) == long(pid);
-    ok = ok && zirah_trust::runs(pid_t(pid), kControlPanel) && zirah_trust::distrust(pid_t(pid), kControlPanel).empty();
-    ok = ok && pidOfPidfd(pidfd) == long(pid);   // (still that very process after /proc was read)
+    // refused (stillThere()): no pidfd_open() of a pid that may already be
+    // someone else's. Nobody, when the bus can't say.
+    const zirah::BusCaller caller = zirah::busCaller(connection(), message());   // (holds the pidfd)
+    bool ok = caller.stillThere();
+    ok = ok && zirah_trust::runs(pid_t(caller.pid), kControlPanel) && zirah_trust::distrust(pid_t(caller.pid), kControlPanel).empty();
+    ok = ok && caller.stillThere();   // (still that very process after /proc was read)
     if (ok) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("A widget’s keys are Control Panel’s to use."));
     return false;
