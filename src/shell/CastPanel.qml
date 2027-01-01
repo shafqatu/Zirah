@@ -36,8 +36,11 @@ Item {
         function onChanged() { if (Cast.problem.screen) panel.picked = Cast.problem.screen }
     }
     onShownChanged: {
-        // Casting is off (Control Panel › Casting): its page, where it's turned on
-        if (shown && !Cast.castingOn) { Shell.closePanels(); Shell.openSettingsPage("casting"); return }
+        // Casting is off (Control Panel › Casting): its page, where it's turned
+        // on (which closes the panel), once this change is told. Closing the
+        // panel from inside it is a binding loop that leaves "shown" stuck at
+        // true, and the next open then never comes here (seen in QEMU, 2 Jan 2027)
+        if (shown && !Cast.castingOn) { Qt.callLater(() => { if (Shell.openPanel === "cast") Shell.openSettingsPage("casting") }); return }
         if (shown) sound = Cast.startSound
         Cast.watch(shown)
         if (!shown) { page = "main"; Cast.watchThumbnails([]); if (Cast.problem.text !== undefined) Cast.dismissProblem() }
