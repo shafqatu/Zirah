@@ -16,7 +16,7 @@ each Zirah's public key when it links (that's how it checks its list). Each
 paired app knocks with a secret of its own that the relay never has, so
 someone who has taken the relay over can't knock on a Zirah's own port; only
 while a Zirah still has an app paired from before Zirah 0.9.14 (Zirah Remote
-0.1.0, not updated yet) could they, with its public key, and even then they
+0.1.0 or 0.1.1, not updated yet) could they, with its public key, and even then they
 can't get in, as only an app paired with it can. Keep the relay as you keep
 your other servers.
 Pairing never goes through a relay: an app is paired on the Zirah's own

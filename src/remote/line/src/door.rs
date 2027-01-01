@@ -56,7 +56,7 @@ const PAIRING_FINISHES: Duration = Duration::from_secs(20);
 /// packets, at most: each rebuild, and its end, set it again (PublicHeld)
 const PUBLIC_LIVE_AT_MOST: Duration = Duration::from_secs(366 * 24 * 3600);
 
-/// Connections the public key's knock let in (apps paired before 0.1.1),
+/// Connections the public key's knock let in (apps paired before 0.1.2),
 /// live now, by way in, at their addresses as quinn sees them. One that comes
 /// to hold its own knock on the way (KNOCK at sign-in, then KNOCK_GOT) goes
 /// on knocking as it began, so when that leaves no pairing knocking the old

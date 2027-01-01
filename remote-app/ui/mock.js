@@ -53,7 +53,7 @@ window.ZirahMock = (function () {
 
     const handlers = {
       app_info: () => ({
-        version: '0.1.1', computer, theme: q.get('theme') || 'Frosted',
+        version: '0.1.2', computer, theme: q.get('theme') || 'Frosted',
         name: computer === 'Windows' ? 'ALEX-PC' : computer === 'Linux' ? 'alex-laptop' : 'Alex’s MacBook Air',
         print: '1A2B 3C4D 5E6F 7A8B', protocol: 1, crypto: 'stand-in', mock: null
       }),
@@ -65,13 +65,13 @@ window.ZirahMock = (function () {
         const way = computer === 'Windows' ? 'installer' : u === 'dmg' || u === 'deb' ? 'open' : 'replace';
         const sys = computer === 'Windows' ? 'windows-x64' : computer === 'Linux' ? 'linux-x86_64' : 'macos-universal';
         const ext = computer === 'Windows' ? '-setup.exe' : computer === 'Linux' ? (u === 'deb' ? '.deb' : '.AppImage') : (u === 'dmg' ? '.dmg' : '.app.zip');
-        return { version: '0.1.1', tag: 'remote-v0.1.1', file: `Zirah-Remote-0.1.1-${sys}${ext}`, sha256: 'ab'.repeat(32), way };
+        return { version: '0.1.3', tag: 'remote-v0.1.3', file: `Zirah-Remote-0.1.3-${sys}${ext}`, sha256: 'ab'.repeat(32), way };
       },
       update_install: async () => {
         await wait(2500);
-        if (q.get('update') === 'fail') throw { code: 'update', message: 'The update wasn’t installed', detail: 'Zirah-Remote-0.1.1-macos-universal.app.zip isn’t the file Zirah signed, so it isn’t used' };
+        if (q.get('update') === 'fail') throw { code: 'update', message: 'The update wasn’t installed', detail: 'Zirah-Remote-0.1.3-macos-universal.app.zip isn’t the file Zirah signed, so it isn’t used' };
         const o = handlers.update_check();
-        return { way: o.way, version: '0.1.1', saved: o.way === 'open' ? '~/Downloads/' + o.file : null };
+        return { way: o.way, version: '0.1.3', saved: o.way === 'open' ? '~/Downloads/' + o.file : null };
       },
       list_zirahs: () => zirahs.slice(),
       forget: ({ id }) => {

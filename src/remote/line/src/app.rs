@@ -527,7 +527,7 @@ impl Session {
         Self::open_as(identity, address, known, true, my_name, system).await
     }
 
-    /// As an app from before 0.1.1 does it: the old knock, and no knock
+    /// As an app from before 0.1.2 does it: the old knock, and no knock
     /// secret taken (the checks and the probe: what such an app still gets)
     pub async fn open_from_before(identity: &Identity, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
         Self::open_as(identity, address, known, false, my_name, system).await
@@ -559,7 +559,7 @@ impl Session {
         Self::open_via_as(identity, relay, known, true, my_name, system).await
     }
 
-    /// Through the relay as an app from before 0.1.1 (open_from_before)
+    /// Through the relay as an app from before 0.1.2 (open_from_before)
     pub async fn open_via_from_before(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
         Self::open_via_as(identity, relay, known, false, my_name, system).await
     }

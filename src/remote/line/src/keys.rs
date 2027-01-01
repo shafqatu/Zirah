@@ -188,7 +188,7 @@ pub struct Peer {
     pub name: String,
     #[serde(default)]
     pub system: String,
-    /// The pairing's knock secret (0.1.1, CONTRACT.md "A knock of its own"):
+    /// The pairing's knock secret (0.1.2, CONTRACT.md "A knock of its own"):
     /// on the app, the one its Zirah gave it; on the Zirah, the one the
     /// security service keeps for that app. Empty until there is one.
     #[serde(default, rename = "knockSecret", skip_serializing_if = "KnockSecret::is_empty")]

@@ -192,7 +192,7 @@ connection's own later packets, for 20 s (time to give it its knock secret).
 
 ## A knock of its own
 
-From Zirah 0.9.14 and Zirah Remote 0.1.1, each pairing has a knock secret
+From Zirah 0.9.14 and Zirah Remote 0.1.2, each pairing has a knock secret
 of its own, so the knock no longer rests on the Zirah's public key (which
 anyone who ever saw it knows: an old paired computer, a probe's keys, a
 relay): to everyone but the apps paired with it, the Zirah's port looks
@@ -272,7 +272,7 @@ closed.
   connection's first frame. Through a relay never: the relay has every
   relay key and may tag a packet again, so there a key says nothing of the
   app, neither that it knocked wrong nor that it holds its own.
-- **Apps from before** (remote-v0.1.0) offer no `"knock"`: they get no
+- **Apps from before** (remote-v0.1.0, v0.1.1) offer no `"knock"`: they get no
   KNOCK and go on knocking the old way, taken while their pairing is `old`.
   Control Panel › Remote access shows such a pairing with "Update Zirah
   Remote on <name>: it still knocks the old way".

@@ -122,7 +122,7 @@ pub mod kind {
 ///     the Zirah says (POINTER_LOOK, CONTRACT.md "One pointer"), so the
 ///     Zirah leaves it out of the pictures; an app that doesn't offer it
 ///     gets it drawn in them, as before;
-///   - "knock" (0.1.1): the app takes a knock secret of its own (KNOCK), the
+///   - "knock" (0.1.2): the app takes a knock secret of its own (KNOCK), the
 ///     Zirah gives one (CONTRACT.md "A knock of its own");
 ///   - "service-away": the app reads END "service-away" as a dropped line and
 ///     comes back with its key (the Zirah's security service starting again,

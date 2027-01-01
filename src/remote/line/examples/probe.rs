@@ -52,7 +52,7 @@
 //! The knock secret (CONTRACT.md "A knock of its own"): the probe keeps the
 //! one its Zirah gives (at pairing, or at the first sign-in) in
 //! ./probe-keys.json and knocks with it from then on. PROBE_OLD=1: as an app
-//! from before 0.1.1 (the old knock, from the Zirah's public key, and no
+//! from before 0.1.2 (the old knock, from the Zirah's public key, and no
 //! secret taken; with a secret kept, that's going back to the old way).
 //! PROBE_NO_GOT=1: keep a secret it's given, but never say so.
 //!

@@ -6,7 +6,7 @@
 //! on the Zirah), a second key that every app knows is taken as well: an app
 //! that isn't paired yet has no other.
 //!
-//! The key (CONTRACT.md "A knock of its own"): from 0.1.1 each pairing's
+//! The key (CONTRACT.md "A knock of its own"): from 0.1.2 each pairing's
 //! own, from a secret the Zirah gives its app over the sealed line (own_key).
 //! Before, and for an app from before until it has one, it was made from the
 //! Zirah's Ed25519 key (paired_key), which is public: that one is taken only

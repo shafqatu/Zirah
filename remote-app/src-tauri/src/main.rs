@@ -856,7 +856,7 @@ pub(crate) fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
 }
 
 /// A knock secret the Zirah gave at sign-in (this app knocked the old way, as
-/// one paired before 0.1.1): kept with the saved Zirah of this connection, then
+/// one paired before 0.1.2): kept with the saved Zirah of this connection, then
 /// said, so the Zirah takes only that from this app from now on (CONTRACT.md
 /// "A knock of its own"). Not kept (forgotten meanwhile, can't be written):
 /// not said, and it comes again next time
