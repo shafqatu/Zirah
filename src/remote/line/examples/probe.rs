@@ -48,6 +48,12 @@
 //! PROBE_RELAY=HOST:PORT: see, back and stranger go through the Zirah's relay
 //! there instead (ADDRESS is then not used); with PROBE_TCP, the relay's TCP
 //! port is that one.
+//! With see, for the rules each way (the board A13): PROBE_NEVER=1 offers the
+//! Zirah neither print nor send (the app's Never for it); PROBE_TAKE=KBPS takes
+//! pages and Send-to files at about that speed (0: at once) and says what
+//! came, PROBE_TAKE=refuse answers each `stopped` (Never chosen while in);
+//! PROBE_FILE=MB drops a file of that size on the window PROBE_FILE_AT s (3)
+//! after GO, at the line's own pace.
 use std::io::Read;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -87,6 +93,39 @@ async fn open(me: &Identity, addr: SocketAddr, peer: &Peer, name: &str) -> Resul
         Some(r) => Session::open_via(me, r, peer, name, "macos").await,
         None => Session::open(me, addr, Some(peer), name, "macos").await,
     }
+}
+
+/// A page or a file from the Zirah (PROBE_TAKE): read at about KBPS (0: at
+/// once) and answered, or "refuse": stopped at once, answered `stopped`
+fn take(s: Arc<Session>, got: u8, n: u32, what: String, mut from: zirah_remote::app::Incoming) {
+    let how = std::env::var("PROBE_TAKE").unwrap_or_default();
+    tokio::spawn(async move {
+        if how.is_empty() || how == "refuse" {
+            from.stop();
+            let _ = s.got(got, n, false, "stopped").await;
+            return println!("{what}: refused (stopped)");
+        }
+        let kbps: u64 = how.parse().unwrap_or(0);
+        let (t, mut total, mut buf) = (Instant::now(), 0u64, vec![0u8; 64 * 1024]);
+        let whole = loop {
+            match from.read(&mut buf).await {
+                Ok(Some(k)) => total += k as u64,
+                Ok(None) => break true,
+                Err(e) => {
+                    println!("{what}: cut after {} KB ({e})", total >> 10);
+                    break false;
+                }
+            }
+            if kbps > 0 {
+                let due = Duration::from_secs_f64(total as f64 / (kbps as f64 * 1024.0));
+                if due > t.elapsed() {
+                    tokio::time::sleep(due - t.elapsed()).await;
+                }
+            }
+        };
+        let _ = s.got(got, n, whole, if whole { "" } else { "short" }).await;
+        println!("{what}: {} KB in {:.1} s, {}", total >> 10, t.elapsed().as_secs_f64(), if whole { "whole" } else { "not whole" });
+    });
 }
 
 fn keep(k: &Kept) {
@@ -137,6 +176,10 @@ async fn main() {
             let me = Identity::from_json(&k.me).unwrap();
             let z = k.zirah.expect("pair first");
             let secs: u64 = args.get(3).and_then(|a| a.parse().ok()).unwrap_or(10);
+            if std::env::var_os("PROBE_NEVER").is_some() {
+                zirah_remote::desk::app_never_back(vec![z.peer.id()]);
+                println!("NEVER: print and send not offered");
+            }
             let mut pw = String::new();
             std::io::stdin().read_to_string(&mut pw).unwrap();
             let pw = pw.trim_end_matches(['\n', '\r']).to_string();
@@ -192,6 +235,27 @@ async fn main() {
                         // (what's for work now, and what the Zirah's rules keep off)
                         println!("DESK {:?} OFF {:?}", s.desk_now(), s.turned_off());
                         live_at = Some(Instant::now());
+                        // PROBE_FILE=MB: a file dropped on the window, a while after GO
+                        if let Some(mb) = std::env::var("PROBE_FILE").ok().and_then(|v| v.parse::<u64>().ok()) {
+                            let s = s.clone();
+                            let at: u64 = std::env::var("PROBE_FILE_AT").ok().and_then(|v| v.parse().ok()).unwrap_or(3);
+                            tokio::spawn(async move {
+                                use tokio::io::AsyncReadExt as _;
+                                tokio::time::sleep(Duration::from_secs(at)).await;
+                                let size = mb << 20;
+                                let t = Instant::now();
+                                let last = std::sync::atomic::AtomicU64::new(0);
+                                let r = s
+                                    .send_file(1, "probe-file.bin", size, tokio::io::repeat(0x5a).take(size), |n| {
+                                        // (every 8 MB)
+                                        if n >> 23 != last.swap(n, std::sync::atomic::Ordering::Relaxed) >> 23 {
+                                            println!("FILE going: {} MB", n >> 20);
+                                        }
+                                    }, &std::sync::atomic::AtomicBool::new(false))
+                                    .await;
+                                println!("FILE sent {mb} MB: {r:?} after {:.1} s", t.elapsed().as_secs_f64());
+                            });
+                        }
                         // The app window's sizes (PROBE_VIEW), one after another
                         if let Ok(list) = std::env::var("PROBE_VIEW") {
                             let input = input.clone();
@@ -435,6 +499,10 @@ async fn main() {
                         break;
                     }
                     Event::TurnedOff(v) => println!("TURNED OFF {v:?}; desk now {:?}", s.desk_now()),
+                    Event::FileGot { n, ok, why } => println!("FILE GOT n={n} ok={ok} {why}"),
+                    // PROBE_TAKE: pages and Send-to files from the Zirah, read and answered
+                    Event::Print { n, title, copies, from } => take(s.clone(), zirah_remote::wire::kind::PRINT_GOT, n, format!("PAGES “{title}” ×{copies}"), from),
+                    Event::Sent { n, name, size, from } => take(s.clone(), zirah_remote::wire::kind::SEND_GOT, n, format!("SENT “{name}” {size} B"), from),
                     // (what's for work: nothing the probe looks at)
                     _ => {}
                 }
