@@ -120,8 +120,8 @@ Item {
     // would be grey): the middle of the picture, one of its pixels to one of
     // the screen's, undrawn until the window opens. Only Mono's own pictures
     // ("mono-…", Zirah's or fetched from More pictures), which are black and
-    // white: any other picture (a colour one, the person's own) and the drawn
-    // pattern show the look's plain black there instead (white at night), so
+    // white: the drawn pattern and any other picture (a colour one, the
+    // person's own) show the look's plain black there instead (white at night), so
     // the holes are black and white whatever the wallpaper, at no cost.
     Rectangle {
         anchors.fill: parent

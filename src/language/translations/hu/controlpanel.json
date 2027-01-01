@@ -3115,7 +3115,7 @@
  "One": "Egy",
  "One .conf file, or a .zip with several.": "Egy .conf fájl, vagy egy több fájlt tartalmazó .zip.",
  "One .ovpn file, or a .zip with all of them.": "Egy .ovpn fájl, vagy egy mindet tartalmazó .zip.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "Csak egy bit: a keret rendezett raszterben nyílik, feketén-fehéren, sosem szürkén. Lyukain át a Mono saját háttérképei látszanak; bármely más képpel egyszerű fekete (éjjel fehér). A Zirah sajátja: Tömör.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "Csak egy bit: a keret rendezett raszterben nyílik, feketén-fehéren, sosem szürkén. Lyukain át a Mono saját képei látszanak; a mintájával vagy bármely más képpel egyszerű fekete (éjjel fehér). A Zirah sajátja: Tömör.",
  "One colour per status; the symbol shows the reading.": "Állapotonként egy szín; a szimbólum mutatja az értéket.",
  "One for each day an app was used, and one before each update": "Egy minden használt naphoz és egy minden frissítés előtt",
  "One index per person": "Személyenként egy index",

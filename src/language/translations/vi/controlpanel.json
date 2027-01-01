@@ -3115,7 +3115,7 @@
  "One": "Một",
  "One .conf file, or a .zip with several.": "Một tệp .conf, hoặc một tệp .zip có nhiều tệp.",
  "One .ovpn file, or a .zip with all of them.": "Một tệp .ovpn, hoặc một tệp .zip có tất cả các tệp.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "Chỉ một bit: khung mở ra theo mẫu chấm có trật tự, đen và trắng, không bao giờ xám. Qua các lỗ của nó là hình nền riêng của Mono; với bất kỳ ảnh nào khác, chỉ là màu đen trơn (ban đêm là trắng). Mặc định của Zirah: Đặc.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "Chỉ một bit: khung mở ra theo mẫu chấm có trật tự, đen và trắng, không bao giờ xám. Qua các lỗ của nó là ảnh riêng của Mono; với họa tiết của nó hoặc bất kỳ ảnh nào khác, chỉ là màu đen trơn (ban đêm là trắng). Mặc định của Zirah: Đặc.",
  "One colour per status; the symbol shows the reading.": "Mỗi trạng thái một màu; biểu tượng cho biết số đo.",
  "One for each day an app was used, and one before each update": "Một bản cho mỗi ngày dùng ứng dụng, và một bản trước mỗi lần cập nhật",
  "One index per person": "Mỗi người một chỉ mục",

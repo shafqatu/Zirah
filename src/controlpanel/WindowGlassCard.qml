@@ -574,7 +574,7 @@ Card {
                 text: card.look === "glass" ? qsTr("Clear glass: the pane lets the desktop through, blurred; the panels are painted on it, so words stay sharp at every level.")
                     : card.look === "gel" ? qsTr("Gel: the blue frame thins into tinted gel. The sidebar and the pages stay solid. Zirah’s own: Solid, as Gel has always been.")
                     : card.classic ? qsTr("The panels stay solid; only the striped frame opens, like slats, onto the blurred desktop. Zirah’s own: Solid.")
-                    : card.mono ? qsTr("One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.")
+                    : card.mono ? qsTr("One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.")
                     : qsTr("Frosted glass: the frame and the sidebar let the blurred desktop through. Words stay on near-solid white.")
                 color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(11.5); wrapMode: Text.Wrap; lineHeight: 1.1
             }

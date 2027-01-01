@@ -3199,7 +3199,7 @@
  "One": "Ena",
  "One .conf file, or a .zip with several.": "Ena datoteka .conf ali datoteka .zip z več njimi.",
  "One .ovpn file, or a .zip with all of them.": "Ena datoteka .ovpn ali datoteka .zip z vsemi.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "Samo en bit: okvir se odpre v urejenem rastru, črno-belo, nikoli sivo. Skozi njegove luknjice se vidijo Monova lastna ozadja; pri vsaki drugi sliki samo črna (ponoči bela). Zirahova nastavitev: Polno.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "Samo en bit: okvir se odpre v urejenem rastru, črno-belo, nikoli sivo. Skozi njegove luknjice se vidijo Monove lastne slike; pri njegovem vzorcu ali vsaki drugi sliki samo črna (ponoči bela). Zirahova nastavitev: Polno.",
  "One colour per status; the symbol shows the reading.": "Ena barva na stanje; simbol kaže vrednost.",
  "One for each day an app was used, and one before each update": "Ena za vsak dan uporabe aplikacije in ena pred vsako posodobitvijo",
  "One index per person": "Eno kazalo na osebo",

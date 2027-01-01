@@ -881,15 +881,19 @@ void ShellController::applyThemeToCompositor()
     // "Frosted Night" and the like for the dark versions
     set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
-    // Zirah apps get it too: their sidebars are frosted. Not when their
-    // windows are solid (Appearance › See-through windows at Solid, the own
-    // level of Gel, the classic looks and Mono, or Reduce transparency):
-    // nothing would show through, so the blur would be work for nothing. Nor
-    // in Mono, whose windows open onto its own 1-bit wallpaper (Theme.winClear).
-    // The level is the current look's own (each look keeps its own, 0.9.14)
-    const bool windowsBlur = m_theme != QLatin1String("Mono") && zirah::windowlevel::open(m_prefs, m_theme);
+    // Zirah apps get it too, whatever their look's level (See-through
+    // windows): a window that opened while the apps were left out, and was
+    // let in later, is drawn faded by Wayfire 0.9, unblurred, pages and all
+    // (QEMU, 2 Jan 2027: Control Panel opened in Gel, whose own level is
+    // Solid, then Glass at 70; or opened at Solid, then raised). With each
+    // look keeping its own level (0.9.14), every switch between a solid look
+    // and a see-through one did that. Behind a solid window the blur shows
+    // nothing; 0.9.7 to 0.9.13 blurred behind every look's windows too.
+    // (Blur off and on again, "none" below, still lets windows opened in the
+    // meantime in late: on battery under Auto, Balanced, Basic, Reduce
+    // transparency.)
     const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
-    set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : windowsBlur ? panels + QStringLiteral(" | app_id contains \"org.zirah.\"") : panels}});
+    set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : panels + QStringLiteral(" | app_id contains \"org.zirah.\"")}});
     // How soft: Glass's clear pane lets the desktop through blurred about
     // 16 px, the other looks about 28 px (wayfire.ini) (0.9.14)
     set({{"blur/kawase_offset", m_theme == QLatin1String("Glass") ? QStringLiteral("1.0") : QStringLiteral("1.7")}});
@@ -2622,7 +2626,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             applyRegion();
         }
         if (key == "clock.hours" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
-        if (key == "a11y.solid" || key == zirah::windowlevel::keyFor(m_theme)) applyThemeToCompositor();
+        if (key == "a11y.solid") applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }
 }

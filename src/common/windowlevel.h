@@ -11,7 +11,7 @@
 // Frosted and Glass (the card had no slider in the other looks) and which of
 // the two wasn't noted, so it goes to both; the other looks start at their own.
 //
-// The shell (its prefs, the compositor's blur) and every app (Theme.winSee,
+// The shell (its prefs and cards) and every app (Theme.winSee,
 // common/zirahapp.cpp) read it through here; QML writes it with Theme.t.style,
 // whose names these are (tests/tst_windowlevel.cpp holds them to Theme.qml).
 #include <QString>
@@ -80,12 +80,4 @@ inline double see(const QVariantMap &prefs, const QString &theme)
     return v < 0 ? -1.0 : v / 100.0;
 }
 
-// Whether a look's windows let anything through at all (the compositor blurs
-// Zirah's windows only then): the look's own is open in Frosted and Glass
-inline bool open(const QVariantMap &prefs, const QString &theme)
-{
-    const double s = see(prefs, theme);
-    const QString id = lookId(theme);
-    return s < 0 ? (id == QLatin1String("frosted") || id == QLatin1String("glass")) : s > 0;
-}
 }

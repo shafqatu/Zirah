@@ -3171,7 +3171,7 @@
  "One": "Jeden",
  "One .conf file, or a .zip with several.": "Jeden súbor .conf alebo súbor .zip s niekoľkými.",
  "One .ovpn file, or a .zip with all of them.": "Jeden súbor .ovpn alebo súbor .zip so všetkými.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "Len jeden bit: rám sa otvára v pravidelnom rastri, čiernobielo, nikdy nie sivo. Jeho otvory ukazujú vlastné tapety vzhľadu Mono; s iným obrázkom len čiernu (v noci bielu). Podľa Zirahu: Plné.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "Len jeden bit: rám sa otvára v pravidelnom rastri, čiernobielo, nikdy nie sivo. Jeho otvory ukazujú vlastné obrázky vzhľadu Mono; s jeho vzorom alebo iným obrázkom len čiernu (v noci bielu). Podľa Zirahu: Plné.",
  "One colour per status; the symbol shows the reading.": "Jedna farba na stav; symbol zobrazuje hodnotu.",
  "One for each day an app was used, and one before each update": "Jednu za každý deň používania aplikácie a jednu pred každou aktualizáciou",
  "One index per person": "Jeden index na osobu",

@@ -3113,7 +3113,7 @@
  "One": "Bir",
  "One .conf file, or a .zip with several.": "Bir .conf dosyası veya birkaçı olan bir .zip.",
  "One .ovpn file, or a .zip with all of them.": "Bir .ovpn dosyası veya hepsi olan bir .zip.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "Yalnızca bir bit: çerçeve düzenli bir taramayla açılır, siyah beyaz, asla gri değil. Deliklerinden Mono’nun kendi duvar kâğıtları görünür; başka herhangi bir resimle düz siyah (gece beyaz). Zirah’ın ayarı: Opak.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "Yalnızca bir bit: çerçeve düzenli bir taramayla açılır, siyah beyaz, asla gri değil. Deliklerinden Mono’nun kendi resimleri görünür; deseniyle ya da başka herhangi bir resimle düz siyah (gece beyaz). Zirah’ın ayarı: Opak.",
  "One colour per status; the symbol shows the reading.": "Durum başına bir renk; simge okumayı gösterir.",
  "One for each day an app was used, and one before each update": "Bir uygulamanın kullanıldığı her gün için bir tane ve her güncellemeden önce bir tane",
  "One index per person": "Kişi başına bir dizin",

@@ -3156,7 +3156,7 @@
  "One": "يو",
  "One .conf file, or a .zip with several.": "يو .conf فائل، يا يو .zip چې ډېر فائلونه لري.",
  "One .ovpn file, or a .zip with all of them.": "يو .ovpn فائل، يا يو .zip چې ټول لري.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "يواځې يو بټ: چوکاټ په منظم ټکي ټکي جال کښې کولاؤ کېږي، تور او سپين، هيڅکله خړ نۀ. د دې سوري د Mono خپل وال پېپرونه ښکاره کوي؛ د بل هر انځور سره صرف تور (په شپه سپين). د زره خپل: ډک رنګ.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "يواځې يو بټ: چوکاټ په منظم ټکي ټکي جال کښې کولاؤ کېږي، تور او سپين، هيڅکله خړ نۀ. د دې سوري د Mono خپل انځورونه ښکاره کوي؛ د هغې د ډيزائن يا بل هر انځور سره صرف تور (په شپه سپين). د زره خپل: ډک رنګ.",
  "One colour per status; the symbol shows the reading.": "د هر حالت دپاره يو رنګ؛ نښه لوستنه ښائي.",
  "One for each day an app was used, and one before each update": "د هرې ورځې دپاره يوه چې ايپ کارول شوے وي، او يوه د هر اپ ډېټ نه مخکښې",
  "One index per person": "د هر کس دپاره يو انډېکس",

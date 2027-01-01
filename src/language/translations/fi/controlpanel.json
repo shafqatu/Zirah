@@ -3143,7 +3143,7 @@
  "One": "Yksi",
  "One .conf file, or a .zip with several.": "Yksi .conf-tiedosto tai .zip, jossa niitä on useita.",
  "One .ovpn file, or a .zip with all of them.": "Yksi .ovpn-tiedosto tai .zip, jossa ne kaikki ovat.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "Vain yksi bitti: kehys aukeaa järjestettynä rasterina, mustana ja valkoisena, ei koskaan harmaana. Sen reiät näyttävät Monon omia taustakuvia; minkä tahansa muun kuvan kanssa pelkkää mustaa (yöllä valkoista). Zirahin oma: Umpinainen.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "Vain yksi bitti: kehys aukeaa järjestettynä rasterina, mustana ja valkoisena, ei koskaan harmaana. Sen reiät näyttävät Monon omia kuvia; sen kuvion tai minkä tahansa muun kuvan kanssa pelkkää mustaa (yöllä valkoista). Zirahin oma: Umpinainen.",
  "One colour per status; the symbol shows the reading.": "Yksi väri tilaa kohti; symboli näyttää lukeman.",
  "One for each day an app was used, and one before each update": "Yksi jokaiselta sovelluksen käyttöpäivältä ja yksi ennen jokaista päivitystä",
  "One index per person": "Yksi hakemisto jokaista käyttäjää kohti",

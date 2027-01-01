@@ -22,7 +22,7 @@ QVariantMap fresh()
 }
 
 // A person at the Control Panel: a look chosen, its slider moved, and what
-// every window then gets (Theme.winSee) and whether the compositor blurs them
+// every window then gets (Theme.winSee)
 struct Desk {
     QVariantMap prefs = fresh();
     QString look = "Frosted";
@@ -99,10 +99,8 @@ private slots:
         QCOMPARE(d.see(), 0.7);
         d.look = "Gel";                                      // Gel never set: its own (Solid)
         QCOMPARE(d.see(), -1.0);
-        QVERIFY(!wl::open(d.prefs, d.look));
         d.slide(60);
         QCOMPARE(d.see(), 0.6);
-        QVERIFY(wl::open(d.prefs, d.look));
         d.look = "Glass";                                    // back: Glass's 70 again, not Gel's 60
         QCOMPARE(d.see(), 0.7);
         d.look = "Gel";
@@ -111,11 +109,9 @@ private slots:
         QCOMPARE(d.see(), -1.0);
         d.look = "Frosted";
         QCOMPARE(d.see(), -1.0);
-        QVERIFY(wl::open(d.prefs, d.look));                  // Frosted's own is 30% open
 
         d.look = "Glass"; d.slide(0);                        // Solid is a choice of its own, not "the look's own"
         QCOMPARE(d.see(), 0.0);
-        QVERIFY(!wl::open(d.prefs, d.look));
         d.look = "Gel";
         QCOMPARE(d.see(), 0.6);
 
@@ -139,7 +135,7 @@ private slots:
         Desk d;
         d.look = "Glass"; d.slide(70);
         d.prefs.insert("a11y.solid", true);
-        for (const QString &l : looks) { d.look = l; QCOMPARE(d.see(), 0.0); QVERIFY(!wl::open(d.prefs, l)); }
+        for (const QString &l : looks) { d.look = l; QCOMPARE(d.see(), 0.0); }
         d.prefs.insert("a11y.solid", false);                 // off again: each look's own level is still there
         d.look = "Glass"; QCOMPARE(d.see(), 0.7);
         d.look = "Gel"; QCOMPARE(d.see(), -1.0);

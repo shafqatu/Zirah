@@ -3143,7 +3143,7 @@
  "One": "Un",
  "One .conf file, or a .zip with several.": "Un fichier .conf, ou un .zip en contenant plusieurs.",
  "One .ovpn file, or a .zip with all of them.": "Un fichier .ovpn, ou un .zip avec tous les fichiers.",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "Un seul bit : le cadre s’ouvre en une trame ordonnée, en noir et blanc, jamais en gris. Ses trous montrent les fonds d’écran propres à Mono ; avec toute autre image, du noir uni (blanc la nuit). Celui de Zirah : Opaque.",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "Un seul bit : le cadre s’ouvre en une trame ordonnée, en noir et blanc, jamais en gris. Ses trous montrent les images propres à Mono ; avec son motif ou toute autre image, du noir uni (blanc la nuit). Celui de Zirah : Opaque.",
  "One colour per status; the symbol shows the reading.": "Une couleur par état ; le symbole montre la valeur.",
  "One for each day an app was used, and one before each update": "Un pour chaque jour d’utilisation d’une app, et un avant chaque mise à jour",
  "One index per person": "Un index par personne",

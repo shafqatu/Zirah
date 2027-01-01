@@ -3117,7 +3117,7 @@
  "One": "一",
  "One .conf file, or a .zip with several.": "一个 .conf 文件，或包含多个文件的 .zip。",
  "One .ovpn file, or a .zip with all of them.": "一个 .ovpn 文件，或包含全部文件的 .zip。",
- "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.": "只有 1 位：边框以有序点阵打开，只有黑白，绝无灰色。孔中透出 Mono 自己的壁纸；换成其他任何图片，则是纯黑（夜间为纯白）。Zirah 默认：不透明。",
+ "One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own pictures; with its pattern or any other picture, plain black (white at night). Zirah’s own: Solid.": "只有 1 位：边框以有序点阵打开，只有黑白，绝无灰色。孔中透出 Mono 自己的图片；换成它的图案或其他任何图片，则是纯黑（夜间为纯白）。Zirah 默认：不透明。",
  "One colour per status; the symbol shows the reading.": "每种状态一种颜色；符号显示读数。",
  "One for each day an app was used, and one before each update": "每个使用过的日子一个，每次更新前一个",
  "One index per person": "每人一个索引",
