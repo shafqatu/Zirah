@@ -32,6 +32,9 @@ private slots:
         row("org.freedesktop.udisks2.filesystem-mount-system", "Authentication is required to mount Samsung SSD 980 (/dev/nvme0n1p2)", "To open or close a disk that isn’t yours alone.\nTo mount Samsung SSD 980 (/dev/nvme0n1p2).");
         row("org.freedesktop.login1.reboot-ignore-inhibit", "Authentication is required to reboot the system while an application is inhibiting this.", "To shut down or sleep although an app asks to wait.");
         row("org.zirah.security.remote-longer", "An administrator’s password is needed to let sessions from other computers last longer.", "To let sessions from other computers last longer.");
+        row("org.zirah.security.remote-rules", "An administrator’s password is needed to change what may go across in sessions from other computers.", "To change what may go across in sessions from other computers.");
+        row("org.zirah.security.remote-shorter", "Your password is needed to shorten Zirah Remote’s times: it ends sessions kept for other people.", "To shorten Zirah Remote’s times: it ends sessions kept for other people.");
+        row("org.zirah.security.remote-pair", "Your password is needed to let an app on another computer pair with this one.", "To let an app on another computer pair with this one.");
         row("org.freedesktop.login1.power-off-multiple-sessions", "Authentication is required to power off the system while other users are logged in.", "To shut down while other people are signed in.");
         // Not known: the message, without what the title says already
         row("org.freedesktop.resolve1.set-dns-servers", "Authentication is required to set DNS servers.", "To set DNS servers.");
