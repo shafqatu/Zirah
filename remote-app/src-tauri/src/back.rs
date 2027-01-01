@@ -16,7 +16,9 @@
 //!     from elsewhere as the system marks downloads (a file that can't be
 //!     marked isn't kept). As the person chose for that Zirah ("Files and
 //!     pages from this Zirah", the board A13): Ask, the card asks first
-//!     (Accept, Decline) while it comes, every time; Always, straight in;
+//!     (Accept, Decline), every time, and none of it is read (nothing of it
+//!     on this disk) until Accept; the Zirah waits carry::back::SEND_WAIT
+//!     for it, the card a tenth less, so its word is in time; Always, straight in;
 //!     Never, neither comes (print and send aren't offered it; one that comes
 //!     anyway is refused). A change acts at once: Never stops what's coming
 //!     and dismisses pages waiting, Always takes a file waiting for Accept.
@@ -54,8 +56,27 @@ pub const MOST_PDF: u64 = 256 << 20;
 const MOST_CACHE: u64 = 2 << 30;
 /// Free space is looked at again after so much is written
 const LOOK_AGAIN: u64 = 64 << 20;
-/// How long a file that's here waits for Accept (the Zirah waits ten minutes for the word)
-const ASK_WAIT: Duration = Duration::from_secs(9 * 60);
+/// How long a file waits for Accept, none of it read: a tenth less than the
+/// Zirah waits (carry::back::SEND_WAIT, one number for both), so the word is in time
+fn ask_wait() -> Duration {
+    let w = carry::back::send_wait();
+    w - w / 10
+}
+
+/// A file's or pages' bytes as they come (the line's Incoming; the tests' own)
+trait Coming {
+    async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, String>;
+    fn stop(&mut self);
+}
+
+impl Coming for Incoming {
+    async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, String> {
+        Incoming::read(self, buf).await
+    }
+    fn stop(&mut self) {
+        Incoming::stop(self)
+    }
+}
 /// The most copies the print sheet starts with
 pub const MOST_COPIES: u32 = 99;
 
@@ -123,6 +144,8 @@ pub struct Back {
     takes: Mutex<Option<Takes>>,
     /// The file coming now
     coming: Mutex<Option<u32>>,
+    /// The Zirah's rules turned printing here off (for the rest of the connection)
+    print_off: std::sync::atomic::AtomicBool,
 }
 
 fn msg(v: serde_json::Value) -> InvokeResponseBody {
@@ -190,6 +213,7 @@ impl Back {
     /// (the line drops the rest of its bytes as well)
     pub fn turned_off(&self, print: bool, send: bool) {
         if print {
+            self.print_off.store(true, std::sync::atomic::Ordering::SeqCst);
             let job = self.waiting.lock().unwrap().take();
             if let Some(j) = job {
                 j.drop_pdf();
@@ -201,6 +225,32 @@ impl Back {
                 self.stop(n);
             }
         }
+    }
+
+    /// Pages coming are refused now, and why (Never: "stopped"; printing
+    /// here turned off on the Zirah: "off"), or None
+    fn pages_refused(&self) -> Option<&'static str> {
+        if self.takes() == Takes::Never {
+            Some("stopped")
+        } else if self.print_off.load(std::sync::atomic::Ordering::SeqCst) {
+            Some("off")
+        } else {
+            None
+        }
+    }
+
+    /// Pages spooled whole: kept for Print… unless refused since (looked at
+    /// with the card's one place held: set_takes sets the choice first, then
+    /// takes what's there, so Never at the same moment still drops them)
+    fn keep_pages(&self, job: Job) -> Result<(), &'static str> {
+        let mut w = self.waiting.lock().unwrap();
+        if let Some(why) = self.pages_refused() {
+            drop(w);
+            job.drop_pdf();
+            return Err(why);
+        }
+        *w = Some(job);
+        Ok(())
     }
 
     fn turn(&self, n: u32) -> Result<Turned<'_>, &'static str> {
@@ -262,12 +312,17 @@ impl Back {
                     from.stop();
                     (false, "busy")
                 } else {
-                    match spool(&app, n, &now.zirah, &mut from).await {
-                        Ok(pdf) => {
-                            let mut w = self.waiting.lock().unwrap();
-                            *w = Some(Job { n, title: title.clone(), copies: copies_here(copies), pdf });
-                            (true, "")
+                    // (Never, or printing turned off, while they come: they stop, and
+                    // pages spooled whole meanwhile aren't kept; the review's L1)
+                    let spooled = match app.path().app_cache_dir() {
+                        Ok(cache) => spool(&cache.join("print"), n, &now.zirah, &mut from, &|| self.pages_refused()).await,
+                        Err(_) => {
+                            from.stop();
+                            Err("error")
                         }
+                    };
+                    match spooled.and_then(|pdf| self.keep_pages(Job { n, title: title.clone(), copies: copies_here(copies), pdf })) {
+                        Ok(()) => (true, ""),
                         Err(why) => (false, why),
                     }
                 }
@@ -345,7 +400,16 @@ impl Back {
                     self.asking.lock().unwrap().insert(n);
                 }
                 let _ = events.send(msg(json!({"type": "incoming", "n": n, "name": here, "size": size, "ask": ask})));
-                let r = self.take(n, &here, size, &now.zirah, &mut from, &events).await;
+                let told = |got: u64| {
+                    let _ = events.send(msg(json!({"type": "incomingGot", "n": n, "got": got})));
+                };
+                let r = match crate::update::downloads() {
+                    Some(dir) => self.take(n, &dir, &here, size, &now.zirah, &mut from, &told).await,
+                    None => {
+                        from.stop();
+                        Err("error")
+                    }
+                };
                 *self.coming.lock().unwrap() = None;
                 self.asking.lock().unwrap().remove(&n);
                 self.stopped.lock().unwrap().remove(&n);
@@ -363,17 +427,27 @@ impl Back {
         let _ = session.got(kind::SEND_GOT, n, ok, why).await;
     }
 
+    /// File n into `dir` as `here`: Asked, none of it is read, and nothing of
+    /// it is on this disk, until Accept (Decline, or nothing for ask_wait():
+    /// it's stopped); then read into a .part only this app names
+    /// (.zirah-remote-<n>-<stamp>.part), and that put in place
     #[allow(clippy::too_many_arguments)]
-    async fn take(&self, n: u32, here: &str, size: u64, zirah: &str, from: &mut Incoming, events: &Channel<InvokeResponseBody>) -> Result<PathBuf, &'static str> {
-        let Some(dir) = crate::update::downloads() else {
-            from.stop();
-            return Err("error");
-        };
+    async fn take<C: Coming>(&self, n: u32, dir: &Path, here: &str, size: u64, zirah: &str, from: &mut C, told: &(dyn Fn(u64) + Send + Sync)) -> Result<PathBuf, &'static str> {
         // (all of it, with this computer's own share kept free)
-        if !room(&dir, size) {
+        if !room(dir, size) {
             from.stop();
             return Err("room");
         }
+        if !self.accepted(n).await {
+            from.stop();
+            return Err("stopped");
+        }
+        // (the disk may have filled while it waited)
+        if !room(dir, size) {
+            from.stop();
+            return Err("room");
+        }
+        let dir = dir.to_path_buf();
         let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let part = dir.join(format!(".zirah-remote-{n}-{stamp}.part"));
         let mut file = match private_file(&part) {
@@ -385,7 +459,7 @@ impl Back {
         };
         let mut got = 0u64;
         let mut looked = 0u64;
-        let mut told = Instant::now();
+        let mut said = Instant::now();
         let mut buf = vec![0u8; carry::back::PIECE];
         let failed = |why: &'static str, part: &Path| {
             let _ = std::fs::remove_file(part);
@@ -421,9 +495,9 @@ impl Back {
                 from.stop();
                 return failed(if full(&e) { "room" } else { "error" }, &part);
             }
-            if told.elapsed() >= Duration::from_millis(250) {
-                told = Instant::now();
-                let _ = events.send(msg(json!({"type": "incomingGot", "n": n, "got": got})));
+            if said.elapsed() >= Duration::from_millis(250) {
+                said = Instant::now();
+                told(got);
             }
         }
         if got < size {
@@ -433,8 +507,8 @@ impl Back {
             return failed(if full(&e) { "room" } else { "error" }, &part);
         }
         drop(file);
-        // Asked: kept only once Accept is pressed (Decline, or nothing for 9 minutes: it goes)
-        if !self.accepted(n).await {
+        // (stopped as its last piece came: it goes)
+        if self.stopped.lock().unwrap().contains(&n) {
             return failed("stopped", &part);
         }
         // (marked before it has its name: the name never shows a file without it)
@@ -449,7 +523,7 @@ impl Back {
 
     /// The person's word on file n: true once accepted (or never asked)
     async fn accepted(&self, n: u32) -> bool {
-        let until = tokio::time::Instant::now() + ASK_WAIT;
+        let until = tokio::time::Instant::now() + ask_wait();
         loop {
             // (made before looking: a word said meanwhile still wakes it)
             let said = self.said.notified();
@@ -463,6 +537,45 @@ impl Back {
                 return false;
             }
         }
+    }
+}
+
+/// A name only take() makes: .zirah-remote-<n>-<stamp>.part, both numbers
+fn ours(name: &str) -> bool {
+    let Some(mid) = name.strip_prefix(".zirah-remote-").and_then(|m| m.strip_suffix(".part")) else { return false };
+    let mut nums = mid.split('-');
+    let number = |p: Option<&str>| p.is_some_and(|p| !p.is_empty() && p.len() <= 40 && p.bytes().all(|b| b.is_ascii_digit()));
+    number(nums.next()) && number(nums.next()) && nums.next().is_none()
+}
+
+/// What a crash left in `dir` of files coming (the review's L3): only files
+/// with a name this app makes (ours), not written to for `quiet` (one coming
+/// is written to all the time; one waiting for Accept has no .part), never a
+/// folder or a link. How many went
+pub fn sweep_parts(dir: &Path, quiet: Duration) -> usize {
+    let Ok(list) = std::fs::read_dir(dir) else { return 0 };
+    let now = SystemTime::now();
+    let mut gone = 0;
+    for e in list.flatten().take(100_000) {
+        let name = e.file_name();
+        if !name.to_str().is_some_and(ours) {
+            continue;
+        }
+        let Ok(m) = std::fs::symlink_metadata(e.path()) else { continue };
+        let old = m.modified().ok().and_then(|t| now.duration_since(t).ok()).is_some_and(|age| age >= quiet);
+        if m.file_type().is_file() && old && std::fs::remove_file(e.path()).is_ok() {
+            gone += 1;
+        }
+    }
+    gone
+}
+
+/// At start: sweep_parts in Downloads, if it's there (never made for this)
+pub fn sweep_downloads() {
+    let Some(home) = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from) else { return };
+    let dir = home.join("Downloads");
+    if home.is_absolute() && dir.is_dir() {
+        sweep_parts(&dir, Duration::from_secs(3600));
     }
 }
 
@@ -773,12 +886,8 @@ fn mark(path: &Path, zirah: &str) -> bool {
 /// The PDF, whole, in this app's own folder for it (old ones swept, and the
 /// oldest gone while there'd be more than 2 GB), marked as from elsewhere;
 /// its name only "print-<n>.pdf" (the job's title is for the card)
-async fn spool(app: &AppHandle, n: u32, zirah: &str, from: &mut Incoming) -> Result<PathBuf, &'static str> {
-    let Ok(cache) = app.path().app_cache_dir() else {
-        from.stop();
-        return Err("error");
-    };
-    let dir = cache.join("print");
+async fn spool<C: Coming>(dir: &Path, n: u32, zirah: &str, from: &mut C, refused: &(dyn Fn() -> Option<&'static str> + Send + Sync)) -> Result<PathBuf, &'static str> {
+    let dir = dir.to_path_buf();
     tidy(&dir, KEEP, MOST_CACHE, MOST_PDF);
     let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let one = dir.join(format!("{n}-{stamp}"));
@@ -809,6 +918,10 @@ async fn spool(app: &AppHandle, n: u32, zirah: &str, from: &mut Incoming) -> Res
     let mut got = 0u64;
     let mut looked = 0u64;
     loop {
+        if let Some(why) = refused() {
+            from.stop();
+            return gone(why);
+        }
         let read = match tokio::time::timeout(STALL, from.read(&mut buf)).await {
             Ok(Ok(r)) => r,
             Ok(Err(_)) => return gone("gone"),
@@ -1248,6 +1361,195 @@ mod tests {
     fn where_it_came_from() {
         assert_eq!(origin_url("Office PC"), "zirah-remote://Office%20PC/");
         assert_eq!(origin_url("Alex’s/Zirah?"), "zirah-remote://Alex%E2%80%99s%2FZirah%3F/");
+    }
+
+    /// A file's bytes, as the line would give them, counted
+    struct Source {
+        data: Vec<u8>,
+        at: usize,
+        reads: Arc<std::sync::atomic::AtomicUsize>,
+        stopped: Arc<std::sync::atomic::AtomicBool>,
+    }
+    impl Source {
+        fn new(data: Vec<u8>) -> Self {
+            Source { data, at: 0, reads: Default::default(), stopped: Default::default() }
+        }
+    }
+    impl Coming for Source {
+        async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, String> {
+            use std::sync::atomic::Ordering::SeqCst;
+            if self.stopped.load(SeqCst) {
+                return Err("stopped".into());
+            }
+            self.reads.fetch_add(1, SeqCst);
+            let k = buf.len().min(self.data.len() - self.at);
+            if k == 0 {
+                return Ok(None);
+            }
+            buf[..k].copy_from_slice(&self.data[self.at..self.at + k]);
+            self.at += k;
+            Ok(Some(k))
+        }
+        fn stop(&mut self) {
+            self.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    fn files_in(dir: &Path) -> Vec<String> {
+        let mut v: Vec<String> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        v.sort();
+        v
+    }
+
+    // Ask reads none of a file, and puts nothing of it on this disk, until
+    // Accept (the review's L3, the coordinator's A); on a clock 60 times
+    // shorter (the Zirah's wait 10 s, the card's 9 s)
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn ask_reads_nothing_until_accept() {
+        use std::sync::atomic::Ordering::SeqCst;
+        carry::back::shorter_clock(60);
+        assert_eq!(ask_wait(), Duration::from_secs(9));
+        let dir = std::env::temp_dir().join(format!("zirah-remote-test-{}-ask", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let data: Vec<u8> = (0..3u32 << 20).map(|i| (i % 251) as u8).collect();
+        let none = |_: u64| {};
+
+        // Accepted after 3 "minutes": nothing read or kept until then, then all of it
+        let b = Arc::new(Back::new(Takes::Ask));
+        b.asking.lock().unwrap().insert(1);
+        let src = Source::new(data.clone());
+        let reads = src.reads.clone();
+        let t = tokio::spawn({
+            let (b, dir) = (b.clone(), dir.clone());
+            async move {
+                let mut src = src;
+                b.take(1, &dir, "report.bin", 3 << 20, "Office PC", &mut src, &none).await
+            }
+        });
+        tokio::time::sleep(Duration::from_millis(2900)).await;
+        assert_eq!(reads.load(SeqCst), 0, "read before Accept");
+        assert!(files_in(&dir).is_empty(), "on disk before Accept: {:?}", files_in(&dir));
+        b.accept(1);
+        let placed = t.await.unwrap().expect("accepted: kept");
+        assert_eq!(std::fs::read(&placed).unwrap(), data);
+        assert_eq!(files_in(&dir), vec!["report.bin".to_string()]);
+        std::fs::remove_file(&placed).unwrap();
+
+        // Declined: stopped, none of it read, nothing on disk
+        b.asking.lock().unwrap().insert(2);
+        let src = Source::new(data.clone());
+        let (reads, stopped) = (src.reads.clone(), src.stopped.clone());
+        let t = tokio::spawn({
+            let (b, dir) = (b.clone(), dir.clone());
+            async move {
+                let mut src = src;
+                b.take(2, &dir, "report.bin", 3 << 20, "Office PC", &mut src, &none).await
+            }
+        });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        b.stop(2);
+        assert_eq!(t.await.unwrap(), Err("stopped"));
+        assert!(stopped.load(SeqCst) && reads.load(SeqCst) == 0);
+        assert!(files_in(&dir).is_empty());
+
+        // Never answered: stopped once the card's wait is over (0.9 s here),
+        // before the Zirah's; nothing on disk
+        carry::back::shorter_clock(600);
+        b.asking.lock().unwrap().insert(3);
+        let mut src = Source::new(data.clone());
+        let t0 = Instant::now();
+        assert_eq!(b.take(3, &dir, "report.bin", 3 << 20, "Office PC", &mut src, &none).await, Err("stopped"));
+        assert!(t0.elapsed() >= Duration::from_millis(900) && t0.elapsed() < carry::back::send_wait());
+        assert!(src.stopped.load(SeqCst) && src.reads.load(SeqCst) == 0);
+        assert!(files_in(&dir).is_empty());
+
+        // Always: read at once
+        let b = Back::new(Takes::Always);
+        let mut src = Source::new(data.clone());
+        let placed = b.take(4, &dir, "report.bin", 3 << 20, "Office PC", &mut src, &none).await.unwrap();
+        assert_eq!(std::fs::read(&placed).unwrap().len(), data.len());
+        carry::back::shorter_clock(1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Pages spooled while Never is chosen, or printing here is turned off,
+    // aren't kept (the review's L1): spooling stops, or the pages go after
+    #[tokio::test]
+    async fn pages_refused_while_they_come() {
+        let dir = std::env::temp_dir().join(format!("zirah-remote-test-{}-pages", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let pdf = |d: &Path| {
+            let one = d.join("one");
+            std::fs::create_dir_all(&one).unwrap();
+            std::fs::write(one.join("print-1.pdf"), b"%PDF").unwrap();
+            one.join("print-1.pdf")
+        };
+        let b = Back::new(Takes::Ask);
+        assert_eq!(b.pages_refused(), None);
+        assert_eq!(b.keep_pages(Job { n: 1, title: String::new(), copies: 1, pdf: pdf(&dir) }), Ok(()));
+        b.dismiss(1);
+        b.set_takes(Takes::Never);
+        let p = pdf(&dir);
+        assert_eq!(b.keep_pages(Job { n: 2, title: String::new(), copies: 1, pdf: p.clone() }), Err("stopped"));
+        assert!(!p.exists() && b.waiting.lock().unwrap().is_none());
+        let b = Back::new(Takes::Always);
+        b.turned_off(true, false);
+        assert_eq!(b.pages_refused(), Some("off"));
+        let p = pdf(&dir);
+        assert_eq!(b.keep_pages(Job { n: 3, title: String::new(), copies: 1, pdf: p.clone() }), Err("off"));
+        assert!(!p.exists());
+        // While spooling: it stops at the next piece, nothing kept
+        let mut src = Source::new(b"%PDF-1.7\n".repeat(100_000));
+        let refused = std::sync::atomic::AtomicBool::new(false);
+        let cache = dir.join("print");
+        let r = {
+            let refused = &refused;
+            let ask = move || refused.load(std::sync::atomic::Ordering::SeqCst).then_some("stopped");
+            refused.store(true, std::sync::atomic::Ordering::SeqCst);
+            spool(&cache, 5, "Office PC", &mut src, &ask).await
+        };
+        assert_eq!(r, Err("stopped"));
+        assert!(src.stopped.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(std::fs::read_dir(&cache).map(|d| d.count()).unwrap_or(0) == 0, "nothing kept");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // At start, only .part files this app named go, and only quiet ones
+    #[test]
+    fn sweep_only_our_own_parts() {
+        let dir = std::env::temp_dir().join(format!("zirah-remote-test-{}-sweep", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = SystemTime::now() - Duration::from_secs(7200);
+        let put = |name: &str, aged: bool| {
+            let f = std::fs::File::create(dir.join(name)).unwrap();
+            if aged {
+                f.set_modified(old).unwrap();
+            }
+        };
+        put(".zirah-remote-7-1767225600123456789.part", true);
+        put(".zirah-remote-8-1767225600123456789.part", false);
+        for other in [".zirah-remote-x-1.part", "zirah-remote-1-2.part", ".zirah-remote-1-2.part.txt", ".zirah-remote-1-2-3.part", ".zirah-remote--2.part", "report.part", "report.pdf"] {
+            put(other, true);
+        }
+        std::fs::create_dir(dir.join(".zirah-remote-9-1.part")).unwrap();
+        #[cfg(unix)]
+        {
+            let outside = dir.join("outside.txt");
+            std::fs::write(&outside, b"keep").unwrap();
+            std::os::unix::fs::symlink(&outside, dir.join(".zirah-remote-10-1.part")).unwrap();
+        }
+        assert!(ours(".zirah-remote-7-1767225600123456789.part") && !ours(".zirah-remote-7.part"));
+        assert_eq!(sweep_parts(&dir, Duration::from_secs(3600)), 1);
+        let left = files_in(&dir);
+        assert!(!left.contains(&".zirah-remote-7-1767225600123456789.part".to_string()));
+        assert!(left.contains(&".zirah-remote-8-1767225600123456789.part".to_string()), "a fresh one stays");
+        assert!(left.contains(&".zirah-remote-9-1.part".to_string()) && left.contains(&"report.part".to_string()));
+        #[cfg(unix)]
+        assert!(left.contains(&".zirah-remote-10-1.part".to_string()) && std::fs::read(dir.join("outside.txt")).unwrap() == b"keep");
+        assert_eq!(sweep_parts(&dir.join("not there"), Duration::ZERO), 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

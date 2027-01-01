@@ -2008,6 +2008,8 @@ fn main() {
         .setup(|app| {
             let dir = app.path().app_config_dir().map_err(|e| format!("no config folder: {e}"))?;
             linux_mic(app);
+            // (what a crash left of files coming from a Zirah: only this app's own)
+            std::thread::spawn(back::sweep_downloads);
             app.manage(App {
                 store: Store::new(dir),
                 identity: StdMutex::new(None),
