@@ -369,15 +369,19 @@ function takesChoice(k, z, off, where) {
   const send = off.includes('send');
   const now = TAKES_SAID[z.fromZirah] ? z.fromZirah : 'ask';
   const label = `takes-${where}-${z.id}`;
+  // (the person's own choice stays theirs: Never is never greyed, and with
+  // both turned off on the Zirah only Ask and Always are)
   const seg = TAKES.map(([v, name], i) => {
-    const on = now === v && !(print && send);
-    return `<button type="button" data-act="fromZirah" data-arg="${v}|${esc(z.id)}" role="radio" aria-checked="${on}" ${print && send ? 'disabled' : ''} class="btn" style="flex:1;min-width:0;height:24px;padding:0 6px;border:none;${i ? `border-left:1px solid ${c.line};` : ''}background:${on ? (c.mono ? '#000000' : c.dark ? 'rgba(255,255,255,0.2)' : rgba(c.accent, 0.14)) : 'transparent'};color:${on && c.mono ? '#FFFFFF' : 'inherit'};font-size:11.5px;font-weight:${on ? 600 : 500};">${name}</button>`;
+    const on = now === v;
+    const grey = print && send && v !== 'never';
+    return `<button type="button" data-act="fromZirah" data-arg="${v}|${esc(z.id)}" role="radio" aria-checked="${on}" ${grey ? 'disabled' : ''} class="btn" style="flex:1;min-width:0;height:24px;padding:0 6px;border:none;${i ? `border-left:1px solid ${c.line};` : ''}background:${on ? (c.mono ? '#000000' : c.dark ? 'rgba(255,255,255,0.2)' : rgba(c.accent, 0.14)) : 'transparent'};color:${on && c.mono ? '#FFFFFF' : 'inherit'};font-size:11.5px;font-weight:${on ? 600 : 500};opacity:${grey ? 0.5 : 1};">${name}</button>`;
   }).join('');
-  const note = print && send ? 'Turned off on this Zirah by its administrator'
-    : print ? `Printing here is turned off on this Zirah by its administrator; ${now === 'never' ? 'no files come from it' : now === 'always' ? 'files go straight into Downloads' : 'you accept each file'}`
-    : send ? `Files from it are turned off on this Zirah by its administrator; ${now === 'never' ? 'no pages come from it' : 'pages wait for Print…'}`
+  const only = 'Only its administrator can turn it back on.';
+  const note = print && send ? `Turned off on this Zirah. ${only}`
+    : print ? `Printing here is turned off on this Zirah. ${only} ${now === 'never' ? 'No files come from it.' : now === 'always' ? 'Files go straight into Downloads.' : 'You accept each file.'}`
+    : send ? `Files from it are turned off on this Zirah. ${only} ${now === 'never' ? 'No pages come from it.' : 'Pages wait for Print…'}`
     : TAKES_SAID[now];
-  return `<span style="display:flex;flex-direction:column;gap:5px;opacity:${print && send ? 0.55 : 1};">
+  return `<span style="display:flex;flex-direction:column;gap:5px;">
     <span id="${label}" style="font-size:12px;font-weight:600;">Files and pages from this Zirah</span>
     <span role="radiogroup" aria-labelledby="${label}" style="display:flex;overflow:hidden;border-radius:${c.square ? 0 : 7}px;border:1px solid ${c.mono ? '#000000' : c.line};">${seg}</span>
     <span style="font-size:11.5px;line-height:1.4;color:${c.muted};">${esc(note)}</span>
@@ -739,7 +743,7 @@ function livePanel(k) {
     ${row('Sound', esc(soundNow()))}
     ${g.can === 'use' && desk('mic') ? row('Microphone', esc(C.mic === 'on' ? 'On: the Zirah hears this computer' : C.mic === 'opening' ? 'Opening…' : 'Off')) : ''}
     ${g.can === 'use' ? row('Keyboard', esc(typingAs())) : ''}
-    ${g.can === 'use' && offNow().length ? row('Turned off', `${esc(offWords(offNow()))} <span style="color:${c.muted};font-weight:400;">(by the Zirah’s administrator)</span>`) : ''}
+    ${g.can === 'use' && offNow().length ? row('Turned off', `${esc(offWords(offNow()))} <span style="color:${c.muted};font-weight:400;">(on the Zirah: only its administrator can turn it back on)</span>`) : ''}
     ${g.can === 'use' && S.full ? row('Shortcuts', esc(shortcutsNow())) : ''}
     ${g.can === 'use' ? `<span style="height:1px;background:${c.line};margin:7px 0;"></span>${takesChoice(k, C.zirah, offRaw(), 'panel')}` : ''}
   </section>`;
@@ -752,12 +756,12 @@ const FILE_WHY = {
   room: 'No room on the Zirah', big: 'Too big (16 GB at most)', many: 'Too many at once', locked: 'The Zirah is locked',
   off: 'The Zirah said no', short: 'Didn’t arrive whole', error: 'Didn’t go', stopped: 'Stopped', gone: 'The connection ended',
   folder: 'A folder (drop the files in it)', unreadable: 'Can’t be read here',
-  ruled: 'Stopped by its administrator'
+  ruled: 'Stopped: turned off on the Zirah'
 };
 const NO_FILES = {
   see: 'This connection may only see the Zirah, so files can’t go to it',
   old: 'This Zirah doesn’t take files yet (a newer Zirah does)',
-  rules: 'This Zirah takes no files from here: its administrator turned that off'
+  rules: 'Files to this Zirah are turned off on it. Only its administrator can turn that back on'
 };
 function size(n) {
   if (n < 1000) return `${n} B`;
@@ -814,7 +818,7 @@ const IN_WHY = {
   room: 'No room on this computer', big: 'Too big', short: 'Didn’t arrive whole', stopped: 'Stopped',
   error: 'Couldn’t be saved here', gone: 'The connection ended',
   mark: 'Couldn’t be marked as from elsewhere, so it wasn’t kept',
-  ruled: 'Stopped by its administrator', never: 'Refused: you chose Never for this Zirah'
+  ruled: 'Stopped: turned off on the Zirah', never: 'Refused: you chose Never for this Zirah'
 };
 const PRINT_WHY = {
   busy: 'Pages from the Zirah wait here already: print or dismiss them, then print again on the Zirah',
@@ -822,7 +826,7 @@ const PRINT_WHY = {
   room: 'There’s no room on this computer for the pages', gone: 'The connection ended before the pages came',
   error: 'The pages couldn’t be kept here',
   mark: 'The pages couldn’t be marked as from elsewhere, so they weren’t kept',
-  ruled: 'Stopped: the Zirah’s administrator turned this off.',
+  ruled: 'Stopped: this was turned off on the Zirah.',
   never: 'Pages from this Zirah were refused: you chose Never for it'
 };
 const PRINT_NOW_WHY = {
@@ -1661,8 +1665,8 @@ function turnedOff(m) {
   if (S.page === 'Live') renderLiveOver();
   if (!newly.length) return;
   const said = offWords(offSaid(newly));
-  toast(stopped ? 'Stopped: the Zirah’s administrator turned this off.' : `The Zirah’s administrator turned off ${said}, from now on`, 6000);
-  announce(`${stopped ? 'Stopped: ' : ''}the Zirah’s administrator turned off ${said}, from now on`);
+  toast(stopped ? 'Stopped: this was turned off on the Zirah.' : `Turned off on the Zirah from now on: ${said}`, 6000);
+  announce(`${stopped ? 'Stopped. ' : ''}Turned off on the Zirah from now on: ${said}`);
 }
 
 function typingAs() {
