@@ -5,7 +5,8 @@
 # profile), as root: it's 0700, root's alone. As root it only connects to the
 # one socket root made for the printer, in /run/zirah-remote-print, and waits
 # while zirah-remote-printer looks at it (this profile, that very file); then
-# it becomes lp (setgid, setuid) and reads the job's PDF from cupsd's filters
+# it becomes lp (setgid, setuid), changes to the job's profile
+# (zirah-remote-print-job, below), and reads the job's PDF from cupsd's filters
 # (stdin) or its spool file, and passes the pages to that person's shell. No
 # network, no D-Bus, nothing it can start, and nothing of anyone's home. It
 # walls itself in too: not dumpable, Landlock (no file at all once the socket
@@ -26,6 +27,11 @@ profile zirah-remote-print /usr/lib/cups/backend/zirah-remote {
   # The root helper looks at it (its program, namespaces, environment) before
   # it says go; nothing else does
   ptrace (readby) peer=zirah-remote-printer,
+
+  # After the go: the job's profile, which no helper reads (print/backend.cpp
+  # jobProfile)
+  @{PROC}/@{pid}/attr/{apparmor/,}current w,
+  change_profile -> zirah-remote-print-job,
 
   # The job: from cupsd's filters, or its spool file
   /var/spool/cups/d[0-9]* r,
@@ -55,4 +61,52 @@ profile zirah-remote-print /usr/lib/cups/backend/zirah-remote {
   signal (send, receive) peer=zirah-remote-print,
 
   include if exists <local/zirah.remote-print>
+}
+
+# The backend once the helper has said go (print/backend.cpp jobProfile): lp,
+# reading the job and passing it to the shell. It's the backend's profile but
+# for what only root needed (setuid, setgid, connecting), and it lets no other
+# process read its /proc, the helper's label least of all: every person's
+# helper has that one label, and with CAP_SYS_PTRACE another's could reopen
+# this job's stdin (cupsd's filters' pipe) through /proc/<pid>/fd/0. Nothing
+# starts in it: it's only changed to.
+profile zirah-remote-print-job {
+  include <abstractions/base>
+
+  # Denied outright, not just left out: abstractions/base has "ptrace (readby),"
+  # and "ptrace (tracedby)," for every peer, so without these the helper's own
+  # "ptrace (read) peer=zirah-remote-print" would be the only wall, and one
+  # rule with a wider peer there would open every job again. (An unconfined
+  # administrator can still look: AppArmor doesn't ask this side then)
+  deny ptrace (readby, tracedby),
+  deny ptrace (read, trace),
+  deny capability,
+
+  # The job: from cupsd's filters, or its spool file
+  /var/spool/cups/d[0-9]* r,
+
+  # The printer's socket, open already; cupsd's side channel and its pipes
+  network unix seqpacket,
+  network unix stream,
+  unix (send, receive, getattr, getopt, setopt, shutdown) type=seqpacket,
+  unix (send, receive) type=stream peer=(label=/usr/sbin/cupsd),
+  unix (getattr, getopt, setopt, shutdown) type=stream,
+  deny unix (create, bind, listen, accept, connect),
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+  deny @{HOME}/** rwlkmx,
+
+  # (that it is in this one)
+  @{PROC}/@{pid}/attr/{apparmor/,}current r,
+  /dev/null rw,
+
+  # cupsd ends a job it cancels
+  signal (receive) set=(term, kill, hup) peer=/usr/sbin/cupsd,
+  signal (send, receive) peer=zirah-remote-print-job,
+
+  include if exists <local/zirah.remote-print-job>
 }

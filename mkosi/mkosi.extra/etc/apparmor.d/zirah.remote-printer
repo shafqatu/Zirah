@@ -30,7 +30,9 @@ profile zirah-remote-printer /usr/libexec/zirah/zirah-remote-printer flags=(atta
   # environment): the kernel lets a process read another's only with all of
   # that one's capabilities, or this one; only to read, and only the
   # backend's label (below). Nothing of any other process's takes it: the
-  # shell's status and every process's mount table are anyone's to read
+  # shell's status and every process's mount table are anyone's to read.
+  # (Once the backend has its go it's in zirah-remote-print-job, which lets no
+  # process read it: every person's helper has this one label.)
   capability sys_ptrace,
 
   # The shell's connection (systemd's), its printer's socket (made here) and cupsd's

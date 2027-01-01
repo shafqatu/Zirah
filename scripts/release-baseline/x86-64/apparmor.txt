@@ -146,6 +146,7 @@ zirah-remote-desktop enforce
 zirah-remote-files enforce
 zirah-remote-line enforce
 zirah-remote-print enforce
+zirah-remote-print-job enforce
 zirah-remote-printer enforce
 zirah-remote-sound enforce
 zirah-rosenpass enforce
