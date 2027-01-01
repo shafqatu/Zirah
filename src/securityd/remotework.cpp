@@ -329,7 +329,7 @@ void RemoteAccess::forgetListed()
 {
     if (!m_company.inForce || m_company.file.forget.isEmpty()) return;
     QStringList keys;
-    for (auto it = m_apps.cbegin(); it != m_apps.cend(); ++it)
+    for (auto it = m_apps.constBegin(); it != m_apps.constEnd(); ++it)
         for (const QJsonValue &v : it.value().toArray()) {
             const QString ed = v.toObject().value(QLatin1String("ed25519")).toString();
             if (forgotten(ed)) keys << ed;
