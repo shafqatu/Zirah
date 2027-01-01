@@ -258,17 +258,27 @@ bool RemoteLog::sendPacket(const char *kind, const QJsonObject &body)
 void RemoteLog::readFeed()
 {
     char buf[4096];
-    for (;;) {
+    // (at most so many each time it wakes this service: the notifier comes
+    // again for the rest, so a sender that talks without end can't hold it)
+    for (int packets = 0; packets < kMostPerWake; ++packets) {
         const ssize_t n = ::recv(m_fd, buf, sizeof buf, MSG_DONTWAIT);
         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) return;
         if (n <= 0) {
             closeFeed(m_up ? QStringLiteral("closed") : m_why.isEmpty() ? QStringLiteral("sender") : m_why);
             return;
         }
+        // Only its three words, each "kind {JSON}": anything else and the
+        // sender isn't one to keep talking to (review L3)
         const QByteArray p(buf, n);
         const qsizetype sp = p.indexOf(' ');
         const QByteArray kind = sp < 0 ? p : p.left(sp);
-        const QJsonObject v = QJsonDocument::fromJson(sp < 0 ? QByteArray("{}") : p.mid(sp + 1)).object();
+        QJsonParseError bad{};
+        const QJsonDocument doc = QJsonDocument::fromJson(sp < 0 ? QByteArray() : p.mid(sp + 1), &bad);
+        if ((kind != "up" && kind != "sent" && kind != "down") || bad.error != QJsonParseError::NoError || !doc.isObject()) {
+            closeFeed(QStringLiteral("sender"));
+            return;
+        }
+        const QJsonObject v = doc.object();
         if (kind == "up") {
             m_up = true;
             m_feedTries = 0;

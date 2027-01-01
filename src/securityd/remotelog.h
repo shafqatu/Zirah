@@ -42,6 +42,8 @@ public:
     ~RemoteLog() override;
 
     static constexpr int kMost = 1000;
+    // The sender's packets read each time it wakes the service (review L3)
+    static constexpr int kMostPerWake = 64;
     static constexpr int kLookEvery = 600, kLookAgain = 60;
     // RFC 5424's: the facility authpriv (10); notice, warning
     static constexpr int kNotice = 10 * 8 + 5, kWarning = 10 * 8 + 4;

@@ -615,6 +615,39 @@ private slots:
         ::close(listener);
     }
 
+    // A sender that says anything but its three words: its feed is closed (review L3)
+    void feedNonsenseClosed()
+    {
+        for (const QByteArray said : {QByteArray("hello {}"), QByteArray("up not-json"), QByteArray("sent"), QByteArray("up [1]")}) {
+            QTemporaryDir d;
+            const QString path = d.path() + QStringLiteral("/feed");
+            const int listener = ::socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+            sockaddr_un sa{};
+            sa.sun_family = AF_UNIX;
+            std::strncpy(sa.sun_path, QFile::encodeName(path).constData(), sizeof sa.sun_path - 1);
+            QVERIFY(::bind(listener, reinterpret_cast<sockaddr *>(&sa), sizeof sa) == 0);
+            QVERIFY(::listen(listener, 4) == 0);
+            RemoteLog log;
+            log.feedPath = path;
+            log.setTo(QStringLiteral("192.0.2.10"), 6514);
+            const int feed = ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
+            QVERIFY(feed >= 0);
+            char buf[4096];
+            QTRY_VERIFY(::recv(feed, buf, sizeof buf, MSG_DONTWAIT) > 0);   // "to"
+            QCOMPARE(::send(feed, said.constData(), size_t(said.size()), MSG_NOSIGNAL), ssize_t(said.size()));
+            // (closed at its end: this end reads its end of the stream)
+            ssize_t got = -1;
+            for (int waited = 0; waited < 3000 && got != 0; waited += 10) {
+                QTest::qWait(10);
+                got = ::recv(feed, buf, sizeof buf, MSG_DONTWAIT);
+            }
+            QCOMPARE(got, ssize_t(0));
+            QVERIFY(log.status().value(QLatin1String("state")).toString() != QLatin1String("up"));
+            ::close(feed);
+            ::close(listener);
+        }
+    }
+
     void droppedSaidFirst()
     {
         QTemporaryDir d;
