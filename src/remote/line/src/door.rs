@@ -131,6 +131,8 @@ struct State {
     conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
     /// The ids of those through the relay
     relayed: StdMutex<std::collections::HashSet<String>>,
+    /// The ids of those whose app offered "service-away" (stop_all)
+    says_away: StdMutex<std::collections::HashSet<String>>,
     to_shell: mpsc::Sender<ToShell>,
 }
 
@@ -304,6 +306,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         window: StdMutex::new(None),
         conns: StdMutex::new(HashMap::new()),
         relayed: StdMutex::default(),
+        says_away: StdMutex::default(),
         to_shell,
     });
     state.set_peers(cfg.peers);
@@ -340,6 +343,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             let why = connection(&st, &cid, incoming, rx, &via, &mut number).await;
             st.conns.lock().unwrap().remove(&cid);
             st.relayed.lock().unwrap().remove(&cid);
+            st.says_away.lock().unwrap().remove(&cid);
             if let Some(why) = why {
                 st.tell(ToShell::Bye { id: cid, why }).await;
             }
@@ -413,10 +417,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     FromShell::No { id, why } => route(&id, ToConn::No(why)),
                     FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
                     FromShell::Ends { id, seconds } => route(&id, ToConn::Ends(seconds)),
-                    FromShell::StopAll { why } => {
-                        let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
-                        for t in all { let _ = t.try_send(ToConn::Stop(why.clone())); }
-                    }
+                    FromShell::StopAll { why } => stop_all(&state, &why),
                     FromShell::Relay(new) => {
                         // (the same again, its addresses in another order too: the
                         // link stays as it is)
@@ -485,7 +486,25 @@ fn ended_why(conn: &quinn::Connection) -> String {
     }
 }
 
+/// Every connection stops (the shell's stop-all). "service-away" (the line
+/// told to go, SIGTERM: this computer's security service starts again) only
+/// to the apps that offered it; any other just sees the line close, with no
+/// word, which it reads as a dropped line too: either comes back with its key
+fn stop_all(state: &State, why: &str) {
+    let says_away = state.says_away.lock().unwrap().clone();
+    let all: Vec<_> = state.conns.lock().unwrap().iter().map(|(id, (t, _))| (says_away.contains(id), t.clone())).collect();
+    for (says, t) in all {
+        let why = if why == "service-away" && !says { String::new() } else { why.to_string() };
+        let _ = t.try_send(ToConn::Stop(why));
+    }
+}
+
 async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) {
+    // (no word: closed at once, as a line that dropped; stop_all)
+    if why.is_empty() {
+        conn.close(0u32.into(), b"");
+        return;
+    }
     let _ = wire::write_json(send, kind::END, &json!({"why": why})).await;
     let _ = send.finish();
     // Until the app has read it and gone (1.5 s at most), and the close says it
@@ -545,6 +564,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let system = plain_name(hello["system"].as_str().unwrap_or(""));
     let offers = wire::offered(&hello["offers"]);
     let come_back = offers.iter().any(|o| o == "come-back");
+    if offers.iter().any(|o| o == "service-away") {
+        st.says_away.lock().unwrap().insert(id.to_string());
+    }
     let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {

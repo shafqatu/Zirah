@@ -104,9 +104,13 @@ pub mod kind {
 ///     CONTRACT.md "The app's window"), only to a Zirah that offers it;
 ///   - "screens": it hears of the Zirah's screens (SCREENS) and may show
 ///     another, or more at once in more windows (SHOW, CONTRACT.md "Several
-///     screens"), only with a Zirah that offers it.
+///     screens"), only with a Zirah that offers it;
+///   - "service-away": the app reads END "service-away" as a dropped line and
+///     comes back with its key (the Zirah's security service starting again,
+///     CONTRACT.md "Coming back"); to an app that doesn't offer it the Zirah
+///     says nothing and just closes, which it reads as a dropped line too.
 /// What's for work has a list of its own, HELLO's "desk" (desk.rs)
-pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens"];
+pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens", "service-away"];
 
 /// The offers both sides make: the other side's list, kept to the ones known here
 pub fn offered(theirs: &serde_json::Value) -> Vec<String> {
@@ -220,7 +224,7 @@ mod tests {
         assert_eq!(v, vec!["come-back".to_string()]);
         // Each side's whole list is kept: one list for both (the doors', screens')
         assert_eq!(offered(&serde_json::json!(OFFERS)), OFFERS);
-        for o in ["come-back", "second-step", "view", "screens"] {
+        for o in ["come-back", "second-step", "view", "screens", "service-away"] {
             assert!(OFFERS.contains(&o), "{o} offered");
         }
         // A long list is read only so far

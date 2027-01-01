@@ -254,9 +254,7 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
     connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
         if (m_line && !m_lineWalls.isEmpty()) {
             qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line through the relay stops until it's back");
-            dropHeld();
-            m_line->kill();
-            killScope(m_lineUnit);
+            lineAwayForService();
         }
         serviceAway();
     });
@@ -619,6 +617,47 @@ void RemoteDesktop::dropHeld()
     m_held.clear();
 }
 
+void RemoteDesktop::lineAwayForService()
+{
+    // Only this keeps sessions across a line's start again (any other line
+    // that stops lets everyone go, as ever): those in now whose apps can come
+    // back, and those kept already for theirs to, each for as long as its key
+    // lasts. The line says "service-away" to them as it goes (SIGTERM; an app
+    // that doesn't know that word just sees the line close: either comes back
+    // at once), and is stopped, all of its scope, if it isn't gone in 3 s
+    if (!m_line) return;
+    dropHeld();
+    for (Conn &c : m_conns)
+        c.forService = (c.state == State::Live || c.state == State::Away) && c.comeBack && c.backHash.size() == 32;
+    QProcess *line = m_line;
+    const QString unit = m_lineUnit;
+    line->terminate();
+    QTimer::singleShot(3000, line, [line, unit] {
+        line->kill();
+        killScope(unit);
+    });
+}
+
+void RemoteDesktop::keepForNewLine(const QString &id)
+{
+    // (lineGone, for one lineAwayForService marked: kept as a dropped one is,
+    // under an id of the shell's own, as the next line's start again at remote-1)
+    auto it = m_conns.find(id);
+    if (it == m_conns.end()) return;
+    it->forService = false;
+    if (it->state == State::Live) keep(id, QStringLiteral("service-away"));
+    it = m_conns.find(id);
+    if (it == m_conns.end() || it->state != State::Away) return;
+    const qint64 left = std::max<qint64>(it->awayUntil - now(), 1);
+    const QString kept = QStringLiteral("kept-%1").arg(++m_keptIds);
+    Conn c = m_conns.take(id);
+    if (c.timer) c.timer->deleteLater();
+    c.timer = nullptr;
+    m_conns.insert(kept, c);
+    m_cover->carry(id, kept);
+    armKept(kept, left);
+}
+
 void RemoteDesktop::setTrouble(const QString &why)
 {
     if (why == m_trouble) return;
@@ -727,7 +766,11 @@ void RemoteDesktop::lineGone()
         m_code.clear();
         if (SecurityAgent *s = SecurityAgent::instance()) s->forget(QStringLiteral("remote-paircode"));
     }
-    for (const QString &id : m_conns.keys()) gone(id);
+    for (const QString &id : m_conns.keys()) {
+        const auto c = m_conns.constFind(id);
+        if (c != m_conns.cend() && c->forService && (c->state == State::Live || c->state == State::Away)) keepForNewLine(id);
+        else gone(id);
+    }
     if (!m_relayLink.isEmpty()) {
         m_relayLink = {};
         tellSecurity();
@@ -936,6 +979,8 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         // for the app to come back, if it can
         const QString why = body.value(QLatin1String("why")).toString();
         auto it = m_conns.find(id);
+        // (let go while the security service starts again: kept, or not, once the line is gone)
+        if (it != m_conns.end() && it->forService) return;
         if (it != m_conns.end() && it->state == State::Live && it->comeBack && it->backHash.size() == 32
             && (why == QLatin1String("lost") || why == QLatin1String("app-gone")))
             keep(id, why);
@@ -1673,8 +1718,13 @@ void RemoteDesktop::keep(const QString &id, const QString &why)
     coverQuiet();
     const QString name = it->name.isEmpty() ? it->address : it->name;
     armKept(id, m_keep);
-    qInfo("zirah-shell: remote desktop: %s's line dropped (%s): kept for %d s", qPrintable(it->address), qPrintable(why), m_keep);
-    log(QStringLiteral("%1's line dropped; the session is kept for %2 for it to come back").arg(name, keptFor(m_keep)));
+    if (why == QLatin1String("service-away")) {
+        qInfo("zirah-shell: remote desktop: %s's line was let go while the security service starts again: kept for %d s", qPrintable(it->address), m_keep);
+        log(QStringLiteral("%1's session is kept for %2 while this computer's security service starts again").arg(name, keptFor(m_keep)));
+    } else {
+        qInfo("zirah-shell: remote desktop: %s's line dropped (%s): kept for %d s", qPrintable(it->address), qPrintable(why), m_keep);
+        log(QStringLiteral("%1's line dropped; the session is kept for %2 for it to come back").arg(name, keptFor(m_keep)));
+    }
     tellSecurity();
     emit changed();
 }

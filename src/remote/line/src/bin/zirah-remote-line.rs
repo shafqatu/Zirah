@@ -153,10 +153,34 @@ async fn check() -> i32 {
     }
 }
 
+/// SIGTERM, the door's only: the shell lets the line go while this
+/// computer's security service starts again (CONTRACT.md "Coming back").
+/// Heard on a thread of its own, blocked first, before the runtime's threads
+/// start, so all of them leave it to that one
+fn told_to_go() -> mpsc::Receiver<()> {
+    let (tx, rx) = mpsc::channel(1);
+    let set = unsafe {
+        let mut set: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut set);
+        libc::sigaddset(&mut set, libc::SIGTERM);
+        libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());
+        set
+    };
+    std::thread::spawn(move || loop {
+        let mut sig: libc::c_int = 0;
+        if unsafe { libc::sigwait(&set, &mut sig) } == 0 && sig == libc::SIGTERM && tx.try_send(()).is_err() && tx.is_closed() {
+            return;
+        }
+    });
+    rx
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    let check_only = args.iter().any(|a| a == "--check");
+    let told = (!check_only).then(told_to_go);
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio");
-    if args.iter().any(|a| a == "--check") {
+    if check_only {
         std::process::exit(rt.block_on(check()));
     }
     // The line to the shell: stdin, a SOCK_SEQPACKET socket
@@ -236,8 +260,18 @@ fn main() {
         let (tsx, mut tsr) = mpsc::channel::<ToShell>(64);
         let (fsx, fsr) = mpsc::channel::<FromShell>(64);
         let door = tokio::spawn(door::run(cfg, tsx, fsr));
+        let mut go = told.unwrap_or_else(|| mpsc::channel(1).1);
+        let mut leaving: Option<tokio::time::Instant> = None;
         loop {
+            let until = leaving;
             tokio::select! {
+                // Told to go: every app told first (door.rs stop_all), each
+                // has up to 1.5 s to read it, then out
+                Some(()) = go.recv(), if leaving.is_none() => {
+                    if fsx.send(FromShell::StopAll { why: "service-away".into() }).await.is_err() { break; }
+                    leaving = Some(tokio::time::Instant::now() + Duration::from_secs(2));
+                }
+                _ = async move { match until { Some(t) => tokio::time::sleep_until(t).await, None => std::future::pending().await } } => break,
                 m = tsr.recv() => {
                     let Some(m) = m else { break };
                     // (wiped once sent: a password or a come-back key may be in it)

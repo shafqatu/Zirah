@@ -125,6 +125,7 @@ private:
         QString from() const;
         QStringList twins;                 // covered: the twins it was last named (--screens, then "screens")
         QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
+        bool forService = false;           // its line let go while the security service starts again: kept across (lineAwayForService)
     };
 
     // the line
@@ -142,6 +143,13 @@ private:
     void fenceLine(QProcess *line);
     void dropHeld();
     bool m_lineHeld = false;               // this line was held, and had start
+    // Through a relay, the security service gone: the line goes (SIGTERM: it
+    // says "service-away" to the apps first), and the sessions whose apps can
+    // come back are kept for the next line, under ids of the shell's own
+    // (keepForNewLine: that line's ids start again at remote-1)
+    void lineAwayForService();
+    void keepForNewLine(const QString &id);
+    int m_keptIds = 0;
     // Why the door couldn't open, for Control Panel (RemoteDoorState's
     // "trouble"): user-manager (systemd-run couldn't start the line's scope:
     // the person's own services don't answer), firewall (it couldn't be held
