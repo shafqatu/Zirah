@@ -170,6 +170,12 @@ impl Back {
         self.takes.lock().unwrap().unwrap_or(Takes::Ask)
     }
 
+    /// Anew for the same connection coming back: nothing of before (the
+    /// Zirah's numbers start again), the person's choice as it is now
+    pub fn afresh(&self) -> Self {
+        Back::new(self.takes())
+    }
+
     /// The person changed it while connected: at once. Never stops the file
     /// coming and dismisses the pages waiting (their number, for the card);
     /// Always takes a file waiting for Accept
@@ -1513,6 +1519,21 @@ mod tests {
         assert!(src.stopped.load(std::sync::atomic::Ordering::SeqCst));
         assert!(std::fs::read_dir(&cache).map(|d| d.count()).unwrap_or(0) == 0, "nothing kept");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // A connection coming back after its line dropped: the choice as the
+    // screen says it, nothing else of before (the re-review's low 2)
+    #[test]
+    fn coming_back_keeps_the_persons_choice() {
+        for t in [Takes::Ask, Takes::Always, Takes::Never] {
+            let b = Back::new(Takes::Ask);
+            b.set_takes(t);
+            b.stop(3);
+            b.print_off.store(true, std::sync::atomic::Ordering::SeqCst);
+            let again = b.afresh();
+            assert_eq!(again.takes(), t, "as the screen says");
+            assert!(again.stopped.lock().unwrap().is_empty() && !again.print_off.load(std::sync::atomic::Ordering::SeqCst), "nothing else of before");
+        }
     }
 
     // At start, only .part files this app named go, and only quiet ones

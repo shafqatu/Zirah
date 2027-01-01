@@ -1058,7 +1058,8 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                         // again, so back.rs's do too
                         l.files.stop();
                         l.back.end();
-                        l.back = Default::default();
+                        // (the person's Ask, Always or Never stays as the screen says it)
+                        l.back = Arc::new(l.back.afresh());
                         MIC_PRESSED.store(false, Ordering::Relaxed);
                         drop(live);
                         // Its other windows (full screen on more screens) close: their

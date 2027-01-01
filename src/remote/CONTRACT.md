@@ -1729,7 +1729,8 @@ Windows' Zone.Identifier ZoneId=3; a file that can't be marked isn't kept:
 Zirah, under the Zirah's rules; the board A13, layer 2): Ask, Always or
 Never, on the Zirah's card in Your Zirahs and in the connection's details,
 kept with the pairing (zirahs.json `fromZirah`; none kept, or one it doesn't
-know, is Ask; pairing again starts at Ask). A change acts at once.
+know, is Ask; pairing again starts at Ask). A change acts at once, and a
+connection that comes back after its line dropped keeps it.
 - **Ask**: every file waits for the card's Accept or Decline before any of
   it is read, even while the window is in use: nothing of it is on this
   computer's disk until Accept (the review's L3; decided 2 Jan, A). The
