@@ -243,9 +243,11 @@ The relay's files never hold a Zirah's key (its list keeps their SHA-256).
 No pairing goes through a relay: pairing is where the app reaches the
 Zirah itself. (Its administrator's guide: src/remote/relay/README.md.)
 
-**The setting** (Control Panel › Sharing › Remote desktop › Relay, the
+**The setting** (Control Panel › Remote access › Relay, the
 administrator's password): the relay's address, `host` or `host:port`
-(port 443 unless said), and the relay's key in full: its Ed25519 public
+(port 443 unless said), for a name whether the relay is inside the
+office or on the internet ("Inside or outside, once", below), and the
+relay's key in full: its Ed25519 public
 key, 64 hex digits (`zirah-relay key` prints it). The full key, never a
 short print: the Zirah pins it, and nothing else is the relay. The page
 shows this Zirah's own key (64 hex, Copy), which the relay's administrator
@@ -437,8 +439,9 @@ between) can do two things, and only these:
   is a TLS handshake that stops at the relay's key. Apps can still reach
   the Zirah directly where they could.
 - *Widen the line's fence by the addresses it gave* (at the relay's UDP
-  port and TCP 443; 16 at most, with this computer's own left out): the
-  service puts what it looked up in `remote_line4` / `remote_line6`. For a
+  port and TCP 443; 16 at most, with this computer's own left out), and
+  only by addresses of the kind set for the relay (below): the
+  service puts what it looked up and kept in `remote_line4` / `remote_line6`. For a
   line as Zirah built it that is nothing more than the handshake above. It
   matters only for a line that is already taken over (someone's code
   running in it, past its seal): that one could then send what it holds
@@ -455,6 +458,39 @@ path to the relay's real addresses too, where the taken-over line could
 send the same. A relay given by its numbers (`203.0.113.5`, `[2001:db8::5]`)
 is never looked up, and the Remote access page says so under the address.
 
+**Inside or outside, once.** The administrator says, once, where the relay
+is set (Control Panel › Remote access › Relay), whether it is inside the
+office or on the internet; it is kept with the setting as `"where":
+"office" | "internet"`, exactly these words. A name's answers are then
+held to it, by one check (remote.cpp `RemoteAccess::relayKeeps(address,
+key, where)`, the kinds in linerules.h `addressKind`):
+
+- An office relay's name leads only to the office's own addresses: RFC
+  1918's (10/8, 172.16/12, 192.168/16), 100.64/10 (carrier-grade NAT's, as
+  VPNs use) and IPv6's unique local fc00::/7.
+- An internet relay's name leads only to public addresses: none of those,
+  and none kept back (192.0.0/24, 198.18/15, 240/4, fec0::/10; NAT64's
+  64:ff9b::/96 only for a public IPv4 address).
+- Neither ever to loopback, link-local, a group, nothing (`::`, 0/8) or
+  this computer's own addresses (looked at each time). IPv4 in IPv6
+  (`::ffff:`) is its IPv4 address.
+- Other answers are kept out of the line and the fence, and the status
+  says so: `relay.keptOut` is the kind they were (`office` or `internet`),
+  and the page says, say, "relay.example.com now points inside the office,
+  but this relay is set as on the internet, so those answers aren't used.
+  Ask your administrator." (the log says it once each time it starts).
+  With no answer of the right kind, the line has no address for the
+  relay, as for a name that has none.
+- A relay given by its numbers works either way: nothing is looked up,
+  and no `where` is kept for it.
+- When a name is first set, the page looks it up (as the service does:
+  resolved, over DNS alone), picks the kind most answers are (the
+  internet when as many are each), shows it, and saves it only when the
+  administrator does. A name set in 0.9.13 has no `where`: the first
+  lookup that answers after the update picks it the same way, it is kept
+  as `"guessed": true` and logged, and the page shows "Check: inside the
+  office?" (or "on the internet?") until an administrator saves the relay.
+
 The shell's messages for it:
 
 | kind | way | JSON |
@@ -464,10 +500,11 @@ The shell's messages for it:
 | `relay` | line → shell | `{"state": "linking"|"linked"|"refused"|"unreachable", "why": "", "via": "udp"|"tcp"|"", "address": "ip:port"|""}`, each time it changes: `linking` when it starts and after a drop; `linked` with `via` and the relay's `address` it's linked at; `refused` with `why`, `via` and `address`: `not-allowed` (this Zirah's key isn't on its list, or it was forgotten there), `key-changed` (something answered there with another key than the one given), `other-version`, `full`; `unreachable` when nothing answered on any address, over UDP or TCP (the relay off, its ports closed, or the key given not its key) |
 
 The security service's: `RemoteDoor()` gets `relay` as in `start`;
-`SetRemoteRelay(json)` (`{"host", "port", "key"}` or `{}` to remove: the
-administrator's password to set, none to remove) from Control Panel; the
-status JSON's `desktop` gets `relay` `{"host", "port", "key", "state",
-"why", "via"}` (state from the shell's `RemoteDoorState`, which gets
+`SetRemoteRelay(json)` (`{"host", "port", "key", "where"}` or `{}` to
+remove: the administrator's password to set, none to remove; `where`
+needed for a name, and a guess it ends) from Control Panel; the
+status JSON's `desktop` gets `relay` `{"host", "port", "key", "where",
+"guessed", "keptOut", "state", "why", "via"}` (state from the shell's `RemoteDoorState`, which gets
 `relay` as the line said) and `ownKey` (this Zirah's Ed25519 public key,
 64 hex: while remote desktop is on, the line's, only to the one who
 turned it on; while it's off, the caller's own, once made, as a relay is

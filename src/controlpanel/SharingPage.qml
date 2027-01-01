@@ -679,6 +679,12 @@ Column {
                                                 : relayRow.relay.state === "linked" || relayRow.relay.state === "unreachable" || relayRow.relay.state === "refused" ? relayRow.relay.state
                                                 : "linking"
                 readonly property string why: relayRow.relay.why || ""
+                // (its name's answers of the other kind: kept out, CONTRACT.md "Inside or outside, once")
+                readonly property string keptOut: relayRow.relay.keptOut === "office"
+                                                  ? qsTr("%1 now points inside the office, but this relay is set as on the internet, so those answers aren’t used. Ask your administrator.").arg(relayRow.relay.host)
+                                                  : relayRow.relay.keptOut === "internet"
+                                                  ? qsTr("%1 now points to the internet, but this relay is set as inside the office, so those answers aren’t used. Ask your administrator.").arg(relayRow.relay.host)
+                                                  : ""
                 readonly property string kind: relayRow.link === "linked" ? "ok" : relayRow.link === "linking" || relayRow.link === "away" ? "none"
                                                : relayRow.link === "refused" && relayRow.why === "key-changed" ? "bad" : "warn"
                 readonly property color tone: relayRow.kind === "ok" ? page.c.ok : relayRow.kind === "warn" ? page.c.warn : relayRow.kind === "bad" ? page.c.bad : page.c.muted
@@ -775,6 +781,7 @@ Column {
                                   : relayRow.link === "linking" ? qsTr("This computer is opening its line to the relay.")
                                   : relayRow.link === "away" ? qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
                                   : relayRow.link === "unreachable" ? qsTr("This computer can’t reach the relay on its UDP port or on TCP 443. It tries again by itself.")
+                                  : relayRow.link === "lookup" && relayRow.keptOut !== "" ? relayRow.keptOut
                                   : relayRow.link === "lookup" ? (relayRow.relay.found === "no" ? qsTr("The name %1 has no address. It’s looked up again each minute.").arg(relayRow.relay.host)
                                                                                                  : qsTr("The network’s name servers didn’t answer for %1. It’s tried again each minute.").arg(relayRow.relay.host))
                                   : relayRow.why === "not-allowed" ? qsTr("The relay doesn’t know this computer yet: give its administrator this computer’s key.")
@@ -784,6 +791,28 @@ Column {
                                   : qsTr("The relay didn’t say why.")
                             color: relayRow.kind === "bad" ? page.c.bad : page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                         }
+                    }
+                    Text {
+                        visible: relayRow.set && relayRow.keptOut !== "" && relayRow.link !== "lookup"
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: relayRow.keptOut
+                        color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+                    }
+                    // (set before Zirah asked where it is: its first lookup
+                    // decided, until an administrator saves it)
+                    Row {
+                        visible: relayRow.set && relayRow.relay.guessed === true
+                        width: parent.width
+                        spacing: 10
+                        Text {
+                            width: parent.width - checkWhere.width - 10
+                            wrapMode: Text.Wrap
+                            text: (relayRow.relay.where === "office" ? qsTr("Check: inside the office?") : qsTr("Check: on the internet?")) + " "
+                                  + qsTr("This relay was set up before Zirah asked, so its first lookup picked this.")
+                            color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+                        }
+                        LinkText { id: checkWhere; text: qsTr("Check…"); onClicked: page.settingRelay = true }
                     }
                     // (the key its administrator needs, at hand where it's asked for)
                     Row {
@@ -1285,7 +1314,33 @@ Column {
         readonly property bool keyOk: relayAsk.keyTyped.length === 64 && relayAsk.keyWhy === ""
         // (wrong, not just not finished: "%1 of 64 so far" is only a count)
         readonly property bool keyBad: relayAsk.keyWhy !== "" && (relayAsk.keyTyped.length >= 64 || !/^[0-9a-f]*$/.test(relayAsk.keyTyped))
+        // A name's where: inside the office or on the internet (numbers work
+        // either way). A name first set is picked by where it points now,
+        // shown, and saved only with the rest
+        readonly property bool isName: Sharing.relayIsName(relayAddress.text)
+        readonly property string savedAddress: relayAsk.relay.host ? (relayAsk.relay.host.indexOf(":") >= 0 ? "[" + relayAsk.relay.host + "]" : relayAsk.relay.host)
+                                                                     + (relayAsk.relay.port && relayAsk.relay.port !== 443 ? ":" + relayAsk.relay.port : "") : ""
+        readonly property string typed: relayAddress.text
+        readonly property var look: Sharing.relayLookup
+        readonly property bool lookIsThis: !!relayAsk.look.typed && relayAsk.look.typed === relayAddress.text
+        property string where: ""
+        property bool pickedByHand: false
+        function takeTyped() {
+            if (relayAsk.isName && relayAsk.typed === relayAsk.savedAddress && !!relayAsk.relay.where) {
+                relayAsk.where = relayAsk.relay.where
+                relayAsk.pickedByHand = relayAsk.relay.guessed !== true
+            } else {
+                relayAsk.where = ""
+                relayAsk.pickedByHand = false
+                if (relayAsk.isName) lookTimer.restart()
+            }
+        }
+        onTypedChanged: if (visible) takeTyped()
+        Timer { id: lookTimer; interval: 700; onTriggered: if (relayAsk.visible && relayAsk.isName && relayAsk.addressWhy === "") Sharing.lookRelayUp(relayAddress.text) }
+        readonly property string lookWhere: relayAsk.lookIsThis && relayAsk.look.done ? relayAsk.look.where : ""
+        onLookWhereChanged: if (!relayAsk.pickedByHand && relayAsk.lookWhere !== "") relayAsk.where = relayAsk.lookWhere
         readonly property bool canSave: relayAddress.text.trim() !== "" && relayAsk.addressWhy === "" && relayAsk.keyOk && !Sharing.busy
+                                        && (!relayAsk.isName || relayAsk.where !== "")
         property bool saving: false
         property string said: ""
         // (saved: the card closes; not: the service's words stay on it)
@@ -1299,6 +1354,7 @@ Column {
             const r = relayAsk.relay
             relayAddress.text = r.host ? (r.host.indexOf(":") >= 0 ? "[" + r.host + "]" : r.host) + (r.port && r.port !== 443 ? ":" + r.port : "") : ""
             relayKey.text = r.key || ""
+            takeTyped()
             saving = false
             said = ""
             rCard.forceActiveFocus()
@@ -1362,10 +1418,36 @@ Column {
                            text: relayAsk.addressWhy !== "" ? relayAsk.addressWhy : qsTr("A name or numbers. Port 443 unless you add another, like relay.example.com:4433.")
                            color: relayAsk.addressWhy !== "" ? page.c.warn : page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     // (a name's address comes from the network's name servers, which
-                    // can lie; the key below is what decides: CONTRACT.md "Through a relay")
+                    // can lie; the key below is what decides, and answers of
+                    // the other kind aren't used: CONTRACT.md "Through a relay")
                     Text { visible: relayAsk.addressWhy === ""; width: parent.width; wrapMode: Text.Wrap
-                           text: qsTr("A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.")
+                           text: qsTr("A name is looked up on each network, and only answers of the kind picked below are used. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up, and work either way.")
                            color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
+                // Where it is (a name's): once, here
+                Column {
+                    visible: relayAsk.isName && relayAsk.addressWhy === ""
+                    width: parent.width
+                    spacing: 4
+                    ChoiceGroup {
+                        title: qsTr("Where is the relay?")
+                        across: true
+                        options: [{ label: qsTr("Inside the office"), value: "office" }, { label: qsTr("On the internet"), value: "internet" }]
+                        current: relayAsk.where
+                        onPicked: (v) => { relayAsk.where = v; relayAsk.pickedByHand = true }
+                    }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: relayAsk.where === "office" ? qsTr("Its name must lead to the office’s own addresses, like 10.x or 192.168.x; other answers aren’t used.")
+                                 : relayAsk.where === "internet" ? qsTr("Its name must lead to public addresses; answers inside the office aren’t used.")
+                                 : relayAsk.lookIsThis && !relayAsk.look.done ? qsTr("Looking up %1…").arg(relayAsk.look.host)
+                                 : relayAsk.lookIsThis ? qsTr("%1 couldn’t be looked up from here.").arg(relayAsk.look.host) + " " + qsTr("Pick one.")
+                                 : qsTr("Pick one.")
+                           color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { visible: relayAsk.where !== "" && !relayAsk.pickedByHand; width: parent.width; wrapMode: Text.Wrap
+                           text: relayAsk.relay.guessed === true && relayAsk.typed === relayAsk.savedAddress
+                                 ? qsTr("This relay was set up before Zirah asked, so its first lookup picked this.") + " " + qsTr("Saving confirms it.")
+                                 : qsTr("Picked by where %1 points now. Check it before saving.").arg(relayAsk.look.host || relayAddress.text)
+                           color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 // The relay's key, in full
                 Column {
@@ -1455,7 +1537,7 @@ Column {
                         onClicked: {
                             relayAsk.said = ""
                             relayAsk.saving = true
-                            Sharing.setRelay(relayAddress.text, relayKey.text)
+                            Sharing.setRelay(relayAddress.text, relayKey.text, relayAsk.isName ? relayAsk.where : "")
                             // (not sent at all: its words, at once)
                             if (!Sharing.busy) { relayAsk.saving = false; relayAsk.said = Sharing.error }
                         }

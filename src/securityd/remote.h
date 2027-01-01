@@ -158,20 +158,36 @@ public:
         QString host;   // a name in small letters, or an address (no brackets)
         int port = 443;
         QString key;    // 64 hex digits, small letters
-        bool operator==(const Relay &o) const { return host == o.host && port == o.port && key == o.key; }
+        // A name's: "office" (it leads inside the office) or "internet";
+        // "" for numbers, or a name set before Zirah asked (0.9.13) until
+        // its first lookup; guessed: taken from that lookup, not yet said
+        // by an administrator
+        QString where;
+        bool guessed = false;
+        bool operator==(const Relay &o) const { return host == o.host && port == o.port && key == o.key && where == o.where && guessed == o.guessed; }
     };
     static constexpr int kRelayPort = 443;
     // (the line tries the first four: the firewall lets it reach no more)
     static constexpr int kRelayAddresses = 4;
     static constexpr int kRelayLookEvery = 600, kRelayLookAgain = 60;
-    // A setting {host, port, key} checked: "" (and *out, made plain) or why not
+    // A setting {host, port, key, where?, guessed?} checked: "" (and *out,
+    // made plain) or why not
     static QString checkRelay(const QJsonObject &in, Relay *out);
-    // The addresses a lookup found that the line may be given: no loopback,
-    // link-local, multicast or unspecified ones, none of this computer's own
-    // (IPv4 in IPv6 as IPv4), each once, at most kRelayAddresses; those of
-    // KEEP that are among them first (name servers that turn five or more
-    // round then give the line the same ones)
-    static QList<QHostAddress> usable(const QList<QHostAddress> &found, const QList<QHostAddress> &keep = {});
+    // The one check (CONTRACT.md "Inside or outside, once"): whether an
+    // address the name of the relay with KEY led to is kept, the relay
+    // being WHERE ("office" or "internet"): "" yes; else what it is
+    // instead, "office" or "internet", or "no" where no relay is (loopback,
+    // link-local, this computer's own: linerules::addressKind's "")
+    static QString relayKeeps(const QHostAddress &address, const QString &key, const QString &where);
+    // The addresses a lookup found that the line may be given: those
+    // relayKeeps keeps (IPv4 in IPv6 as IPv4), each once, at most
+    // kRelayAddresses; those of KEEP that are among them first (name
+    // servers that turn five or more round then give the line the same
+    // ones). *KEPT_OUT: the other kind, when some were
+    static QList<QHostAddress> usable(const QList<QHostAddress> &found, const QString &where, const QList<QHostAddress> &keep = {},
+                                      const QString &key = QString(), QString *keptOut = nullptr);
+    // A setting as saved (and as checkRelay takes it)
+    static QJsonObject relayJson(const Relay &r);
     // "ip:port" or "[ip6]:port", as the line takes them
     static QString withPort(const QHostAddress &a, int port);
     // {host, port, key}, or {} to remove: "" or why not
@@ -285,7 +301,10 @@ private:
     // The line's word on its link (from the shell's door): true when it changed
     bool relayFromDoor(const QJsonObject &said);
     QString relayShown() const;
+    // A relay's name set before Zirah asked where it is: where, by FOUND
+    void guessWhere(const QList<QHostAddress> &found);
     Relay m_relay;
+    QString m_relayKeptOut;        // the other kind its name's answers were, when some were kept out ("" none)
     QList<QHostAddress> m_relayIps;
     QString m_relayFound;          // "" not yet, yes, no (the name has none), failed (no answer)
     QString m_relayNet;            // the network when last looked at

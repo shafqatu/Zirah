@@ -85,6 +85,68 @@ inline QString engineAddress(const QHostAddress &a)
     return out;
 }
 
+// No relay is at A: this computer itself, nowhere, a group, or only the
+// wire it's on; and RFC 6666's discard prefix, where the line keeps the
+// relay's flows ([100::flow]:443)
+inline bool noRelayAt(const QHostAddress &a)
+{
+    if (a.isNull() || a.isLoopback() || a.isMulticast() || a.isLinkLocal() || a.isBroadcast()) return true;
+    if (a.protocol() == QAbstractSocket::IPv4Protocol) return (a.toIPv4Address() >> 24) == 0;
+    const Q_IPV6ADDR b = a.toIPv6Address();
+    bool zero = true;
+    for (int i = 0; i < 16; ++i) zero = zero && b[i] == 0;
+    if (zero) return true;
+    static const quint8 discard[8] = {0x01, 0x00, 0, 0, 0, 0, 0, 0};
+    return std::memcmp(b.c, discard, 8) == 0;
+}
+
+// Where an address a relay's name led to is (CONTRACT.md "Inside or
+// outside, once"): "office", the office's own (RFC 1918's 10/8, 172.16/12
+// and 192.168/16; 100.64/10, carrier-grade NAT's, as VPNs use; IPv6's
+// unique local fc00::/7); "internet", a public one; "" where no relay is
+// (noRelayAt, and what's kept back: 192.0.0/24, 198.18/15, 240/4, IPv6's
+// old site-local fec0::/10, IPv4 written in IPv6 the old way). IPv4 in
+// IPv6 (::ffff:) is its IPv4 address; NAT64's (64:ff9b::/96) is "internet"
+// only for a public IPv4 address
+inline QString addressKind(const QHostAddress &in)
+{
+    bool v4 = false;
+    const quint32 four = in.toIPv4Address(&v4);
+    const QHostAddress a = v4 ? QHostAddress(four) : in;
+    if (noRelayAt(a)) return {};
+    if (v4) {
+        const auto within = [four](quint32 net, int bits) { return (four >> (32 - bits)) == (net >> (32 - bits)); };
+        if (within(0x0a000000, 8) || within(0xac100000, 12) || within(0xc0a80000, 16) || within(0x64400000, 10)) return QStringLiteral("office");
+        if (within(0xc0000000, 24) || within(0xc6120000, 15) || within(0xf0000000, 4)) return {};
+        return QStringLiteral("internet");
+    }
+    const Q_IPV6ADDR b = a.toIPv6Address();
+    if ((b[0] & 0xfe) == 0xfc) return QStringLiteral("office");
+    if (b[0] == 0xfe && (b[1] & 0xc0) == 0xc0) return {};
+    static const quint8 compatible[12] = {0}, nat64[12] = {0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0};
+    if (std::memcmp(b.c, compatible, 12) == 0) return {};
+    if (std::memcmp(b.c, nat64, 12) == 0) {
+        const QString inside = addressKind(QHostAddress(quint32((b[12] << 24) | (b[13] << 16) | (b[14] << 8) | b[15])));
+        return inside == QLatin1String("internet") ? inside : QString();
+    }
+    return QStringLiteral("internet");
+}
+
+// Which a relay's name is, by what it led to (a relay set before Zirah
+// asked, or the default shown when a name is first set): the kind most of
+// its answers are, "internet" when as many are each; "" when none is either
+inline QString whereOf(const QList<QHostAddress> &found)
+{
+    int office = 0, internet = 0;
+    for (const QHostAddress &a : found) {
+        const QString k = addressKind(a);
+        office += k == QLatin1String("office");
+        internet += k == QLatin1String("internet");
+    }
+    if (!office && !internet) return {};
+    return office > internet ? QStringLiteral("office") : QStringLiteral("internet");
+}
+
 struct Want {
     QString program;      // the line's own file
     uint owner = 0;       // who turned remote desktop on (the line runs as them)

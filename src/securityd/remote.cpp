@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "remote.h"
 
+#include "linerules.h"
+
 #include "secondstep.h"
 
 #include <openssl/crypto.h>
@@ -158,7 +160,15 @@ QJsonObject RemoteAccess::saved() const
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
         {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter}, {"second", m_second},
-        {"relay", hasRelay() ? QJsonObject{{"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key}} : QJsonObject()}};
+        {"relay", hasRelay() ? relayJson(m_relay) : QJsonObject()}};
+}
+
+QJsonObject RemoteAccess::relayJson(const Relay &r)
+{
+    QJsonObject o{{"host", r.host}, {"port", r.port}, {"key", r.key}};
+    if (!r.where.isEmpty()) o.insert(QStringLiteral("where"), r.where);
+    if (r.guessed) o.insert(QStringLiteral("guessed"), true);
+    return o;
 }
 
 void RemoteAccess::setEndAfter(int seconds)
@@ -480,6 +490,7 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             // (the relay: as set, what its lookups found, and its link as the line says)
             {"relay", QJsonObject{
                 {"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key},
+                {"where", m_relay.where}, {"guessed", m_relay.guessed}, {"keptOut", m_relayKeptOut},
                 {"addresses", QJsonArray::fromStringList(relayAddresses())}, {"found", m_relayFound == QLatin1String("yes") && relayIps().isEmpty() ? QStringLiteral("no") : m_relayFound},
                 {"used", relayUsed(networkId)},
                 {"state", m_relayLine.state}, {"why", m_relayLine.why}, {"via", m_relayLine.via},
@@ -964,6 +975,12 @@ void RemoteAccess::doorLog(uint uid, const QString &text)
 
 namespace {
 // (the relay's own words in the log: its host, and its port when it isn't 443)
+QString whereWords(const QString &where)
+{
+    return where == QLatin1String("office") ? QStringLiteral("inside the office") : where == QLatin1String("internet") ? QStringLiteral("on the internet")
+                                                                                                                       : QStringLiteral("by its numbers");
+}
+
 QString hostWithPort(const QString &host, int port)
 {
     const QString h = host.contains(u':') ? u'[' + host + u']' : host;
@@ -972,17 +989,8 @@ QString hostWithPort(const QString &host, int port)
 
 bool odd(const QHostAddress &a)
 {
-    // Not a relay anywhere: this computer itself, nowhere, a group, or only
-    // the wire it's on; and RFC 6666's discard prefix, where the line keeps
-    // the relay's flows ([100::flow]:443)
-    if (a.isNull() || a.isLoopback() || a.isMulticast() || a.isLinkLocal() || a.isBroadcast()) return true;
-    if (a.protocol() == QAbstractSocket::IPv4Protocol) return (a.toIPv4Address() >> 24) == 0;
-    const Q_IPV6ADDR b = a.toIPv6Address();
-    bool zero = true;
-    for (int i = 0; i < 16; ++i) zero = zero && b[i] == 0;
-    if (zero) return true;
-    static const quint8 discard[8] = {0x01, 0x00, 0, 0, 0, 0, 0, 0};
-    return std::memcmp(b.c, discard, 8) == 0;
+    // Not a relay anywhere (linerules::noRelayAt)
+    return linerules::noRelayAt(a);
 }
 
 // An IPv6 address that only carries an IPv4 one: that IPv4 address
@@ -1117,10 +1125,16 @@ QString printOf(const QString &ed25519Hex, const QByteArray &mldsaPrivate)
 QString RemoteAccess::checkRelay(const QJsonObject &in, Relay *out)
 {
     const QString notOne = QStringLiteral("That isn’t a relay’s setting.");
+    static const QStringList fields{QStringLiteral("host"), QStringLiteral("port"), QStringLiteral("key"), QStringLiteral("where"), QStringLiteral("guessed")};
     for (auto it = in.begin(); it != in.end(); ++it)
-        if (it.key() != QLatin1String("host") && it.key() != QLatin1String("port") && it.key() != QLatin1String("key")) return notOne;
+        if (!fields.contains(it.key())) return notOne;
     const QJsonValue hv = in.value(QLatin1String("host")), pv = in.value(QLatin1String("port")), kv = in.value(QLatin1String("key"));
     if (!hv.isString() || !kv.isString() || (in.contains(QLatin1String("port")) && !pv.isDouble())) return notOne;
+    // Where it is, for a name: "office" or "internet" (none: set before
+    // Zirah asked, or numbers); "guessed", taken from a first lookup
+    const QJsonValue wv = in.value(QLatin1String("where")), gv = in.value(QLatin1String("guessed"));
+    if (in.contains(QLatin1String("where")) && wv != QLatin1String("office") && wv != QLatin1String("internet")) return notOne;
+    if (in.contains(QLatin1String("guessed")) && !gv.isBool()) return notOne;
 
     // The host: a name (letters, digits and hyphens, in parts of 1 to 63
     // between dots, 253 in all) or an address, IPv4 as four numbers or IPv6
@@ -1135,7 +1149,8 @@ QString RemoteAccess::checkRelay(const QJsonObject &in, Relay *out)
     if (host.endsWith(u'.') && !host.contains(u':')) host.chop(1);
     if (host.isEmpty() || host.size() > 253) return badHost;
     static const QRegularExpression numbers(QStringLiteral("^[0-9.]+\\z"));
-    if (host.contains(u':') || numbers.match(host).hasMatch()) {
+    const bool byNumbers = host.contains(u':') || numbers.match(host).hasMatch();
+    if (byNumbers) {
         const QHostAddress a = plainAddress(literal(host));
         if (a.isNull()) return badHost;
         if (odd(a)) return QStringLiteral("That address is this computer itself, or not one another computer can have.");
@@ -1165,18 +1180,35 @@ QString RemoteAccess::checkRelay(const QJsonObject &in, Relay *out)
     const QString key = kv.toString().trimmed().toLower();
     if (!hexOf(key, 32) || weakKey(QByteArray::fromHex(key.toLatin1())))
         return QStringLiteral("The relay’s key is 64 digits and letters a to f: zirah-relay key prints it on the relay.");
-    if (out) *out = Relay{host, port, key};
+    // (numbers work either way: nothing is looked up, so nothing to hold them to)
+    if (out) *out = byNumbers ? Relay{host, port, key} : Relay{host, port, key, wv.toString(), gv.toBool() && !wv.toString().isEmpty()};
     return {};
 }
 
-QList<QHostAddress> RemoteAccess::usable(const QList<QHostAddress> &found, const QList<QHostAddress> &keep)
+QString RemoteAccess::relayKeeps(const QHostAddress &found, const QString &key, const QString &where)
+{
+    // (KEY: the relay it's for, as W9's rules will name relays; each is held
+    // to its own WHERE alike for now)
+    Q_UNUSED(key)
+    const QHostAddress a = plainAddress(found);
+    if (a.isNull() || ownAddresses().contains(a)) return QStringLiteral("no");
+    const QString kind = linerules::addressKind(a);
+    if (kind.isEmpty()) return QStringLiteral("no");
+    return kind == where ? QString() : kind;
+}
+
+QList<QHostAddress> RemoteAccess::usable(const QList<QHostAddress> &found, const QString &where, const QList<QHostAddress> &keep, const QString &key,
+                                         QString *keptOut)
 {
     QList<QHostAddress> all;
-    const QList<QHostAddress> own = ownAddresses();
     for (const QHostAddress &f : found) {
+        const QString kept = relayKeeps(f, key, where);
+        if (!kept.isEmpty()) {
+            if (keptOut && kept != QLatin1String("no")) *keptOut = kept;
+            continue;
+        }
         const QHostAddress a = plainAddress(f);
-        if (a.isNull() || odd(a) || own.contains(a) || all.contains(a)) continue;
-        all << a;
+        if (!all.contains(a)) all << a;
     }
     QList<QHostAddress> out;
     for (const QHostAddress &a : keep)
@@ -1234,6 +1266,7 @@ void RemoteAccess::relayGone()
     m_relayAsk = 0;
     m_relayNext = 0;
     m_relayToldFailed = m_relayToldUnreachable = false;
+    m_relayKeptOut.clear();
     m_relayLine = {};
     const QHostAddress a = hasRelay() ? literal(m_relay.host) : QHostAddress();
     if (!a.isNull()) {
@@ -1267,17 +1300,22 @@ QString RemoteAccess::setRelay(const QJsonObject &in, uint uid)
     // loaded, as addresses come and go with networks)
     if (const QHostAddress a = literal(r.host); !a.isNull() && ownAddresses().contains(a))
         return QStringLiteral("That address is this computer itself, or not one another computer can have.");
+    // A name's: inside the office or on the internet, said by the one who
+    // sets it (and so no longer a guess)
+    if (literal(r.host).isNull() && r.where.isEmpty()) return QStringLiteral("Say whether the relay is inside the office or on the internet.");
+    r.guessed = false;
     if (r == m_relay) return {};
-    const bool other = r.host != m_relay.host || r.key != m_relay.key;
+    // (the same name held to the other kind: looked up again)
+    const bool other = r.host != m_relay.host || r.key != m_relay.key || r.where != m_relay.where;
     const bool had = hasRelay();
     m_relay = r;
     if (other) relayGone();   // (only the port: the same addresses, at the new port)
     else m_relayLine = {};
     // (its key and addresses only for the one who set it, and remote
     // desktop's owner: as in the status)
-    const QString said = (had ? QStringLiteral("Zirah Remote’s relay is %1 now (its key begins %2), changed by %3")
-                              : QStringLiteral("Zirah Remote goes through the relay %1 now (its key begins %2), set by %3"))
-                             .arg(relayShown(), m_relay.key.left(16), userName(uid));
+    const QString said = (had ? QStringLiteral("Zirah Remote’s relay is %1 now (%2; its key begins %3), changed by %4")
+                              : QStringLiteral("Zirah Remote goes through the relay %1 now (%2; its key begins %3), set by %4"))
+                             .arg(relayShown(), whereWords(m_relay.where), m_relay.key.left(16), userName(uid));
     emit logged(QStringLiteral("remote"), said, qint64(uid));
     if (m_desktop.on && m_desktop.owner != uid) emit logged(QStringLiteral("remote"), said, qint64(m_desktop.owner));
     if (m_relayIps.isEmpty() && m_relayNet != QLatin1String("none") && relayUsed(m_relayNet) && literal(m_relay.host).isNull()) askRelay();
@@ -1352,10 +1390,15 @@ void RemoteAccess::lookedUp(quint64 ask, const QList<QHostAddress> &found, const
     // the addresses found last stay, and it's asked again in a minute
     const bool none = error == QLatin1String("org.freedesktop.resolve1.NoSuchRR")
                       || error.startsWith(QLatin1String("org.freedesktop.resolve1.DnsError.NXDOMAIN"));
+    const Relay relayBefore = m_relay;
+    const QString keptOutBefore = m_relayKeptOut;
+    if (error.isEmpty() && m_relay.where.isEmpty()) guessWhere(found);
     if (error.isEmpty() || none) {
         // (the ones it had first, as name servers turn them round: the same
-        // addresses in another order change nothing for the line)
-        m_relayIps = error.isEmpty() ? usable(found, before) : QList<QHostAddress>();
+        // addresses in another order change nothing for the line); those of
+        // the other kind than the relay's kept out, and said
+        m_relayKeptOut.clear();
+        m_relayIps = error.isEmpty() ? usable(found, m_relay.where, before, m_relay.key, &m_relayKeptOut) : QList<QHostAddress>();
         m_relayFound = m_relayIps.isEmpty() ? QStringLiteral("no") : QStringLiteral("yes");
     } else if (m_relayIps.isEmpty()) {
         m_relayFound = QStringLiteral("failed");
@@ -1369,13 +1412,40 @@ void RemoteAccess::lookedUp(quint64 ask, const QList<QHostAddress> &found, const
         b.sort();
         if (a != b) emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: the relay %1 is at %2").arg(relayShown(), relayIps().join(QStringLiteral(", "))),
                                 qint64(m_desktop.owner));
-    } else if (!m_relayToldFailed) {
+    } else if (!m_relayToldFailed && m_relayKeptOut.isEmpty()) {
+        // (answers all of the other kind: said below, as that)
         m_relayToldFailed = true;
         emit logged(QStringLiteral("remote"), m_relayFound == QLatin1String("no")
                                                   ? QStringLiteral("Zirah Remote: the relay’s name %1 has no address; it’s looked up again each minute").arg(m_relay.host)
                                                   : QStringLiteral("Zirah Remote: couldn’t look up the relay %1 (no answer from the network’s name servers); it’s tried again each minute").arg(m_relay.host));
     }
-    if (m_relayIps != before || m_relayFound != foundBefore) emit changed();
+    if (!m_relayKeptOut.isEmpty() && m_relayKeptOut != keptOutBefore)
+        emit logged(QStringLiteral("remote"),
+                    (m_relayKeptOut == QLatin1String("office")
+                         ? QStringLiteral("Zirah Remote: the relay’s name %1 now points inside the office, but the relay is set as on the internet: those answers aren’t used")
+                         : QStringLiteral("Zirah Remote: the relay’s name %1 now points to the internet, but the relay is set as inside the office: those answers aren’t used"))
+                        .arg(m_relay.host),
+                    qint64(m_desktop.owner));
+    if (m_relayIps != before || m_relayFound != foundBefore || m_relayKeptOut != keptOutBefore || !(m_relay == relayBefore)) emit changed();
+}
+
+void RemoteAccess::guessWhere(const QList<QHostAddress> &found)
+{
+    // A relay's name set before Zirah asked where it is (0.9.13): taken
+    // from its first lookup, once, and kept (saved) until an administrator
+    // says; this computer's own addresses aside
+    QList<QHostAddress> others;
+    const QList<QHostAddress> own = ownAddresses();
+    for (const QHostAddress &f : found) if (!own.contains(plainAddress(f))) others << plainAddress(f);
+    const QString where = linerules::whereOf(others);
+    if (where.isEmpty()) return;
+    m_relay.where = where;
+    m_relay.guessed = true;
+    emit logged(QStringLiteral("remote"),
+                QStringLiteral("Zirah Remote: the relay %1 was set up before Zirah asked where it is; its first lookup points %2, so it’s taken to be %3 "
+                               "until an administrator says (Control Panel › Remote access › Relay)")
+                    .arg(relayShown(), where == QLatin1String("office") ? QStringLiteral("inside the office") : QStringLiteral("to the internet"), whereWords(where)),
+                qint64(m_desktop.owner));
 }
 
 bool RemoteAccess::relayFromDoor(const QJsonObject &said)
