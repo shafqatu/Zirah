@@ -11,6 +11,7 @@
 #include "tools.h"
 #include "../common/devboard.h"
 #include "../common/passwordwait.h"
+#include "../common/buscaller.h"
 #include "../common/protectedcaller.h"
 #include "../keyring/secure.h"
 #include "../capture/trust.hpp"
@@ -1694,10 +1695,11 @@ void Service::FirewallLoaded()
 void Service::CastDoor(uint port, const QString &peer, bool open)
 {
     if (!calledFromDBus()) return;
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    const uint uid = callerUid();
+    // Its user and its process in one answer (kNoCaller and pid 0 when the bus can't say)
+    const zirah::BusCaller who = zirah::busCaller(connection(), message());
+    const uint uid = who.uid, pid = who.pid;
     const QHostAddress address(peer);
-    if (!pid.isValid() || uid < 1000 || uid == kNoCaller || !isCastProgram(pid.value())) {
+    if (!who.known() || uid < 1000 || uid == kNoCaller || !isCastProgram(pid)) {
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's Cast opens Cast's doors."));
         return;
     }
@@ -1711,12 +1713,12 @@ void Service::CastDoor(uint port, const QString &peer, bool open)
         scanListeners();   // see Cast's new listener now, not in two seconds
         bool listening = false;
         for (const Listener &l : std::as_const(m_listeners))
-            listening = listening || (l.pid == pid.value() && l.port == port && l.proto == QLatin1String("tcp"));
+            listening = listening || (l.pid == pid && l.port == port && l.proto == QLatin1String("tcp"));
         if (!listening) {
             sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Cast isn't listening on port %1.").arg(port));
             return;
         }
-        m_castDoors.insert(key, CastDoorEntry{address.toString(), quint16(port), pid.value(), now()});
+        m_castDoors.insert(key, CastDoorEntry{address.toString(), quint16(port), pid, now()});
     } else {
         m_castDoors.remove(key);
     }
@@ -1787,15 +1789,16 @@ QString hostPattern(QString h)
 bool Service::fromCloudService()
 {
     if (!calledFromDBus()) return true;
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    const uint uid = callerUid();
-    bool ok = pid.isValid() && uid >= 1000 && uid != kNoCaller && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid.value())).symLinkTarget() == kCloudService;
+    // Its user and its process in one answer (kNoCaller and pid 0 when the bus can't say)
+    const zirah::BusCaller who = zirah::busCaller(connection(), message());
+    const uint uid = who.uid, pid = who.pid;
+    bool ok = who.known() && uid >= 1000 && uid != kNoCaller && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid)).symLinkTarget() == kCloudService;
     if (ok) {
-        QFile status(QStringLiteral("/proc/%1/status").arg(pid.value()));
+        QFile status(QStringLiteral("/proc/%1/status").arg(pid));
         ok = status.open(QIODevice::ReadOnly);
         for (const QByteArray &line : status.readAll().split('\n'))
             if (line.startsWith("TracerPid:") && line.mid(10).trimmed() != "0") ok = false;
-        QFile environ(QStringLiteral("/proc/%1/environ").arg(pid.value()));
+        QFile environ(QStringLiteral("/proc/%1/environ").arg(pid));
         ok = ok && environ.open(QIODevice::ReadOnly);
         for (const QByteArray &kv : environ.read(1 << 20).split('\0'))
             if (kv.startsWith("LD_")) ok = false;
@@ -1881,15 +1884,16 @@ void Service::CloudHosts(const QString &json)
 bool Service::fromPhoneBridge()
 {
     if (!calledFromDBus()) return true;
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    const uint uid = callerUid();
-    bool ok = pid.isValid() && uid >= 1000 && uid != kNoCaller && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid.value())).symLinkTarget() == kPhoneBridge;
+    // Its user and its process in one answer (kNoCaller and pid 0 when the bus can't say)
+    const zirah::BusCaller who = zirah::busCaller(connection(), message());
+    const uint uid = who.uid, pid = who.pid;
+    bool ok = who.known() && uid >= 1000 && uid != kNoCaller && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid)).symLinkTarget() == kPhoneBridge;
     if (ok) {
-        QFile status(QStringLiteral("/proc/%1/status").arg(pid.value()));
+        QFile status(QStringLiteral("/proc/%1/status").arg(pid));
         ok = status.open(QIODevice::ReadOnly);
         for (const QByteArray &line : status.readAll().split('\n'))
             if (line.startsWith("TracerPid:") && line.mid(10).trimmed() != "0") ok = false;
-        QFile environ(QStringLiteral("/proc/%1/environ").arg(pid.value()));
+        QFile environ(QStringLiteral("/proc/%1/environ").arg(pid));
         ok = ok && environ.open(QIODevice::ReadOnly);
         for (const QByteArray &kv : environ.read(1 << 20).split('\0'))
             if (kv.startsWith("LD_")) ok = false;
@@ -1968,9 +1972,10 @@ void Service::NearbyHere(int seconds)
 void Service::LudoHere(int seconds)
 {
     if (!calledFromDBus()) return;
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    const uint uid = callerUid();
-    if (!pid.isValid() || uid < 1000 || uid == kNoCaller || !isProgram(pid.value(), kLudoProgram)) {
+    // Its user and its process in one answer (kNoCaller and pid 0 when the bus can't say)
+    const zirah::BusCaller who = zirah::busCaller(connection(), message());
+    const uint uid = who.uid, pid = who.pid;
+    if (!who.known() || uid < 1000 || uid == kNoCaller || !isProgram(pid, kLudoProgram)) {
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's Ludo opens Ludo's door."));
         return;
     }
@@ -1982,7 +1987,7 @@ void Service::LudoHere(int seconds)
     scanListeners();   // see Ludo's listener now, not in two seconds
     bool hosting = false;
     for (const Listener &l : std::as_const(m_listeners))
-        hosting = hosting || (l.pid == pid.value() && l.who.uid == uid && l.proto == QLatin1String("tcp") && isLudoDoor(l));
+        hosting = hosting || (l.pid == pid && l.who.uid == uid && l.proto == QLatin1String("tcp") && isLudoDoor(l));
     if (!hosting) {
         sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Ludo isn't hosting a game."));
         return;
@@ -2179,14 +2184,16 @@ void Service::applyTravel()
 
 void Service::SetTravel(bool away)
 {
-    const uint uid = callerUid();
+    // Whose trip, and whether the travel engine asks, from one answer (kNoCaller
+    // and pid 0 when the bus can't say; uid 0 when not asked over the bus, as callerUid())
+    const zirah::BusCaller who = calledFromDBus() ? zirah::busCaller(connection(), message()) : zirah::BusCaller();
+    const uint uid = calledFromDBus() ? who.uid : 0;
     const auto set = [this, uid, away] {
         if (!m_travel.setAway(uid, away)) return;
         log(QStringLiteral("level"), away ? QStringLiteral("Travelling: the stricter locks are on") : QStringLiteral("Home from a trip: the locks are as they were before"));
         applyTravel();
     };
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    const bool engine = pid.isValid() && zirah_trust::runs_plainly(pid_t(pid.value()), "/usr/libexec/zirah/zirah-travel-engine");
+    const bool engine = who.known() && zirah_trust::runs_plainly(pid_t(who.pid), "/usr/libexec/zirah/zirah-travel-engine");
     if (!away && engine) return set();
     authorize(away ? QStringLiteral("org.zirah.security.answer") : QStringLiteral("org.zirah.security.travel"), set, !away);
 }
@@ -3248,10 +3255,10 @@ void Service::SetMeteredWaits(const QString &json)
 uint Service::callerUid() const
 {
     // A caller the bus can't name any more (it sent the call and left at
-    // once) is nobody, never root: a failed answer reads as 0
+    // once) is nobody, kNoCaller, never root (src/common/buscaller.h)
+    static_assert(kNoCaller == zirah::BusCaller::kNobody);
     if (!calledFromDBus()) return 0;
-    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
-    return who.isValid() ? who.value() : kNoCaller;
+    return zirah::busCaller(connection(), message()).uid;
 }
 
 // Answers are the person's, given in the shell's own cards. Any program of

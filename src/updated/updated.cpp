@@ -1,4 +1,5 @@
 #include "updated.h"
+#include "../common/buscaller.h"
 #include "../common/passwordwait.h"
 
 #include <QCryptographicHash>
@@ -1510,10 +1511,10 @@ void Updates::setError(const QString &text)
 uint Updates::callerUid() const
 {
     // A caller the bus can't name any more (it sent the call and left at
-    // once) is nobody, never root: a failed answer reads as 0
+    // once) is nobody, kNoCaller, never root (src/common/buscaller.h)
+    static_assert(kNoCaller == zirah::BusCaller::kNobody);
     if (!calledFromDBus()) return 0;
-    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
-    return who.isValid() ? who.value() : kNoCaller;
+    return zirah::busCaller(connection(), message()).uid;
 }
 
 // Ask polkit whether the caller may do this, then do it and reply. The reply
