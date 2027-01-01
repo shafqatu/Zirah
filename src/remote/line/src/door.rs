@@ -1573,7 +1573,7 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
     let mut going: Option<Going> = None;
     let mut last = 0u32;
     // Sent whole and not answered yet: (number, what), oldest first
-    let mut waiting: std::collections::VecDeque<(u32, u8)> = Default::default();
+    let mut waiting: Waiting<quinn::SendStream> = Waiting::default();
     // (the rules' name of what's going: print or send)
     let part = |what: u8| if what == kind::PRINT { crate::desk::PRINT } else { crate::desk::SEND };
     loop {
@@ -1585,6 +1585,19 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                 if let Some(mut g) = going.take() {
                     let _ = g.s.reset(1u32.into());
                     told(&mut w, g.n, false, "off").await;
+                }
+            }
+            // …or while one sent whole waits for the app's word: what the app
+            // doesn't have yet of it is stopped, and the shell hears "off" (one
+            // that's all there already waits on for its word; the review's L5)
+            _ = cut.until_off(crate::desk::PRINT), if waiting.kept(kind::PRINT) => {
+                for (n, mut s) in waiting.off(kind::PRINT) {
+                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; } else { waiting.add(n, kind::PRINT, None); }
+                }
+            }
+            _ = cut.until_off(crate::desk::SEND), if waiting.kept(kind::SEND) => {
+                for (n, mut s) in waiting.off(kind::SEND) {
+                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; } else { waiting.add(n, kind::SEND, None); }
                 }
             }
             m = frames.recv() => {
@@ -1687,10 +1700,11 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                             if let Some(s) = s.as_mut() { let _ = s.reset(1u32.into()); }
                             if wrote.is_err() {
                                 // (two minutes without room for a piece: it isn't read)
+
                                 told(&mut w, n, false, "error").await;
                             } else {
                                 // (the app stopped it: its word may still come; if it doesn't, the shell gives up on it)
-                                remember(&mut waiting, n, what);
+                                waiting.add(n, what, None);
                             }
                             continue;
                         }
@@ -1698,6 +1712,12 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                     }
                     back::END if going.as_ref().is_some_and(|g| g.n == n) => {
                         let Some(mut g) = going.take() else { continue };
+                        // (its part turned off since its last piece: not finished, stopped)
+                        if cut.off(part(g.what)) {
+                            let _ = g.s.reset(1u32.into());
+                            told(&mut w, n, false, "off").await;
+                            continue;
+                        }
                         let whole = match g.what {
                             kind::PRINT => carry::whole_pdf(&g.start, &g.tail),
                             _ => g.sent == g.size,
@@ -1711,7 +1731,8 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                             told(&mut w, n, false, "error").await;
                             continue;
                         }
-                        remember(&mut waiting, n, g.what);
+                        // (kept until the app's word on it: see Waiting)
+                        waiting.add(n, g.what, Some(g.s));
                     }
                     back::DROP if going.as_ref().is_some_and(|g| g.n == n) => {
                         if let Some(mut g) = going.take() {
@@ -1725,8 +1746,7 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                 let Some((k, n, ok, why)) = a else { break };
                 // (only a word on one that went, and only once)
                 let what = if k == kind::PRINT_GOT { kind::PRINT } else { kind::SEND };
-                if let Some(i) = waiting.iter().position(|x| *x == (n, what)) {
-                    waiting.remove(i);
+                if waiting.take(n, what) {
                     told(&mut w, n, ok, why).await;
                 } else if going.as_ref().is_some_and(|g| g.n == n && g.what == what) && !ok {
                     // (refused while it's going: no room, too big)
@@ -1745,11 +1765,56 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
 }
 
 /// Sent whole (or stopped by the app): its word should come. A few at most
-fn remember(waiting: &mut std::collections::VecDeque<(u32, u8)>, n: u32, what: u8) {
-    if waiting.len() >= 32 {
-        waiting.pop_front();
+/// Those sent whole (or stopped by the app) whose word should come, oldest
+/// first, 32 at most: (number, kind::PRINT or SEND, the stream of one sent
+/// whole, kept until its word so the rules turning its part off meanwhile can
+/// still stop what hasn't reached the app: the review's L5)
+struct Waiting<S>(std::collections::VecDeque<(u32, u8, Option<S>)>);
+
+impl<S> Default for Waiting<S> {
+    fn default() -> Self {
+        Waiting(Default::default())
     }
-    waiting.push_back((n, what));
+}
+
+impl<S> Waiting<S> {
+    fn add(&mut self, n: u32, what: u8, s: Option<S>) {
+        if self.0.len() >= 32 {
+            self.0.pop_front();
+        }
+        self.0.push_back((n, what, s));
+    }
+
+    /// Its word came: gone from here (its stream with it). False: not one waiting
+    fn take(&mut self, n: u32, what: u8) -> bool {
+        match self.0.iter().position(|x| x.0 == n && x.1 == what) {
+            Some(i) => {
+                self.0.remove(i);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Any of that kind with its stream kept
+    fn kept(&self, what: u8) -> bool {
+        self.0.iter().any(|x| x.1 == what && x.2.is_some())
+    }
+
+    /// That kind's turned off: those with their stream, taken out (the others wait on)
+    fn off(&mut self, what: u8) -> Vec<(u32, S)> {
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i < self.0.len() {
+            if self.0[i].1 == what && self.0[i].2.is_some() {
+                let (n, _, s) = self.0.remove(i).unwrap();
+                out.push((n, s.unwrap()));
+            } else {
+                i += 1;
+            }
+        }
+        out
+    }
 }
 
 async fn told<W: AsyncWrite + Unpin>(w: &mut W, n: u32, ok: bool, why: &str) {
@@ -1821,6 +1886,27 @@ impl Outbox {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sent_whole_kept_until_its_word() {
+        let mut w: Waiting<&str> = Waiting::default();
+        w.add(1, kind::PRINT, Some("pages 1"));
+        w.add(2, kind::SEND, Some("file 2"));
+        w.add(3, kind::PRINT, None);
+        assert!(w.kept(kind::PRINT) && w.kept(kind::SEND));
+        // Printing off: its streams come out to be stopped; the file and the
+        // one the app stopped itself (no stream) wait on for their words
+        assert_eq!(w.off(kind::PRINT), [(1, "pages 1")]);
+        assert!(!w.kept(kind::PRINT) && w.kept(kind::SEND));
+        assert!(!w.take(1, kind::PRINT), "stopped: its word is no longer waited for");
+        assert!(w.take(3, kind::PRINT) && w.take(2, kind::SEND));
+        assert!(!w.take(2, kind::SEND), "once");
+        // (32 at most: the oldest goes)
+        for n in 10..50 {
+            w.add(n, kind::SEND, None);
+        }
+        assert!(!w.take(10, kind::SEND) && w.take(49, kind::SEND));
+    }
 
     #[test]
     fn every_frame_gets_its_credit_back() {
