@@ -53,8 +53,17 @@ Column {
         hue: "#D97706"
         padding: 16
         Row {
+            id: heroRow
             width: parent.width
             spacing: 16
+            // (all three tiles wider when a word wouldn't fit even in smaller letters: never broken in two)
+            FontMetrics { id: countMetrics; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+            FontMetrics { id: countSmall; font.family: page.t.font; font.pixelSize: Theme.fs(8.5) }
+            function longest(words) { return Math.max(1, ...words.split(/\s+/).map(w => countMetrics.advanceWidth(w))) }
+            function longestSmall(words) { return Math.max(1, ...words.split(/\s+/).map(w => countSmall.advanceWidth(w))) }
+            // (measured at the smallest letters themselves: letters don't shrink evenly)
+            readonly property real tileW: Math.max(92, Math.ceil(Math.max(longestSmall(qsTr("usage reports sent")), longestSmall(qsTr("crash reports sent")), longestSmall(qsTr("problem report sent")),
+                                                                  longestSmall(qsTr("advertising IDs kept")))) + 16)
             Shape {
                 width: 54; height: 60
                 anchors.verticalCenter: parent.verticalCenter
@@ -64,7 +73,7 @@ Column {
                 ShapePath { fillColor: page.hue.ink; strokeColor: "transparent"; PathSvg { path: "M27 25.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z" } }
             }
             Column {
-                width: parent.width - 54 - 4 * 16 - 3 * 92      // the drawing, four gaps and three tiles
+                width: parent.width - 54 - 4 * 16 - 3 * heroRow.tileW      // the drawing, four gaps and three tiles
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Zirah sends nothing about how you use it"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
@@ -82,17 +91,23 @@ Column {
                                                  : { n: 0, label: qsTr("crash reports sent") },
                         { n: 0, label: qsTr("advertising IDs kept") }]
                 delegate: Rectangle {
+                    id: counter
                     required property var modelData
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 92; height: 70
+                    // (taller for words on three lines, Arabic's; a word longer than the tile gets
+                    // smaller letters, not broken in two)
+                    width: heroRow.tileW; height: Math.max(70, nums.implicitHeight + 12)
                     radius: page.c.itemRadius
                     color: page.c.mono ? page.c.bg : page.c.card
                     border.width: 1; border.color: page.c.mono ? page.c.text : page.hue.line
+                    readonly property real longestWord: heroRow.longest(String(counter.modelData.label))
                     Column {
+                        id: nums
                         anchors.centerIn: parent
                         width: parent.width - 10
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.n; color: page.hue.ink; font.family: page.t.font; font.pixelSize: Theme.fs(24); font.weight: Font.Bold }
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: modelData.label; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: modelData.label; color: page.c.muted; font.family: page.t.font
+                               font.pixelSize: Math.max(Theme.fs(8.5), Math.min(Theme.fs(10.5), Math.floor(Theme.fs(10.5) * (width - 3) / counter.longestWord))) }
                     }
                 }
             }

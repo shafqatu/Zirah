@@ -60,9 +60,13 @@ Grid {
             Item {
                 width: parent.width; height: 32
                 NetIconBox { width: 32; path: lc.icon; hue: lc.hue }
+                // (a long name gets smaller letters, then is cut short, before the pill and arrow)
                 Text { x: 44; anchors.verticalCenter: parent.verticalCenter; text: lc.title; color: sum.c.text
+                       width: Math.max(0, Math.min(implicitWidth, parent.width - 44 - lcTail.width - 8))
+                       elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(12))
                        font.family: sum.t.font; font.pixelSize: Theme.fs(14.5); font.weight: Font.DemiBold }
                 Row {
+                    id: lcTail
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     NetPill { visible: lc.pill !== ""; anchors.verticalCenter: parent.verticalCenter; text: lc.pill; tone: lc.pillTone }

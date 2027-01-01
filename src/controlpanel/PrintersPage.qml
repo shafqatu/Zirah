@@ -795,17 +795,20 @@ Column {
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
-                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 18; lineWidth: 2; color: page.hue.ink
+                PathIcon { id: foundIcon; anchors.verticalCenter: parent.verticalCenter; size: 18; lineWidth: 2; color: page.hue.ink
                            path: "M12 13.5h.01 M8.5 10a5 5 0 0 1 7 0 M5.5 7a9.5 9.5 0 0 1 13 0 M2.5 4a14 14 0 0 1 19 0" }
-                SectionTitle { anchors.verticalCenter: parent.verticalCenter; text: foundSection.anyUsb ? qsTr("FOUND NEARBY") : qsTr("FOUND ON THIS NETWORK")
+                SectionTitle { id: foundTitle; anchors.verticalCenter: parent.verticalCenter; text: foundSection.anyUsb ? qsTr("FOUND NEARBY") : qsTr("FOUND ON THIS NETWORK")
                                Accessible.role: Accessible.Heading; Accessible.name: foundSection.anyUsb ? qsTr("Found nearby") : qsTr("Found on this network") }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
+                    // (cut short before the links, not under them)
+                    width: Math.max(0, Math.min(implicitWidth, foundSection.width - foundLinks.width - 16 - foundIcon.width - foundTitle.width - 16)); elide: Text.ElideRight
                     text: Printing.looking ? qsTr("· still looking") : Printing.canLook ? qsTr("· starting to look…") : qsTr("· can’t look right now")
                     color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                 }
             }
             Row {
+                id: foundLinks
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 16
                 LinkText { font.pixelSize: Theme.fs(12); text: qsTr("Scan…"); onClicked: page.scan("") }
