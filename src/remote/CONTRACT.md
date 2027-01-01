@@ -762,9 +762,11 @@ the rules start as Zirah Remote was.
 
 | rule | what | from the start |
 |---|---|---|
-| `clipboard` | copying both ways, text and pictures | `true` |
-| `files` | files dropped on the app's window, and Files › Send to | `true` |
-| `printing` | printing on the app's computer | `true` |
+| `printing` | printing on the app's computer ("Printing on people's own computers") | `true` |
+| `filesFrom` | files from the Zirah to the app's computer: Files › Send to ("Files from the Zirah to people's computers") | `true` |
+| `filesTo` | files dropped on the app's window ("Files to the Zirah") | `true` |
+| `copyFrom` | copying from the Zirah, text and pictures ("Copy from the Zirah") | `true` |
+| `copyTo` | copying to the Zirah, text and pictures ("Copy to the Zirah") | `true` |
 | `sound` | the Zirah's sound on the app's computer | `true` |
 | `microphone` | the app's microphone (still off until asked, each time) | `true` |
 | `comeBack` | seconds a dropped session is kept, 120 to 28800 | `600` |
@@ -772,8 +774,18 @@ the rules start as Zirah Remote was.
 | `adminPairs` | pairing asks an administrator's password; `false`: the person signed in pairs with their own | `true` |
 | `logTo` | `""` (the log stays in Security Center) or the company's syslog server, `host[:port]`, port 6514 unless given | `""` |
 
-Control Panel › Remote access › Remote desktop shows them (RemoteRules.qml)
-and changes them with `SetRemoteRules(json)`: one or more names and their
+Files and copying go each way on their own (the board A13, decided 1 Jan:
+"I want users on the server not to print sensitive documents on their own
+computer, this should be admin controlled"): the same on one-person Zirahs,
+all on from the start. `remoterules::desksDefaults()` is the Zirah for desks'
+start (W8): printing and files from the Zirah off, the rest on. The names
+`clipboard` and `files` (0.9.14 before A13) are no longer rules: a file
+with them is read as any unknown name is, ignored and shown.
+
+Control Panel › Remote access › Remote desktop shows them (RemoteRules.qml:
+"To people's own computers" and "To the Zirah", a switch's line saying "Off ·
+set by an administrator" or "Set by your company") and changes them with
+`SetRemoteRules(json)`: one or more names and their
 values. A name that isn't a rule, a value of the wrong kind or out of range,
 or a rule the company's file sets is refused, with why, and nothing changes.
 What each change needs (polkit; the review's L5):
@@ -797,8 +809,9 @@ instead of `remote`, decided again after polkit too.
 
 The status's `desktop.rules`: the rules in force, with `own` (this Zirah's
 own), `set` (the names the company's file sets), `off` (the parts off, as the
-line names them: `clipboard`; `files` and `send` for `files`; `print`;
-`sound`; `mic`), `company` (below) and `log` (`{state: off | connecting |
+line names them: `clipboard` for both copy ways, or `copy-from` / `copy-to`
+for one; `send` for `filesFrom`; `files` for `filesTo`; `print`; `sound`;
+`mic`), `company` (below) and `log` (`{state: off | connecting |
 up | down | none, why, held, dropped, address, addresses}`).
 
 **At both ends, twice.** The shell hands the line `off` in `start` and
@@ -809,8 +822,12 @@ if the line said it (`remoteparts.h` allowed), doesn't start the clipboard,
 the file keeper, the printer or Send to, or the sound helper for one that's
 off, and holds the microphone off. The clipboard, which older apps use
 without a desk name, is dropped by the line both ways, and the shell's
-RemoteClip isn't started. With the clipboard off, typed text (TEXT) is what
-typing gives, not a paste by another road (the review's L7): 32 letters a
+RemoteClip isn't started, when both copy ways are off; one way off, the line
+drops that way (`copy-from`: CLIPBOARD and pictures to the app; `copy-to`:
+the app's CLIPBOARD, pictures and CLIP to the Zirah), RemoteClip takes no
+copy the other way (`start`/`turnOff` with the ways), and the app's end sends
+none (`Session::copy_to`, `copy_from`). With copying to the Zirah off, typed
+text (TEXT) is what typing gives, not a paste by another road (the review's L7): 32 letters a
 piece at most (Unicode's, so an input method's phrase in Chinese, a Hindi or
 Arabic word fits), 16 letters a second after a burst of 32.
 
@@ -827,8 +844,10 @@ file dropped on the window stops (its stream stopped, the file dropped); a
 copy waiting to go is dropped. It drops what still comes of it (sound:
 `to_screen::SOUND [0]`) and tells each app TURNED_OFF `{"off": [the parts
 newly off]}`; the app stops them too
-(`Session::has`, `clipboard`) and its page says which, with a row under the
-connection's details. An older app (remote-v0.1.0, v0.1.1) skips the kind
+(`Session::has`, `copy_from`, `copy_to`) and its page says which ("Stopped:
+the Zirah's administrator turned this off." when something was going), with
+a row under the connection's details. The app drops pages waiting for Print…
+when printing goes off, and stops the file coming when Send to does. An older app (remote-v0.1.0, v0.1.1) skips the kind
 and finds the parts gone. Turned on again, a part is for connections from
 then: those in keep it off until they connect again. The log says each.
 
@@ -1670,10 +1689,27 @@ gets `.txt` after its name), never in place of one there ("name (2).txt"),
 marked as from elsewhere as the system marks downloads (a Mac's quarantine,
 Windows' Zone.Identifier ZoneId=3; a file that can't be marked isn't kept:
 `error`; Linux, where the file system takes it, `user.xdg.origin.url`
-`zirah-remote://<Zirah>/`). A file goes straight in while the app's window
-has the keys and the person did something in it in the last 30 s; else the
-app's card asks first, Accept or Decline, while it comes (Decline, or no
-answer within 9 minutes of its end: `stopped`). Only the person's own
+`zirah-remote://<Zirah>/`). As the person chose for that Zirah.
+
+**Files and pages from this Zirah** (the app's own choice for each paired
+Zirah, under the Zirah's rules; the board A13, layer 2): Ask, Always or
+Never, on the Zirah's card in Your Zirahs and in the connection's details,
+kept with the pairing (zirahs.json `fromZirah`; none kept, or one it doesn't
+know, is Ask; pairing again starts at Ask). A change acts at once.
+- **Ask**: every file waits for the card's Accept or Decline while it comes,
+  even while the window is in use (Decline, or no answer within 9 minutes
+  of its end: `stopped`); pages wait for Print… as always.
+- **Always**: files go straight into Downloads (one at a time, the room
+  check and the mark as ever); pages still wait for Print…. Chosen while a
+  file waits for Accept, it's taken.
+- **Never**: the app's HELLO leaves `print` and `send` out of its `desk` for
+  that Zirah (`desk::app_never_back`, `app_offer_to`), so it has no "On
+  <computer>" printer and no Send to for it; chosen while connected, what
+  comes is refused (`stopped`), the file coming stops and the pages waiting
+  go, and the next connection doesn't offer them.
+Where the Zirah's rules keep them off (its `off` when it was last reached,
+zirahs.json `rulesOff`), the choice is greyed with "Turned off on this Zirah
+by its administrator" for both, or says which for one. Only the person's own
 regular files (no folder, device or pipe; a link chosen is the file it
 points to; 16 GiB at most each, 1000 at once). The shell's notification says
 how it went.
