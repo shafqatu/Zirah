@@ -400,6 +400,6 @@
     <!-- Locked, unlocked, or a program's grace began or ended: GetStatus again. -->
     <signal name="StateChanged"/>
     <!-- Something in a box's own keyring changed: BoxItems again (Lockers). -->
-    <signal name="BoxItemsChanged"><arg name="box" type="s"/></signal>
+    <signal name="BoxItemsChanged"><arg name="box" type="s" direction="out"/></signal>
   </interface>
 </node>
