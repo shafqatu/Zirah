@@ -52,6 +52,51 @@ const MOST_OWN: usize = relay::MOST_KEYS - 1;
 /// secret and hear that it kept it (knock_at_pairing, 15 s at most)
 const PAIRING_FINISHES: Duration = Duration::from_secs(20);
 
+/// How long rebuild_knock keeps the public key for a live connection's later
+/// packets, at most: each rebuild, and its end, set it again (PublicHeld)
+const PUBLIC_LIVE_AT_MOST: Duration = Duration::from_secs(366 * 24 * 3600);
+
+/// Connections the public key's knock let in (apps paired before 0.1.1),
+/// live now, by way in. One that comes to hold its own knock on the way
+/// (KNOCK at sign-in, then KNOCK_GOT) goes on knocking as it began, so when
+/// that leaves no pairing knocking the old way, rebuild_knock keeps the key
+/// for their later packets alone (never a first packet: knock::Keys::find_after)
+#[derive(Default, Clone, Copy)]
+struct PublicLive {
+    direct: usize,
+    relay: usize,
+}
+
+/// One of those, while its connection lasts; the last one's end takes the
+/// public key away (when no pairing knocks the old way)
+struct PublicHeld {
+    st: Arc<State>,
+    relay: bool,
+}
+
+impl PublicHeld {
+    fn new(st: &Arc<State>, relay: bool) -> Self {
+        let mut n = st.public_live.lock().unwrap();
+        *if relay { &mut n.relay } else { &mut n.direct } += 1;
+        drop(n);
+        PublicHeld { st: st.clone(), relay }
+    }
+}
+
+impl Drop for PublicHeld {
+    fn drop(&mut self) {
+        let last = {
+            let mut n = self.st.public_live.lock().unwrap();
+            let c = if self.relay { &mut n.relay } else { &mut n.direct };
+            *c -= 1;
+            *c == 0
+        };
+        if last {
+            self.st.rebuild_knock();
+        }
+    }
+}
+
 /// To the shell
 #[derive(Debug)]
 pub enum ToShell {
@@ -158,6 +203,8 @@ struct State {
     window: StdMutex<Option<Window>>,
     /// When pairing last closed (PAIRING_FINISHES)
     pairing_closed: StdMutex<Option<Instant>>,
+    /// Connections the public key's knock let in, live now (PublicHeld)
+    public_live: StdMutex<PublicLive>,
     conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
     /// The ids of those through the relay
     relayed: StdMutex<std::collections::HashSet<String>>,
@@ -230,14 +277,31 @@ impl State {
             kept.push(r);
         }
         drop(peers);
+        let live = *self.public_live.lock().unwrap();
         let mut direct = knock::Keys::new(direct);
+        let mut through = knock::Keys::new(through);
+        if !old {
+            // (every pairing holds its own now, but the public key's knock let
+            // in a connection still live: its later packets alone, till it ends)
+            let until = Instant::now() + PUBLIC_LIVE_AT_MOST;
+            if live.direct > 0 {
+                direct = direct.with_after(knock::paired_key(&self.identity.ed25519), Which::Public, until);
+            }
+            if live.relay > 0 {
+                let r = knock::relay_key_bytes(&self.identity.ed25519);
+                through = through.with_after(knock::key_of(&r), Which::Public, until);
+                // (in the relay's KEYS still, or it forgets that flow: a new one
+                // it makes with it is dropped here, at its first packet)
+                kept.push(r);
+            }
+        }
         // (pairing just closed: its connection's later packets, a little while)
         let closed = *self.pairing_closed.lock().unwrap();
         if let Some(until) = closed.map(|t| t + PAIRING_FINISHES).filter(|u| !open && Instant::now() < *u) {
             direct = direct.with_after(knock::pairing_key(), Which::Pairing, until);
         }
         *self.knock_keys.write().unwrap() = direct;
-        *self.relay_knock_keys.write().unwrap() = knock::Keys::new(through);
+        *self.relay_knock_keys.write().unwrap() = through;
         // (sent to the relay as KEYS when they change)
         self.relay_keys.send_if_modified(|now| {
             if *now == kept {
@@ -418,6 +482,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         peers_changed: tokio::sync::Notify::new(),
         window: StdMutex::new(None),
         pairing_closed: StdMutex::new(None),
+        public_live: StdMutex::default(),
         conns: StdMutex::new(HashMap::new()),
         relayed: StdMutex::default(),
         to_shell,
@@ -760,6 +825,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if known {
         own = knock_fits(st, &conn, &mut send, knocked_with, &app_key, own, &address_text, path).await?;
     }
+    // (let in by the public key's knock: its later packets pass while it lasts)
+    let _public = (known && knocked_with == Some(Which::Public)).then(|| PublicHeld::new(st, matches!(via, Way::Relay(_))));
     let takes_knock = offers.iter().any(|o| o == "knock");
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
     let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,

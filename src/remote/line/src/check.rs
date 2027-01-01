@@ -535,6 +535,17 @@ async fn knocks(app: &Identity, older: &Identity, addr: SocketAddr, zirah: &Peer
             let right = got.as_ref() == Some(&secret_of(&hex(&older.ed25519)));
             let _ = s.knock_got().await;
             out.push((right && held(before + 1).await, "an app from before, updated: given its pairing's knock secret at sign-in, and kept".into()));
+            // (it was the last knocking the old way, and goes on knocking as it
+            // began: its connection still takes what it sends)
+            let _ = s.sign_in("right").await;
+            let mut signed = false;
+            while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(3), ev.recv()).await {
+                if let Event::SignIn { ok, .. } = e {
+                    signed = ok;
+                    break;
+                }
+            }
+            out.push((signed, "the last app knocking the old way, updated on its way in: its connection goes on (it signs in)".into()));
             let _ = input.send(Input::Bye).await;
         }
         Err(e) => out.push((false, format!("an app from before, updated: {e:?}"))),
@@ -611,10 +622,11 @@ pub async fn run() -> Vec<(bool, String)> {
     let Ok(saved) = saved else { return out };
     // Its knock secret, the pairing's own, given on the pairing connection
     let given = saved.peer.knock == secret_of(&hex(&app.ed25519));
-    let said = session.knock_got().await.is_ok();
+    // (let go at once after, as the app does: the word still gets there)
+    let said = session.knock_got_at_pairing().await.is_ok();
+    drop(session);
     let kept = held(1).await;
     out.push((given && said && kept, format!("a knock secret of its own, given when paired ({given}) and kept ({said}, {kept}): it knocks with that alone now")));
-    drop(session);
     let session = match Session::open(&app, addr, Some(&saved.peer), "Check App", "linux").await {
         Ok(s) => s,
         Err(e) => {

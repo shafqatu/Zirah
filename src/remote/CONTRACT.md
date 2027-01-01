@@ -209,6 +209,15 @@ closed.
   pairing's secret (5 s at most; none in time, and its first sign-in brings
   it). The app keeps it with the pairing, as its own private key is kept,
   then sends `0x16` KNOCK_GOT `{}`; from then on it knocks with it alone.
+  On the pairing connection it then waits (3 s at most) for the Zirah to
+  end that connection, as the line does once it has heard KNOCK_GOT: a
+  connection let go at once sends nothing more, and the word would be lost.
+  A connection that got its secret at sign-in goes on knocking as it began
+  (with the public key's): when that leaves no pairing `old`, the line
+  keeps the public key for the later packets of the connections it let in
+  that are still live (never a first packet), and only till they end;
+  through a relay the relay keeps it in KEYS meanwhile, or it would forget
+  the flow (a new flow it makes with it is dropped at the Zirah's side).
   The line tells the shell `knock-held {"key"}`, the shell the security
   service (`RemoteKnockHeld`, the shell's door only, as `RemotePaired`), which
   marks it `own`; the line has already stopped taking the public key for it.

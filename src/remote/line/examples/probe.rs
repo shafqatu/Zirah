@@ -104,7 +104,8 @@ async fn open(me: &Identity, addr: SocketAddr, peer: &Peer, name: &str) -> Resul
     }
 }
 
-/// A knock secret given: kept with the pairing, then said (unless PROBE_NO_GOT=1)
+/// A knock secret given: kept with the pairing, then said (unless PROBE_NO_GOT=1;
+/// at pairing, before the pairing connection is let go, as the app does)
 async fn kept_knock(s: &Session, secret: zirah_remote::keys::KnockSecret, when: &str) {
     let mut k = kept();
     if let Some(z) = k.zirah.as_mut() {
@@ -114,7 +115,7 @@ async fn kept_knock(s: &Session, secret: zirah_remote::keys::KnockSecret, when: 
     if std::env::var("PROBE_NO_GOT").is_ok_and(|v| v == "1") {
         println!("KNOCK SECRET given {when}, kept, NOT said");
     } else {
-        let said = s.knock_got().await.is_ok();
+        let said = if when == "at pairing" { s.knock_got_at_pairing().await } else { s.knock_got().await }.is_ok();
         println!("KNOCK SECRET given {when}, kept{}", if said { ", said" } else { ", saying it failed" });
     }
 }

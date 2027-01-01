@@ -733,6 +733,16 @@ impl Session {
         self.write_json(kind::KNOCK_GOT, &json!({})).await
     }
 
+    /// knock_got() on the pairing connection, then a wait (3 s at most) for
+    /// the Zirah to end that connection, as it does once it has heard it: a
+    /// connection let go here at once sends nothing more, and the word would
+    /// be lost (its first sign-in would say it then)
+    pub async fn knock_got_at_pairing(&self) -> Result<(), String> {
+        self.knock_got().await?;
+        let _ = tokio::time::timeout(Duration::from_secs(3), self.conn.closed()).await;
+        Ok(())
+    }
+
     fn why(k: u8, body: &[u8]) -> String {
         if k == kind::END || k == kind::PAIR_DONE {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) {

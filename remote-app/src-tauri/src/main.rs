@@ -520,10 +520,12 @@ async fn pair_wait(st: State<'_, App>) -> Result<serde_json::Value, Failure> {
             st.store.seen(&saved.id(), Some(&address), "", "", relay.as_deref(), path);
             // Its knock secret, kept with it now: the Zirah hears so on the
             // pairing connection, and takes only that from this app from now
-            // on (CONTRACT.md "A knock of its own"); a word lost, and its
-            // first knock with it says so
+            // on (CONTRACT.md "A knock of its own"); it waits a moment for the
+            // Zirah to end the pairing connection, so the word isn't lost as
+            // the session is let go here; a word lost still, and its first
+            // knock with it says so
             if knock {
-                let _ = session.knock_got().await;
+                let _ = session.knock_got_at_pairing().await;
             }
             Ok(saved.view())
         }
