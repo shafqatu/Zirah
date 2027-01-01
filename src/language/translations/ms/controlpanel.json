@@ -114,6 +114,7 @@
  "%1 free, %2 non-free": "%1 percuma, %2 tidak percuma",
  "%1 from %2 · since %3": "%1 daripada %2 · sejak %3",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 tidak mendapat jawapan: rahsia ketukannya tiada lagi pada Zirah ini. Lupakan dahulu di sini, kemudian pasangkan semula",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "%1 tidak mendapat jawapan: Zirah ini tidak dapat membaca rahsia ketukannya buat masa ini. Memulakan semula Zirah mungkin membantu; jika tidak, lupakan di sini, kemudian pasangkan semula",
  "%1 has more in it than a VPN’s files.": "%1 mengandungi lebih daripada fail sesebuah VPN.",
  "%1 in Drivers": "%1 dalam Pemacu",
  "%1 in Files": "%1 dalam Fail",

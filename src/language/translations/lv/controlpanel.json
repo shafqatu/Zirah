@@ -118,6 +118,7 @@
  "%1 free, %2 non-free": "%1 brīvi, %2 nebrīvi",
  "%1 from %2 · since %3": "%1 no %2 · kopš %3",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 nesaņem atbildi: tās klauvēšanas noslēpuma šajā Zirah vairs nav. Vispirms aizmirstiet to šeit, pēc tam atkal savienojiet pārī",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "%1 nesaņem atbildi: šis Zirah pašlaik nevar nolasīt tās klauvēšanas noslēpumu. Var palīdzēt Zirah restartēšana; ja nepalīdz, aizmirstiet to šeit, pēc tam atkal savienojiet pārī",
  "%1 has more in it than a VPN’s files.": "Failā %1 ir vairāk nekā VPN faili.",
  "%1 in Drivers": "%1 sadaļā Draiveri",
  "%1 in Files": "%1 sadaļā Faili",

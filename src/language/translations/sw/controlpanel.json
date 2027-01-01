@@ -114,6 +114,7 @@
  "%1 free, %2 non-free": "%1 huria, %2 si huria",
  "%1 from %2 · since %3": "%1 kutoka %2 · tangu %3",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 haipati jibu: siri yake ya kubisha hodi haipo tena kwenye Zirah hii. Isahau hapa kwanza, kisha uioanishe tena",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "%1 haipati jibu: Zirah hii haiwezi kusoma siri yake ya kubisha hodi kwa sasa. Kuanzisha upya Zirah kunaweza kusaidia; isiposaidia, isahau hapa, kisha uioanishe tena",
  "%1 has more in it than a VPN’s files.": "%1 ina zaidi ya faili za VPN.",
  "%1 in Drivers": "%1 kwenye Madereva",
  "%1 in Files": "%1 katika Faili",

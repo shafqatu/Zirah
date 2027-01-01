@@ -1163,7 +1163,8 @@ private slots:
         QCOMPARE(logged.size(), said);
         QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("lost"));
         // There but unreadable (broken here): none given, the file kept as it
-        // is, said once; readable again, given again
+        // is, said once, and shown as such (not "lost": forgetting it would
+        // lose a pairing that may read again: review L2); readable again, given again
         {
             QFile broken(knockFile(ed));
             QVERIFY(broken.open(QIODevice::WriteOnly));
@@ -1176,6 +1177,12 @@ private slots:
         QVERIFY(logged.last().at(1).toString().contains(QLatin1String("Laptop's knock secret can't be read on this computer, so it gets no answer; the file is kept as it is")));
         door();
         QCOMPARE(logged.size(), said + 1);
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("unreadable"));
+        // (one there that can't even be opened: the same)
+        QVERIFY(QFile::setPermissions(knockFile(ed), QFileDevice::WriteOwner));
+        if (::geteuid() != 0) QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("unreadable"));
+        QVERIFY(QFile::setPermissions(knockFile(ed), QFileDevice::ReadOwner | QFileDevice::WriteOwner));
+        QVERIFY(!shown().contains(QLatin1String("knockSecret")));
         {
             QFile fixed(knockFile(ed));
             QVERIFY(fixed.open(QIODevice::WriteOnly));

@@ -114,6 +114,7 @@
  "%1 free, %2 non-free": "%1 tự do, %2 không tự do",
  "%1 from %2 · since %3": "%1 từ %2 · từ %3",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 không nhận được phản hồi: bí mật gõ cửa của nó không còn trên Zirah này. Hãy quên nó ở đây trước, rồi ghép nối lại",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "%1 không nhận được phản hồi: Zirah này hiện không đọc được bí mật gõ cửa của nó. Khởi động lại Zirah có thể giúp ích; nếu không, hãy quên nó ở đây, rồi ghép nối lại",
  "%1 has more in it than a VPN’s files.": "%1 có nhiều thứ hơn các tệp của một VPN.",
  "%1 in Drivers": "%1 trong Trình điều khiển",
  "%1 in Files": "%1 trong Tệp",

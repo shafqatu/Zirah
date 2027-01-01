@@ -116,6 +116,7 @@
  "%1 free, %2 non-free": "%1 vapaata, %2 ei-vapaata",
  "%1 from %2 · since %3": "%1 koneelta %2 · alkaen %3",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 ei saa vastausta: sen koputussalaisuus ei ole enää tässä Zirahissa. Unohda se ensin täällä ja pariliitä se sitten uudelleen",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "%1 ei saa vastausta: tämä Zirah ei pysty juuri nyt lukemaan sen koputussalaisuutta. Zirahin käynnistäminen uudelleen voi auttaa; jos ei, unohda se täällä ja pariliitä se sitten uudelleen",
  "%1 has more in it than a VPN’s files.": "Kohteessa %1 on enemmän kuin VPN:n tiedostot.",
  "%1 in Drivers": "%1 Ajureissa",
  "%1 in Files": "%1 Tiedostoissa",

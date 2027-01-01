@@ -116,6 +116,7 @@
  "%1 free, %2 non-free": "%1 frie, %2 ikke-frie",
  "%1 from %2 · since %3": "%1 fra %2 · siden %3",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 får ikke noe svar: bankehemmeligheten dens er ikke lenger på denne Zirah-en. Glem den her først, og koble den sammen på nytt",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "%1 får ikke noe svar: denne Zirah-en kan ikke lese bankehemmeligheten dens akkurat nå. Det kan hjelpe å starte Zirah-en på nytt; hvis ikke, glem den her, og koble den sammen på nytt",
  "%1 has more in it than a VPN’s files.": "%1 inneholder mer enn et VPNs filer.",
  "%1 in Drivers": "%1 i Drivere",
  "%1 in Files": "%1 i Filer",

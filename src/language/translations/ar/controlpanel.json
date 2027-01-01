@@ -124,6 +124,7 @@
  "%1 free, %2 non-free": "%1 حر، %2 غير حر",
  "%1 from %2 · since %3": "%1 من %2 · منذ %3",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "لا يتلقى %1 أي رد: لم يعد سرّ طرقه على هذا الـ Zirah. انسَه هنا أولًا، ثم أقرنه من جديد",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "لا يتلقى %1 أي رد: لا يستطيع هذا الـ Zirah قراءة سرّ طرقه الآن. قد تفيد إعادة تشغيل الـ Zirah؛ وإن لم تُفد، فانسَه هنا، ثم أقرنه من جديد",
  "%1 has more in it than a VPN’s files.": "يحتوي %1 على أكثر من ملفات VPN.",
  "%1 in Drivers": "%1 في برامج التشغيل",
  "%1 in Files": "%1 في الملفات",

@@ -114,6 +114,7 @@
  "%1 free, %2 non-free": "%1 फ़्री, %2 नॉन-फ़्री",
  "%1 from %2 · since %3": "%2 से %1 · %3 से",
  "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 को कोई जवाब नहीं मिलता: इसका दस्तक का रहस्य अब इस Zirah पर नहीं है। पहले इसे यहाँ भूल जाएँ, फिर इसे दोबारा पेयर करें",
+ "%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again": "%1 को कोई जवाब नहीं मिलता: यह Zirah अभी इसका दस्तक का रहस्य पढ़ नहीं पा रहा है। Zirah को रीस्टार्ट करने से मदद मिल सकती है; अगर न मिले, तो इसे यहाँ भूल जाएँ, फिर इसे दोबारा पेयर करें",
  "%1 has more in it than a VPN’s files.": "%1 में VPN की फ़ाइलों से ज़्यादा कुछ है।",
  "%1 in Drivers": "ड्राइवर में %1",
  "%1 in Files": "फ़ाइलें में %1",

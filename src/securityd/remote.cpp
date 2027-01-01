@@ -795,15 +795,18 @@ void RemoteAccess::forgetUnused(qint64 t)
 QJsonArray RemoteAccess::publicApps(uint uid, const QJsonArray &apps)
 {
     // For Control Panel: who, not their ML-DSA keys (long, and only the door
-    // needs them), nor their knock secrets: only how they knock ("lost": one
-    // whose app holds its own, its secret not here to read, gets no answer)
+    // needs them), nor their knock secrets: only how they knock. One whose
+    // app holds its own gets no answer without its secret: "lost" when its
+    // file isn't there at all (only pairing it again helps), "unreadable" when
+    // it's there but can't be read now (it's kept, and may read again)
     QJsonArray out;
     for (const QJsonValue &v : apps) {
         const QJsonObject a = v.toObject();
         QString knock = knockOf(a);
         if (knock == QLatin1String("own")) {
-            QByteArray hex = readKnock(uid, a.value(QLatin1String("ed25519")).toString());
-            if (hex.isEmpty()) knock = QStringLiteral("lost");
+            const QString ed = a.value(QLatin1String("ed25519")).toString();
+            QByteArray hex = readKnock(uid, ed);
+            if (hex.isEmpty()) knock = knockMissing(uid, ed) ? QStringLiteral("lost") : QStringLiteral("unreadable");
             wipeBytes(hex);
         }
         out.append(QJsonObject{{"key", a.value(QLatin1String("ed25519"))}, {"name", a.value(QLatin1String("name"))},

@@ -817,6 +817,10 @@ Column {
                                 Text { visible: modelData.knock === "lost"; width: parent.width; wrapMode: Text.Wrap
                                        text: qsTr("%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again").arg(modelData.name)
                                        color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                                // (one whose knock secret is there but can't be read now: kept, so it may read again)
+                                Text { visible: modelData.knock === "unreadable"; width: parent.width; wrapMode: Text.Wrap
+                                       text: qsTr("%1 gets no answer: this Zirah can’t read its knock secret right now. Restarting the Zirah may help; if it doesn’t, forget it here, then pair it again").arg(modelData.name)
+                                       color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
                             }
                             Segmented {
                                 id: appMay

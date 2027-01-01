@@ -263,11 +263,17 @@ closed.
   to the old way): without its secret its app gets no answer, the log says
   so once ("…'s knock secret was lost on this computer; to connect it
   again, forget it on this Zirah first, then pair it again", or "…can't be
-  read…"), and Control Panel › Remote access shows it under the app ("<name>
-  gets no answer: its knock secret is gone from this Zirah. Forget it here
-  first, then pair it again"; the status says `knock` `lost`, never the
-  secret). A secret that can't be made (no randomness, a full disk): the
-  app is given none.
+  read…"), and Control Panel › Remote access shows it under the app. Its
+  file not there at all: "<name> gets no answer: its knock secret is gone
+  from this Zirah. Forget it here first, then pair it again" (the status
+  says `knock` `lost`). Its file there but unreadable (it can't be opened,
+  or what's in it isn't a secret): "<name> gets no answer: this Zirah
+  can't read its knock secret right now. Restarting the Zirah may help; if
+  it doesn't, forget it here, then pair it again" (`knock` `unreadable`:
+  the file is kept, and once it reads the app connects as before, so
+  forgetting it first would lose a pairing that may come back). The status
+  never has the secret. A secret that can't be made (no randomness, a full
+  disk): the app is given none.
 - **Going back to 0.9.13, and forward again**: 0.9.13's security service
   keeps each pairing as saved and changes it in place (what an app may do,
   when it was used), so `"knock": "own"` stays; one it pairs again is a new
