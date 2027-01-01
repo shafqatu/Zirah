@@ -840,6 +840,26 @@ pub(crate) fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
     InvokeResponseBody::Raw(b)
 }
 
+/// The Zirah's rules turned parts off while connected (CONTRACT.md "Rules"):
+/// they stop here too (the line drops what still comes of them), the page
+/// says which, and a window opened later knows them
+fn turned_off(st: &App, generation: u64, session: &Session, newly: Vec<String>) -> InvokeResponseBody {
+    if newly.iter().any(|n| n == "mic" || n == "sound") {
+        MIC_PRESSED.store(false, Ordering::Relaxed);
+    }
+    let desk = session.desk_now();
+    let all = session.turned_off();
+    if let Ok(mut f) = st.feeds.lock() {
+        if f.generation == generation {
+            if let Some(go) = f.go.as_mut().and_then(|g| g.as_object_mut()) {
+                go.insert("desk".into(), json!(desk));
+                go.insert("off".into(), json!(all));
+            }
+        }
+    }
+    json_msg(json!({"type": "turnedOff", "off": newly, "desk": desk, "all": all}))
+}
+
 /// The line's events to the page, as they come
 async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<InvokeResponseBody>, session: Arc<Session>, generation: u64) {
     let st = app.state::<App>();
@@ -890,8 +910,10 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 // screens: it says what screens it has, and shows another one, or more in more windows)
                 let view = session.offers.iter().any(|o| o == "view");
                 let screens = session.offers.iter().any(|o| o == "screens");
+                // (desk: what both ends do, less what the Zirah's rules turned
+                // off; off: those, for the page to say so: CONTRACT.md "Rules")
                 let go = json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder,
-                                "desk": session.desk.names(), "view": view, "screens": screens});
+                                "desk": session.desk_now(), "off": session.turned_off(), "view": view, "screens": screens});
                 if let Ok(mut f) = st.feeds.lock() {
                     if f.generation == generation {
                         f.go = Some(go.clone());
@@ -1007,6 +1029,7 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 }
                 json_msg(json!({"type": "mic", "on": on, "why": why}))
             }
+            Event::TurnedOff(newly) => turned_off(&st, generation, &session, newly),
             Event::Ended { why } => {
                 // The line dropped and the Zirah keeps the session: come back with its key
                 if dropped(&why) {
@@ -1536,7 +1559,10 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
     let work = {
         let live = st.live.lock().await;
         match live.as_ref() {
-            Some(Live { input: Some(tx), can_use: true, session, clips, .. }) => Some((tx.clone(), session.desk.has(line::desk::PICTURES), clips.clone())),
+            // (none while the Zirah's rules turn copying off)
+            Some(Live { input: Some(tx), can_use: true, session, clips, .. }) if session.clipboard() => {
+                Some((tx.clone(), session.has(line::desk::PICTURES), clips.clone()))
+            }
             _ => None,
         }
     };
@@ -1600,7 +1626,15 @@ async fn dragged(app: AppHandle, d: tauri::DragDropEvent) {
     let live = st.live.lock().await;
     // (only on the live page: signed in, the picture there)
     let Some(l) = live.as_ref().filter(|l| l.input.is_some()) else { return };
-    let no = if !l.can_use { "see" } else if !l.session.desk.has(line::desk::FILES) { "old" } else { "" };
+    let no = if !l.can_use {
+        "see"
+    } else if l.session.turned_off().iter().any(|o| o == line::desk::FILES) {
+        "rules"
+    } else if !l.session.has(line::desk::FILES) {
+        "old"
+    } else {
+        ""
+    };
     match d {
         tauri::DragDropEvent::Enter { paths, .. } => {
             let _ = l.events.send(json_msg(json!({"type": "drag", "on": true, "count": paths.len(), "no": no})));

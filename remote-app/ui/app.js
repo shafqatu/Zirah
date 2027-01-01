@@ -706,6 +706,7 @@ function livePanel(k) {
     ${row('Sound', esc(soundNow()))}
     ${g.can === 'use' && desk('mic') ? row('Microphone', esc(C.mic === 'on' ? 'On: the Zirah hears this computer' : C.mic === 'opening' ? 'Opening…' : 'Off')) : ''}
     ${g.can === 'use' ? row('Keyboard', esc(typingAs())) : ''}
+    ${g.can === 'use' && offNow().length ? row('Turned off', `${esc(offWords(offNow()))} <span style="color:${c.muted};font-weight:400;">(the Zirah’s rules)</span>`) : ''}
     ${g.can === 'use' && S.full ? row('Shortcuts', esc(shortcutsNow())) : ''}
   </section>`;
 }
@@ -720,7 +721,8 @@ const FILE_WHY = {
 };
 const NO_FILES = {
   see: 'This connection may only see the Zirah, so files can’t go to it',
-  old: 'This Zirah doesn’t take files yet (a newer Zirah does)'
+  old: 'This Zirah doesn’t take files yet (a newer Zirah does)',
+  rules: 'The Zirah’s rules turned files off'
 };
 function size(n) {
   if (n < 1000) return `${n} B`;
@@ -1295,6 +1297,8 @@ function onEvent(m) {
       startEngine(m);
       startSound();
       announce(again ? `Back on ${C.zirah.name}` : `Connected to ${C.zirah.name}${m.can === 'see' ? ', to see only' : ''}`);
+      // (the Zirah's rules keep some parts off: said once, at the start)
+      if (!again && m.can === 'use' && offNow().length) toast(`The Zirah’s rules keep ${offWords(offNow())} off`, 5000);
       return;
     }
     case 'comeBackKey':
@@ -1414,6 +1418,9 @@ function onEvent(m) {
       return;
     case 'mic':
       micAnswer(m);
+      return;
+    case 'turnedOff':
+      turnedOff(m);
       return;
     case 'ended':
       C.ended = m;
@@ -1553,6 +1560,37 @@ function micAnswer(m) {
   if (S.page === 'Live') renderLiveOver();
 }
 const letGoKeys = () => (mac() ? '⌃⌥⇧L' : 'Ctrl+Alt+Shift+L');
+
+// The Zirah's rules for work (CONTRACT.md "Rules"): parts it doesn't offer,
+// or turned off while connected. Those stop here at once (main.rs), the
+// bar's buttons for them go, and the page says which
+const OFF_WORDS = { clipboard: 'copying', files: 'files', send: 'files from the Zirah', print: 'printing here', sound: 'sound', mic: 'the microphone' };
+function offNow() {
+  const C = S.conn;
+  const all = C && C.go && Array.isArray(C.go.off) ? C.go.off : [];
+  // (files both ways are one rule: said once)
+  return all.filter((n) => OFF_WORDS[n] && !(n === 'send' && all.includes('files')));
+}
+function offWords(list) {
+  const w = list.map((n) => OFF_WORDS[n] || n);
+  return w.length < 2 ? (w[0] || '') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
+}
+function turnedOff(m) {
+  const C = S.conn;
+  if (!C || !C.go) return;
+  C.go.desk = Array.isArray(m.desk) ? m.desk : [];
+  C.go.off = Array.isArray(m.all) ? m.all : [];
+  const newly = (Array.isArray(m.off) ? m.off : []).filter((n) => OFF_WORDS[n] && !(n === 'send' && m.off.includes('files')));
+  // (no sound from the Zirah, or no microphone to it, from now)
+  if (newly.includes('sound')) stopSound(C);
+  else if (newly.includes('mic') && C.mic && C.mic !== 'off') micOff(true);
+  if (newly.includes('print')) C.print = null;
+  if (S.page === 'Live') renderLiveOver();
+  if (!newly.length) return;
+  const words = `The Zirah’s rules turned off ${offWords(newly)}, from now on`;
+  toast(words, 6000);
+  announce(words);
+}
 
 function typingAs() {
   const C = S.conn;
