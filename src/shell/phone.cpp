@@ -1,4 +1,5 @@
 #include "phone.h"
+#include "buscaller.h"
 
 #include "clipwatch.h"
 #include "opener.h"
@@ -65,10 +66,10 @@ bool PhoneLink::genuine()
 #else
     QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
     if (!bus) return false;
-    const QDBusReply<uint> pid = bus->servicePid(phone::bus::kService);
-    if (!pid.isValid() || pid.value() == 0) return false;
-    if (!zirah_trust::runs(pid_t(pid.value()), kBridge)) { qWarning("zirah-shell: org.zirah.Phone (pid %u) isn't %s", pid.value(), kBridge); return false; }
-    const std::string why = zirah_trust::distrust(pid_t(pid.value()), kBridge);
+    const zirah::BusCaller service = zirah::busCallerOf(QDBusConnection::sessionBus(), phone::bus::kService);
+    if (!service.known()) return false;
+    if (!zirah_trust::runs(pid_t(service.pid), kBridge)) { qWarning("zirah-shell: org.zirah.Phone (pid %u) isn't %s", service.pid, kBridge); return false; }
+    const std::string why = zirah_trust::distrust(pid_t(service.pid), kBridge);
     if (!why.empty()) qWarning("zirah-shell: not showing the phone link's cards: its service %s", why.c_str());
     return why.empty();
 #endif

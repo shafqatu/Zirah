@@ -1,4 +1,5 @@
 #include "cast.h"
+#include "buscaller.h"
 
 #include "notifications.h"
 #include "shell.h"
@@ -200,16 +201,16 @@ bool CastAgent::serviceGenuine()
     if (!bus) return false;
     // Start it if it isn't running, then look at who answers
     QDBusConnection::sessionBus().call(call(QStringLiteral("Status")), QDBus::Block, 5000);
-    const QDBusReply<uint> pid = bus->servicePid(kService);
-    if (!pid.isValid()) return false;
+    const zirah::BusCaller service = zirah::busCallerOf(QDBusConnection::sessionBus(), kService);
+    if (!service.known()) return false;
     if (dev()) return true;
-    if (!zirah_trust::runs(pid_t(pid.value()), kCastExe)) {
-        qWarning("cast: org.zirah.Cast isn't Zirah's Cast service (pid %u); the screen isn't handed to it", pid.value());
+    if (!zirah_trust::runs(pid_t(service.pid), kCastExe)) {
+        qWarning("cast: org.zirah.Cast isn't Zirah's Cast service (pid %u); the screen isn't handed to it", service.pid);
         return false;
     }
-    const std::string why = zirah_trust::distrust(pid_t(pid.value()), kCastExe);
+    const std::string why = zirah_trust::distrust(pid_t(service.pid), kCastExe);
     if (!why.empty()) {
-        qWarning("cast: not trusting the Cast service (pid %u): it %s", pid.value(), why.c_str());
+        qWarning("cast: not trusting the Cast service (pid %u): it %s", service.pid, why.c_str());
         return false;
     }
     return true;

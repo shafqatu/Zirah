@@ -126,6 +126,8 @@ qt_add_executable(zirah-shell
     ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.cpp ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.h ${CMAKE_SOURCE_DIR}/clocks/common/clockswire.h
     # Zirah Workflows (src/workflows, 0.9.7): its light, keys, Search rows and clipboard box
     workflowbridge.cpp workflowbridge.h
+    # Who is on the other end of a bus name, in the bus's one answer (src/common/buscaller.h)
+    ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
 )
 # The professor's weekly report (src/report): Monday's card, the dot on his face, his card about a week
 include(${CMAKE_SOURCE_DIR}/report/sources.cmake)

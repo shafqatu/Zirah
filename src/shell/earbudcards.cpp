@@ -1,4 +1,5 @@
 #include "earbudcards.h"
+#include "buscaller.h"
 
 #include "earbuds.h"
 #include "earbudsbus.h"
@@ -44,10 +45,10 @@ bool EarbudCards::genuine()
 #else
     QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
     if (!bus) return false;
-    const QDBusReply<uint> pid = bus->servicePid(earbuds::bus::kService);
-    if (!pid.isValid() || pid.value() == 0) return false;
-    if (!zirah_trust::runs(pid_t(pid.value()), kProgram)) { qWarning("zirah-shell: org.zirah.Earbuds (pid %u) isn't %s", pid.value(), kProgram); return false; }
-    const std::string why = zirah_trust::distrust(pid_t(pid.value()), kProgram);
+    const zirah::BusCaller service = zirah::busCallerOf(QDBusConnection::sessionBus(), earbuds::bus::kService);
+    if (!service.known()) return false;
+    if (!zirah_trust::runs(pid_t(service.pid), kProgram)) { qWarning("zirah-shell: org.zirah.Earbuds (pid %u) isn't %s", service.pid, kProgram); return false; }
+    const std::string why = zirah_trust::distrust(pid_t(service.pid), kProgram);
     if (!why.empty()) qWarning("zirah-shell: not showing the earbuds: their service %s", why.c_str());
     return why.empty();
 #endif

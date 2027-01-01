@@ -1,4 +1,5 @@
 #include "reader.h"
+#include "buscaller.h"
 #include "notifications.h"
 #include "shell.h"
 #include "wayfire.h"
@@ -617,9 +618,9 @@ bool ScreenReader::allowed(const QString &sender)
     if (!m_orcaPid || sender.isEmpty()) return false;
     auto it = m_pids.constFind(sender);
     if (it == m_pids.constEnd()) {
-        const QDBusReply<uint> pid = QDBusConnection::sessionBus().interface()->servicePid(sender);
-        if (!pid.isValid()) return false;
-        it = m_pids.insert(sender, qint64(pid.value()));
+        const zirah::BusCaller who = zirah::busCallerOf(QDBusConnection::sessionBus(), sender);
+        if (!who.known()) return false;   // (gone already: nobody, never the screen reader)
+        it = m_pids.insert(sender, qint64(who.pid));
         m_watcher->addWatchedService(sender);
     }
     if (it.value() != m_orcaPid) {
