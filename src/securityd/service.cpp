@@ -2933,7 +2933,7 @@ QString Service::RemoteDoor()
 {
     if (!fromShell()) return {};
     const uint uid = callerUid();
-    QJsonObject door{{"keys", QString::fromUtf8(m_remote.keys(uid))}, {"apps", m_remote.apps(uid)}};
+    QJsonObject door{{"keys", QString::fromUtf8(m_remote.keys(uid))}, {"apps", m_remote.doorApps(uid)}};
     // (the relay as the line's start takes it, CONTRACT.md "Through a relay":
     // only for the line of the one who turned remote desktop on, and only
     // where it's used, as the status's desktop.relay.used says)
@@ -2952,6 +2952,12 @@ QString Service::RemotePaired(const QString &json)
 {
     if (!fromShell()) return QStringLiteral("no");
     return m_remote.paired(callerUid(), QJsonDocument::fromJson(json.toUtf8()).object());
+}
+
+bool Service::RemoteKnockHeld(const QString &key)
+{
+    if (!fromShell()) return false;
+    return m_remote.knockHeld(callerUid(), key);
 }
 
 void Service::RemotePairingClosed(const QString &why)

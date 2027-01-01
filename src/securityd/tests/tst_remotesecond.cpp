@@ -18,6 +18,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkInterface>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -1086,6 +1087,109 @@ private slots:
                                 "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
                                 "\t\tcounter drop\n"
                                 "\t}"));
+    }
+
+    // Each pairing's knock secret (CONTRACT.md "A knock of its own"): made when
+    // paired, root's alone, given to the door only, held once the door says so,
+    // new when paired again, wiped when forgotten (by hand, after 6 months, or
+    // found without its app)
+    void knockSecrets()
+    {
+        remotetests::setClock(kStart);
+        const QString ed = QString::fromLatin1(QByteArray(32, '\x07').toHex()), other = QString::fromLatin1(QByteArray(32, '\x08').toHex());
+        const QString mldsa = QString::fromLatin1(QByteArray(1952, '\x09').toHex());
+        const auto knockFile = [&](const QString &key) { return m_dir.path() + u'/' + QString::number(m_uid) + QStringLiteral(".knock-") + key; };
+        const auto fileText = [&](const QString &key) {
+            QFile f(knockFile(key));
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        RemoteAccess r;
+        QSignalSpy logged(&r, &RemoteAccess::logged);
+        r.load(QJsonObject{{"desktop", QJsonObject{{"on", true}, {"owner", qint64(m_uid)}, {"where", "any"}}}});
+        QVERIFY(r.openPairing(m_uid, QStringLiteral("use")).isEmpty());
+        QVERIFY(r.paired(m_uid, QJsonObject{{"ed25519", ed}, {"mldsa", mldsa}, {"name", "Laptop"}, {"system", "macos"}}).isEmpty());
+        // Made when paired: 32 bytes in hex, root's alone (0600 in a 0700 folder)
+        const QByteArray first = fileText(ed);
+        QCOMPARE(first.size(), 64);
+        QVERIFY(QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(QString::fromLatin1(first)).hasMatch());
+        QCOMPARE(QFileInfo(knockFile(ed)).permissions().toInt() & 0x7777, 0x6600);
+        QCOMPARE(QFileInfo(m_dir.path()).permissions().toInt() & 0x0077, 0);
+        // The door gets it with the app, and that it doesn't hold it yet; Control
+        // Panel and the saved state never (only that it knocks the old way)
+        const auto door = [&] { return r.doorApps(m_uid).at(0).toObject(); };
+        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().toLatin1(), first);
+        QCOMPARE(door().value(QLatin1String("own")).toBool(), false);
+        QVERIFY(!door().contains(QLatin1String("knock")));
+        const auto shown = [&] { return r.status(QStringLiteral("wifi:home"), QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("apps")).toArray().at(0).toObject(); };
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("old"));
+        QVERIFY(!shown().contains(QLatin1String("knockSecret")));
+        QVERIFY(!QJsonDocument(r.saved()).toJson().contains(first));
+        QVERIFY(!QJsonDocument(r.status(QStringLiteral("wifi:home"), QStringLiteral("Home"))).toJson().contains(first));
+        // Held, as the door says: own from now on, kept as such; an app that
+        // isn't paired, or one without a secret here, isn't held
+        QVERIFY(!r.knockHeld(m_uid, other));
+        QVERIFY(r.knockHeld(m_uid, ed));
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("own"));
+        QCOMPARE(door().value(QLatin1String("own")).toBool(), true);
+        QVERIFY(logged.last().at(1).toString().contains(QLatin1String("Laptop now knocks with a knock of its own")));
+        QVERIFY(r.knockHeld(m_uid, ed));   // (again: nothing changes)
+        RemoteAccess kept;
+        kept.load(r.saved());
+        QCOMPARE(kept.doorApps(m_uid).at(0).toObject().value(QLatin1String("own")).toBool(), true);
+        QCOMPARE(kept.doorApps(m_uid).at(0).toObject().value(QLatin1String("knockSecret")).toString().toLatin1(), first);
+        // Paired again: a new secret, and the old way until it's held
+        QVERIFY(r.openPairing(m_uid, QStringLiteral("use")).isEmpty());
+        QVERIFY(r.paired(m_uid, QJsonObject{{"ed25519", ed}, {"mldsa", mldsa}, {"name", "Laptop"}, {"system", "macos"}}).isEmpty());
+        const QByteArray second = fileText(ed);
+        QCOMPARE(second.size(), 64);
+        QVERIFY(second != first);
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("old"));
+        QCOMPARE(door().value(QLatin1String("own")).toBool(), false);
+        // Its file gone (or broken) once held: a new one the next time the door
+        // asks, said in the log, and still its own (never back to the old way)
+        QVERIFY(r.knockHeld(m_uid, ed));
+        QFile::remove(knockFile(ed));
+        QVERIFY(!r.knockHeld(m_uid, ed));
+        QCOMPARE(door().value(QLatin1String("own")).toBool(), true);
+        QVERIFY(logged.last().at(1).toString().contains(QLatin1String("Laptop's knock secret was lost on this computer; pair it again")));
+        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().size(), 64);
+        QVERIFY(door().value(QLatin1String("knockSecret")).toString().toLatin1() != second);
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("own"));
+        {
+            QFile broken(knockFile(ed));
+            QVERIFY(broken.open(QIODevice::WriteOnly));
+            broken.write(QByteArray(64, 'Z'));
+        }
+        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().size(), 64);
+        QVERIFY(QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(QString::fromLatin1(fileText(ed))).hasMatch());
+        QCOMPARE(door().value(QLatin1String("own")).toBool(), true);
+        // Forgotten: wiped and gone
+        QVERIFY(r.forgetApp(ed));
+        QVERIFY(!QFile::exists(knockFile(ed)));
+        // A pairing from before (none made then): made the first time the door asks
+        RemoteAccess before;
+        before.load(QJsonObject{{"desktop", QJsonObject{{"on", true}, {"owner", qint64(m_uid)}, {"where", "any"}}},
+                                {"apps", QJsonObject{{QString::number(m_uid), QJsonArray{QJsonObject{{"ed25519", other}, {"mldsa", mldsa}, {"name", "Old laptop"}, {"since", kStart}}}}}}});
+        QVERIFY(!QFile::exists(knockFile(other)));
+        const QJsonObject d = before.doorApps(m_uid).at(0).toObject();
+        QCOMPARE(d.value(QLatin1String("knockSecret")).toString().toLatin1(), fileText(other));
+        QCOMPARE(d.value(QLatin1String("own")).toBool(), false);
+        // Unused for 6 months: forgotten, and its secret with it
+        remotetests::setClock(kStart + 184LL * 24 * 3600);
+        before.tick();
+        QVERIFY(before.doorApps(m_uid).isEmpty());
+        QVERIFY(!QFile::exists(knockFile(other)));
+        // A secret found without its app (or with a name that isn't one): wiped at load
+        remotetests::setClock(kStart);
+        for (const QString &f : {knockFile(other), m_dir.path() + QStringLiteral("/12.knock-nothex")}) {
+            QFile w(f);
+            QVERIFY(w.open(QIODevice::WriteOnly));
+            w.write(QByteArray(64, 'a'));
+        }
+        RemoteAccess later;
+        later.load(QJsonObject{});
+        QVERIFY(!QFile::exists(knockFile(other)));
+        QVERIFY(!QFile::exists(m_dir.path() + QStringLiteral("/12.knock-nothex")));
     }
 
     void removing()

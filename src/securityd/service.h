@@ -167,6 +167,9 @@ public slots:
     QString RemoteDoor();
     bool SaveRemoteKeys(const QString &json);
     QString RemotePaired(const QString &json);
+    // The app paired with this key (Ed25519, 64 hex) showed the shell's door
+    // that it holds its pairing's knock secret (CONTRACT.md "A knock of its own")
+    bool RemoteKnockHeld(const QString &key);
     void RemotePairingClosed(const QString &why);
     void RemoteDoorState(const QString &json);
     void RemoteDoorLog(const QString &text);

@@ -5,6 +5,7 @@
 
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
+#include <openssl/rand.h>
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -142,6 +143,7 @@ void RemoteAccess::load(const QJsonObject &saved)
     const QJsonObject trusted = saved.value(QLatin1String("trusted")).toObject();
     for (auto it = trusted.begin(); it != trusted.end(); ++it) m_trusted.insert(it.key(), it.value());
     m_apps = saved.value(QLatin1String("apps")).toObject();
+    pruneKnocks();
     m_comeBack = std::clamp(saved.value(QLatin1String("comeBack")).toInt(kComeBackDefault), kComeBackLeast, kComeBackMost);
     m_endAfter = endAfterOf(saved.value(QLatin1String("endAfter")).toInt(0));
     m_second = saved.value(QLatin1String("second")).toObject();
@@ -778,6 +780,7 @@ void RemoteAccess::forgetUnused(qint64 t)
             if (connected) continue;
             apps.removeAt(i);
             any = true;
+            wipeKnock(it.key().toUInt(), a.value(QLatin1String("ed25519")).toString());
             emit logged(QStringLiteral("remote"), QStringLiteral("Forgot %1: unused for 6 months, it can't connect with Zirah Remote any more")
                                                       .arg(a.value(QLatin1String("name")).toString()));
         }
@@ -796,7 +799,8 @@ QJsonArray RemoteAccess::publicApps(const QJsonArray &apps)
         const QJsonObject a = v.toObject();
         out.append(QJsonObject{{"key", a.value(QLatin1String("ed25519"))}, {"name", a.value(QLatin1String("name"))},
                                {"system", a.value(QLatin1String("system"))}, {"may", a.value(QLatin1String("may"))},
-                               {"since", a.value(QLatin1String("since"))}, {"used", a.value(QLatin1String("used"))}});
+                               {"since", a.value(QLatin1String("since"))}, {"used", a.value(QLatin1String("used"))},
+                               {"knock", knockOf(a)}});
     }
     return out;
 }
@@ -836,6 +840,10 @@ QString RemoteAccess::paired(uint uid, const QJsonObject &app)
                             {"may", m_pairMay}, {"since", now()}});
     m_apps.insert(QString::number(uid), apps);
     m_pairUntil = 0;
+    // Its knock secret, new (paired again: the one before is gone); none made
+    // now (no randomness, a full disk): the door's next look makes one
+    wipeKnock(uid, ed);
+    makeKnock(uid, ed);
     emit logged(QStringLiteral("remote"), QStringLiteral("Paired %1%2 with Zirah Remote; %3")
                                               .arg(name.isEmpty() ? QStringLiteral("an app") : name,
                                                    system.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(system),
@@ -854,6 +862,7 @@ bool RemoteAccess::forgetApp(const QString &key)
             if (a.value(QLatin1String("ed25519")).toString() != key) continue;
             apps.removeAt(i);
             *it = apps;
+            wipeKnock(it.key().toUInt(), key);
             emit logged(QStringLiteral("remote"), QStringLiteral("Forgot %1: it can't connect with Zirah Remote any more").arg(a.value(QLatin1String("name")).toString()));
             emit changed();
             return true;
@@ -879,6 +888,152 @@ bool RemoteAccess::setAppMay(const QString &key, const QString &may)
             emit changed();
             return true;
         }
+    }
+    return false;
+}
+
+// ---- Zirah Remote: each pairing's knock secret (CONTRACT.md "A knock of its own") ----
+
+namespace {
+bool edKey(const QString &ed25519)
+{
+    static const QRegularExpression hex64(QStringLiteral("^[0-9a-f]{64}$"));
+    return hex64.match(ed25519).hasMatch();
+}
+
+// Overwritten, then gone (written once, so the file system knows no other copy)
+void wipeFile(const QString &path)
+{
+    if (!QFile::exists(path)) return;
+    {
+        QFile f(path);
+        if (f.open(QIODevice::ReadWrite)) {
+            f.write(QByteArray(int(f.size()), '\0'));
+            f.flush();
+            ::fsync(f.handle());
+        }
+    }
+    QFile::remove(path);
+}
+}
+
+QString RemoteAccess::knockFile(uint uid, const QString &ed25519)
+{
+    return kKeys + u'/' + QString::number(uid) + QStringLiteral(".knock-") + ed25519;
+}
+
+QString RemoteAccess::knockOf(const QJsonObject &app)
+{
+    return app.value(QLatin1String("knock")).toString() == QLatin1String("own") ? QStringLiteral("own") : QStringLiteral("old");
+}
+
+QByteArray RemoteAccess::readKnock(uint uid, const QString &ed25519)
+{
+    if (!edKey(ed25519)) return {};
+    QFile f(knockFile(uid, ed25519));
+    if (!f.open(QIODevice::ReadOnly) || f.size() != 64) return {};
+    QByteArray hex = f.readAll();
+    for (const char c : std::as_const(hex)) {
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+            wipeBytes(hex);
+            return {};
+        }
+    }
+    return hex;
+}
+
+bool RemoteAccess::makeKnock(uint uid, const QString &ed25519)
+{
+    if (!edKey(ed25519)) return false;
+    QByteArray raw(32, '\0');
+    if (RAND_bytes(reinterpret_cast<unsigned char *>(raw.data()), int(raw.size())) != 1) {
+        wipeBytes(raw);
+        return false;
+    }
+    QByteArray hex = raw.toHex();
+    wipeBytes(raw);
+    QDir().mkpath(kKeys);
+    ::chmod(kKeys.toLocal8Bit().constData(), 0700);
+    // (written once, whole or not at all, readable by root alone)
+    QSaveFile f(knockFile(uid, ed25519));
+    bool ok = f.open(QIODevice::WriteOnly);
+    if (ok) {
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        ok = f.write(hex) == hex.size() && f.commit();
+    }
+    wipeBytes(hex);
+    return ok;
+}
+
+void RemoteAccess::wipeKnock(uint uid, const QString &ed25519)
+{
+    if (edKey(ed25519)) wipeFile(knockFile(uid, ed25519));
+}
+
+void RemoteAccess::pruneKnocks()
+{
+    // A secret whose app isn't paired any more (forgotten while this service
+    // couldn't write, or a state file from before): wiped
+    static const QRegularExpression name(QStringLiteral("^([0-9]{1,10})\\.knock-([0-9a-f]{64})$"));
+    const QStringList files = QDir(kKeys).entryList({QStringLiteral("*.knock-*")}, QDir::Files | QDir::Hidden | QDir::System);
+    for (const QString &file : files) {
+        const QRegularExpressionMatch m = name.match(file);
+        bool paired = false;
+        if (m.hasMatch())
+            for (const QJsonValue &v : appsOf(m.captured(1).toUInt()))
+                paired = paired || v.toObject().value(QLatin1String("ed25519")).toString() == m.captured(2);
+        if (!paired) wipeFile(kKeys + u'/' + file);
+    }
+}
+
+QJsonArray RemoteAccess::doorApps(uint uid)
+{
+    const QJsonArray apps = appsOf(uid);
+    QJsonArray out;
+    for (qsizetype i = 0; i < apps.size(); ++i) {
+        QJsonObject a = apps.at(i).toObject();
+        const QString ed = a.value(QLatin1String("ed25519")).toString();
+        QByteArray hex = readKnock(uid, ed);
+        // A pairing from before 0.9.14 (none yet): a new one, and it knocks the
+        // old way until its app holds it. One whose app held it, its file gone
+        // or broken: a new one too, but it stays its own (never back to the
+        // old way): its app, with the one before, gets no answer until it's
+        // paired again
+        if (hex.isEmpty() && makeKnock(uid, ed)) {
+            hex = readKnock(uid, ed);
+            if (knockOf(a) == QLatin1String("own"))
+                emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: %1's knock secret was lost on this computer; pair it again to connect")
+                                                          .arg(a.value(QLatin1String("name")).toString()));
+        }
+        QJsonObject d = a;
+        d.remove(QStringLiteral("knock"));
+        d.insert(QStringLiteral("own"), knockOf(a) == QLatin1String("own"));
+        if (!hex.isEmpty()) d.insert(QStringLiteral("knockSecret"), QString::fromLatin1(hex));
+        wipeBytes(hex);
+        out.append(d);
+    }
+    return out;
+}
+
+bool RemoteAccess::knockHeld(uint uid, const QString &key)
+{
+    QJsonArray apps = appsOf(uid);
+    for (qsizetype i = 0; i < apps.size(); ++i) {
+        QJsonObject a = apps.at(i).toObject();
+        if (a.value(QLatin1String("ed25519")).toString() != key) continue;
+        // (only a secret that is here: one it can't have been given isn't held)
+        QByteArray hex = readKnock(uid, key);
+        const bool have = !hex.isEmpty();
+        wipeBytes(hex);
+        if (!have) return false;
+        if (knockOf(a) == QLatin1String("own")) return true;
+        a.insert(QStringLiteral("knock"), QStringLiteral("own"));
+        apps.replace(i, a);
+        m_apps.insert(QString::number(uid), apps);
+        emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: %1 now knocks with a knock of its own; this computer's public key no longer lets it knock")
+                                                  .arg(a.value(QLatin1String("name")).toString()));
+        emit changed();
+        return true;
     }
     return false;
 }
