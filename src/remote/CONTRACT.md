@@ -697,7 +697,13 @@ table's chains accept.
   direct or through a relay: the shell lets every line go at once ("The
   security service starting again" in "Coming back": the sessions in come
   back by themselves once it's back, with no password), its whole scope
-  stopped if it isn't gone in 3 s, and starts the next line, held, once the
+  stopped if it isn't gone in 3 s. The service's own unit does the same
+  whatever the shell does (it may be gone too, and a line may not heed
+  SIGTERM): its `ExecStopPost=`, `zirah-remote-lines-stop`, which runs
+  after a crash or a kill too, waits as long for the lines' scopes
+  (`zirah-remote-line-<6 digits>.scope` in each person's app.slice) to go,
+  then stops all of each one still there (`cgroup.kill`), before systemd
+  starts the service again. The shell starts the next line, held, once the
   service is back and has made its table again (the first thing it does
   when it starts; no line starts before it answers). Meanwhile Remote
   access says why (`trouble` `service-away`, "waits for the security

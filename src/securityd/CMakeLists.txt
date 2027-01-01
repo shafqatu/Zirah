@@ -72,7 +72,8 @@ target_link_libraries(zirah-secondstep-tests PRIVATE Qt6::Core Qt6::Test OpenSSL
 add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.cpp tests/remote0913.h remote.cpp remote.h secondstep.cpp secondstep.h linerules.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
 target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS
-    ZIRAH_NFTABLES_CONF="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/nftables.conf")
+    ZIRAH_NFTABLES_CONF="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/nftables.conf"
+    ZIRAH_LINES_STOP="${CMAKE_CURRENT_SOURCE_DIR}/zirah-remote-lines-stop")
 target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)
 # The finger broker going away with connections open (31 Dec 2026: the
 # service's SIGSEGV when it stopped): run under the memory checker by make asan-check
@@ -82,6 +83,8 @@ target_compile_definitions(zirah-fingerbroker-tests PRIVATE ZIRAH_FINGER_TESTS)
 target_include_directories(zirah-fingerbroker-tests PRIVATE ${FINGER_PAM_INCLUDE_DIR})
 target_link_libraries(zirah-fingerbroker-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Network Qt6::Test OpenSSL::Crypto ${FINGER_PAM_LIBRARY})
 install(FILES zirah-securityd.service DESTINATION lib/systemd/system)
+# (its ExecStopPost=: Zirah Remote's lines stop once it has)
+install(PROGRAMS zirah-remote-lines-stop DESTINATION libexec/zirah)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script
 install(FILES zirah-vpn@.service DESTINATION lib/systemd/system)
 install(PROGRAMS zirah-vpn-names DESTINATION libexec/zirah)

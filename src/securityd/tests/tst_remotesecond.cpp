@@ -15,6 +15,8 @@
 #include <openssl/evp.h>
 
 #include <QCryptographicHash>
+#include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -1722,6 +1724,67 @@ private slots:
                                                         + a.toLatin1() + "\", \"" + b.toLatin1() + "\" }\n");
         QCOMPARE(linerules::rescopedScript({}), QByteArray("flush set inet zirah_line remote_line\n"));
         QCOMPARE(linerules::rescopedScript({QStringLiteral("x\"; flush ruleset")}), QByteArray("flush set inet zirah_line remote_line\n"));
+    }
+
+    // The security service's ExecStopPost (zirah-remote-lines-stop): each of
+    // the lines' scopes still there once it has stopped is stopped, all of
+    // it; nothing else. It waits for them first (the shell's own way, 3 s),
+    // and not when there are none
+    void linesStopAfterService()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const auto scope = [&root](const QString &path) {
+            QVERIFY(QDir().mkpath(root.filePath(path)));
+            QFile kill(root.filePath(path + QStringLiteral("/cgroup.kill")));
+            QVERIFY(kill.open(QIODevice::WriteOnly));
+        };
+        const auto killed = [&root](const QString &path) {
+            QFile kill(root.filePath(path + QStringLiteral("/cgroup.kill")));
+            return kill.open(QIODevice::ReadOnly) ? kill.readAll() : QByteArray("?");
+        };
+        const auto run = [&root](int tenths, QByteArray *out = nullptr) {
+            QProcess p;
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert(QStringLiteral("ZIRAH_CGROUP_ROOT"), root.path());
+            env.insert(QStringLiteral("ZIRAH_LINES_WAIT"), QString::number(tenths));
+            p.setProcessEnvironment(env);
+            p.start(QStringLiteral("/bin/sh"), {QStringLiteral(ZIRAH_LINES_STOP)});
+            const bool ok = p.waitForFinished(20000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+            if (out) *out = p.readAllStandardOutput();
+            return ok;
+        };
+        const QString app = QStringLiteral("user.slice/user-1000.slice/user@1000.service/app.slice/");
+        const QString other = QStringLiteral("user.slice/user-1001.slice/user@1001.service/app.slice/");
+        // None: at once, even with 3 s to wait
+        QElapsedTimer t;
+        t.start();
+        QVERIFY(run(30));
+        QVERIFY(t.elapsed() < 2000);
+        for (const QString &s : {app + QStringLiteral("zirah-remote-line-123456.scope"), app + QStringLiteral("zirah-remote-line-654321.scope"),
+                                 other + QStringLiteral("zirah-remote-line-000001.scope"), app + QStringLiteral("zirah-remote-line-12.scope"),
+                                 app + QStringLiteral("zirah-remote-line-1234567.scope"), app + QStringLiteral("app-other.scope"),
+                                 QStringLiteral("user.slice/user-1000.slice/zirah-remote-line-222222.scope"),
+                                 QStringLiteral("system.slice/zirah-remote-line-333333.scope")})
+            scope(s);
+        // Still there (these never go by themselves): waited for, then stopped
+        t.restart();
+        QByteArray said;
+        QVERIFY(run(3, &said));
+        QVERIFY(t.elapsed() >= 250);
+        QCOMPARE(killed(app + QStringLiteral("zirah-remote-line-123456.scope")), QByteArray("1\n"));
+        QCOMPARE(killed(app + QStringLiteral("zirah-remote-line-654321.scope")), QByteArray("1\n"));
+        QCOMPARE(killed(other + QStringLiteral("zirah-remote-line-000001.scope")), QByteArray("1\n"));
+        QVERIFY(said.contains("zirah-remote-line-123456.scope") && said.contains("zirah-remote-line-000001.scope"));
+        // Not the lines' own (not the shell's names, or not in a person's app.slice)
+        for (const QString &s : {app + QStringLiteral("zirah-remote-line-12.scope"), app + QStringLiteral("zirah-remote-line-1234567.scope"),
+                                 app + QStringLiteral("app-other.scope"), QStringLiteral("user.slice/user-1000.slice/zirah-remote-line-222222.scope"),
+                                 QStringLiteral("system.slice/zirah-remote-line-333333.scope")})
+            QVERIFY2(killed(s).isEmpty(), qPrintable(s));
+        // The unit runs it after the service, however it stopped
+        QFile unit(QStringLiteral(ZIRAH_LINES_STOP).section(u'/', 0, -2) + QStringLiteral("/zirah-securityd.service"));
+        QVERIFY(unit.open(QIODevice::ReadOnly));
+        QVERIFY(unit.readAll().contains("\nExecStopPost=/usr/libexec/zirah/zirah-remote-lines-stop\n"));
     }
 
     // The line's table made so again once a minute at most
