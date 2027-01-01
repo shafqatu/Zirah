@@ -781,10 +781,13 @@ Column {
                     }
                 }
             }
+            // (only while the line runs does it say the key: until then
+            // nothing, as the key may be made already or not yet)
             DetailRow {
+                visible: !!page.desk.print
                 label: qsTr("This computer’s key")
-                value: page.desk.print || qsTr("Being made…")
-                mono: !!page.desk.print
+                value: page.desk.print || ""
+                mono: true
                 hint: qsTr("The app shows the same when it pairs. Keys made on this computer, post-quantum: X25519 with ML-KEM-768, Ed25519 with ML-DSA-65")
             }
             // The apps paired with this computer: only they can connect
