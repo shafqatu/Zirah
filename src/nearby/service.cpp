@@ -75,16 +75,16 @@ bool NearbyService::trusted()
     return true;
 #else
     if (!calledFromDBus()) return true;
-    QDBusConnectionInterface *bus = connection().interface();
-    const QDBusReply<uint> pid = bus ? bus->servicePid(message().service()) : QDBusReply<uint>();
-    if (!pid.isValid() || pid.value() == 0) return false;
+    // One answer from the bus for every check (nobody when it can't say)
+    const zirah::BusCaller caller = connection().interface() ? zirah::busCaller(connection(), message()) : zirah::BusCaller();
+    if (!caller.known()) return false;
     // The shell can't be looked at (not dumpable): the group it keeps says it
-    if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return true;
+    if (zirah::callerIsProtected(caller, zirah_trust::protected_program::shell)) return true;
     for (const char *program : kOwnPrograms) {
-        if (!zirah_trust::runs(pid_t(pid.value()), program)) continue;
-        const std::string why = zirah_trust::distrust(pid_t(pid.value()), program);
+        if (!zirah_trust::runs(pid_t(caller.pid), program)) continue;
+        const std::string why = zirah_trust::distrust(pid_t(caller.pid), program);
         if (why.empty()) return true;
-        qWarning("zirah-nearby: not trusting %s (pid %u): it %s", program, pid.value(), why.c_str());
+        qWarning("zirah-nearby: not trusting %s (pid %u): it %s", program, caller.pid, why.c_str());
         break;
     }
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah’s own apps can change Nearby Share or send with it."));

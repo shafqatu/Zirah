@@ -733,18 +733,19 @@ QString Service::who()
 #else
     if (!calledFromDBus()) return {};
     QDBusConnectionInterface *bus = connection().interface();
-    const QDBusReply<uint> pid = bus ? bus->servicePid(message().service()) : QDBusReply<uint>();
-    if (!pid.isValid() || pid.value() == 0) return {};
+    // One answer from the bus for every check below (nobody when it can't say)
+    const zirah::BusCaller caller = bus ? zirah::busCaller(connection(), message()) : zirah::BusCaller();
+    if (!caller.known()) return {};
     // The shell can't be told by its file (the kernel protects it): by the group it keeps
     const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.zirah.Shell"));
-    const bool protectedShell = zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell);
+    const bool protectedShell = zirah::callerIsProtected(caller, zirah_trust::protected_program::shell);
     if (owner.isValid() && owner.value() == message().service() && protectedShell) return QStringLiteral("shell");
     if (protectedShell) return QStringLiteral("own");
     for (const char *program : kOwnPrograms) {
-        if (!zirah_trust::runs(pid_t(pid.value()), program)) continue;
-        const std::string why = zirah_trust::distrust(pid_t(pid.value()), program);
+        if (!zirah_trust::runs(pid_t(caller.pid), program)) continue;
+        const std::string why = zirah_trust::distrust(pid_t(caller.pid), program);
         if (why.empty()) return QStringLiteral("own");
-        qWarning("zirah-earbuds: not trusting %s (pid %u): it %s", program, pid.value(), why.c_str());
+        qWarning("zirah-earbuds: not trusting %s (pid %u): it %s", program, caller.pid, why.c_str());
         return {};
     }
     return {};

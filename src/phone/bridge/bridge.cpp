@@ -302,14 +302,15 @@ QString Bridge::who()
 #else
     if (!calledFromDBus()) return {};
     QDBusConnectionInterface *bus = connection().interface();
-    const QDBusReply<uint> pid = bus ? bus->servicePid(message().service()) : QDBusReply<uint>();
-    if (!pid.isValid() || pid.value() == 0) return {};
-    const pid_t p = pid_t(pid.value());
+    // One answer from the bus for every check below (nobody when it can't say)
+    const zirah::BusCaller caller = bus ? zirah::busCaller(connection(), message()) : zirah::BusCaller();
+    if (!caller.known()) return {};
+    const pid_t p = pid_t(caller.pid);
     // The shell: its own connection (the owner of org.zirah.Shell), and the
     // kernel-protected shell (src/capture/capture.h: not dumpable, so known
     // by the group it keeps, never by its file)
     const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.zirah.Shell"));
-    const bool protectedShell = zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell);
+    const bool protectedShell = zirah::callerIsProtected(caller, zirah_trust::protected_program::shell);
     if (owner.isValid() && owner.value() == message().service() && protectedShell) return QStringLiteral("shell");
     if (protectedShell) return QStringLiteral("own");
     for (const char *program : kOwnPrograms) {
@@ -320,7 +321,7 @@ QString Bridge::who()
         return {};
     }
     // The lock screen (src/lock, zirah-lock, kernel-protected like the shell): counts only
-    if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::lock)) return QStringLiteral("lock");
+    if (zirah::callerIsProtected(caller, zirah_trust::protected_program::lock)) return QStringLiteral("lock");
     return {};
 #endif
 }
