@@ -22,7 +22,8 @@ QtObject {
     property real dockSee: -1
     property real gridSee: -1
     // How see-through windows are (Control Panel › Appearance › See-through
-    // windows, 0.9.7; every look since 0.9.14; shell.json prefs "look.window"):
+    // windows, 0.9.7; every look since 0.9.14, each its own level: shell.json
+    // prefs "look.window.<t.style>", common/windowlevel.h):
     // 0 (solid) to 1, or -1 for the look's own, winOwn. The shell and every
     // app set it (shell Main.qml, common/zirahapp.cpp); Reduce transparency
     // (Accessibility) sets it to 0.

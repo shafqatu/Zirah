@@ -428,6 +428,17 @@ add_executable(zirah-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)
 target_compile_definitions(zirah-dockorder-tests PRIVATE DOCKORDER_JS="${CMAKE_CURRENT_SOURCE_DIR}/DockOrder.js")
 target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
 
+# How see-through windows are, each look its own: looks switched back and
+# forth, 0.9.13's one level moved (../common/windowlevel.h; make tests APP=windowlevel)
+add_executable(zirah-windowlevel-tests EXCLUDE_FROM_ALL tests/tst_windowlevel.cpp ${CMAKE_SOURCE_DIR}/common/windowlevel.h)
+target_include_directories(zirah-windowlevel-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_compile_definitions(zirah-windowlevel-tests PRIVATE
+    THEME_QML="${CMAKE_SOURCE_DIR}/ui/Theme.qml"
+    CARD_QML="${CMAKE_SOURCE_DIR}/controlpanel/WindowGlassCard.qml"
+    SHELL_MAIN_QML="${CMAKE_CURRENT_SOURCE_DIR}/Main.qml"
+    SHELL_CPP="${CMAKE_CURRENT_SOURCE_DIR}/shell.cpp")
+target_link_libraries(zirah-windowlevel-tests PRIVATE Qt6::Core Qt6::Test)
+
 # Which little screens the Arrange card offers on which screen, and its keys (make tests APP=arrange)
 add_executable(zirah-arrange-tests EXCLUDE_FROM_ALL tests/tst_arrange.cpp)
 target_compile_definitions(zirah-arrange-tests PRIVATE ARRANGE_JS="${CMAKE_CURRENT_SOURCE_DIR}/Arrange.js")

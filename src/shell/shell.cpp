@@ -72,6 +72,7 @@
 #include <QLocale>
 #include "language.h"
 #include "clockrule.h"
+#include "windowlevel.h"
 #include "sessionlocale.h"
 #include <QRegularExpression>
 #include <QProcess>
@@ -172,10 +173,12 @@ const QList<PrefSpec> &prefSpecs()
         // How see-through the top bar, the dock and the All apps grid are:
         // 0 solid to 100 clear, -1 the theme's own (Desktop & Dock › See-through)
         {"look.bar", -1, {}}, {"look.dock", -1, {}}, {"look.grid", -1, {}},
-        // And windows, with the cards over them (every look since 0.9.14): 0
-        // solid to 100, -1 the look's own, 30% in Frosted and Glass, Solid in
-        // the others (Appearance › See-through windows; Theme.winSee)
-        {"look.window", -1, {}},
+        // And windows, with the cards over them (every look since 0.9.14),
+        // each look its own: 0 solid to 100, -1 the look's own, 30% in Frosted
+        // and Glass, Solid in the others (Appearance › See-through windows;
+        // Theme.winSee; common/windowlevel.h, which moves 0.9.13's one "look.window")
+        {"look.window.frosted", -1, {}}, {"look.window.glass", -1, {}}, {"look.window.gel", -1, {}},
+        {"look.window.unix", -1, {}}, {"look.window.gray", -1, {}}, {"look.window.mono", -1, {}},
         {"region.languages", QString(), {}},                     // "en_GB:de_DE", in order; "" is the computer's
         {"region.formats", QString(), {}},                       // "en_GB.UTF-8"; "" is the computer's
         // Urdu, Pashto and others in Arabic letters (src/language): their hand,
@@ -490,7 +493,12 @@ void ShellController::loadSettings()
     m_prefs = o.value("prefs").toObject().toVariantMap();
     // No settings yet: a new person, who is offered the tour (not in pictures of the shell)
     if (!QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) m_prefs.insert("tour", QStringLiteral("offer"));
+    const bool oneWindowLevel = m_prefs.contains("look.window");
     normalizePrefs();
+    // 0.9.13's one window level, moved into the looks' own: written down, so
+    // Control Panel and the apps (they read shell.json) find it moved
+    if (oneWindowLevel && QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE"))
+        QTimer::singleShot(0, this, [this] { saveSettings(); });
     // (after the prefs: the weather's place on the bar was one of them)
     m_topBar = o.value("topBar").toObject().toVariantMap();
     normalizeTopBar();
@@ -878,10 +886,8 @@ void ShellController::applyThemeToCompositor()
     // level of Gel, the classic looks and Mono, or Reduce transparency):
     // nothing would show through, so the blur would be work for nothing. Nor
     // in Mono, whose windows open onto its own 1-bit wallpaper (Theme.winClear).
-    const double chosen = m_prefs.value("look.window", -1).toDouble();
-    const bool solidA11y = m_prefs.value("a11y.solid", false).toBool();
-    const bool ownOpen = m_theme == QLatin1String("Frosted") || m_theme == QLatin1String("Glass");
-    const bool windowsBlur = !solidA11y && m_theme != QLatin1String("Mono") && (chosen < 0 ? ownOpen : chosen > 0);
+    // The level is the current look's own (each look keeps its own, 0.9.14)
+    const bool windowsBlur = m_theme != QLatin1String("Mono") && zirah::windowlevel::open(m_prefs, m_theme);
     const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
     set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : windowsBlur ? panels + QStringLiteral(" | app_id contains \"org.zirah.\"") : panels}});
     // How soft: Glass's clear pane lets the desktop through blurred about
@@ -2544,6 +2550,8 @@ void ShellController::normalizePrefs()
     // chose, so only false (12 hours) was a choice (clockrule.h)
     if (!m_prefs.contains("clock.hours") && m_prefs.contains("clock.24h"))
         m_prefs.insert("clock.hours", zirah::clockrule::choice({}, m_prefs.value("clock.24h")));
+    // 0.9.13's one see-through level for windows: Frosted's and Glass's now (windowlevel.h)
+    zirah::windowlevel::migrate(m_prefs);
     QVariantMap out;
     for (const PrefSpec &p : prefSpecs()) {
         const QVariant v = m_prefs.contains(p.key) ? coercePref(p, m_prefs.value(p.key)) : QVariant();
@@ -2614,7 +2622,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             applyRegion();
         }
         if (key == "clock.hours" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
-        if (key == "a11y.solid" || key == "look.window") applyThemeToCompositor();
+        if (key == "a11y.solid" || key == zirah::windowlevel::keyFor(m_theme)) applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }
 }

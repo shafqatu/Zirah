@@ -11,9 +11,11 @@ import Zirah.ControlPanel
 // desktop through, Gel's gradient thins into tinted gel, the classic looks'
 // striped frames open like slats, Mono's frame opens in an ordered dither
 // onto its own 1-bit wallpaper. Panels and pages stay solid in all of them.
-// Kept in shell.json prefs "look.window" (0..100, -1 Zirah's own: 30% for
-// Frosted and Glass, Solid for the others), which every app's Theme.winSee
-// follows, held to the look's own clear end (Theme.winMost). Without blur
+// Kept for each look on its own, in shell.json prefs "look.window.<style>"
+// ("look.window.glass"; 0..100, -1 Zirah's own: 30% for Frosted and Glass,
+// Solid for the others; common/windowlevel.h): the card and Back to Zirah's
+// own change the current look's only, and every app's Theme.winSee follows
+// it, held to the look's own clear end (Theme.winMost). Without blur
 // (on battery under Auto, Balanced, Basic, no GPU) nothing behind shows.
 // The pictures are drawn by the windows' own backdrop over a drawn desktop.
 Card {
@@ -31,13 +33,15 @@ Card {
     // The slider's clear end and Zirah's own, in percent
     readonly property int most: Math.round(Theme.winMost * 100)
     readonly property int own: Math.round(Theme.winOwn * 100)
-    readonly property int chosen: { const v = Number(prefs["look.window"]); return isNaN(v) || v < 0 ? -1 : v }
+    // This look's own level: each look keeps its own (0.9.14)
+    readonly property string levelKey: "look.window." + look
+    readonly property int chosen: { const v = Number(prefs[levelKey]); return isNaN(v) || v < 0 ? -1 : v }
     readonly property int value: solidOnly ? 0 : Math.min(most, chosen < 0 ? own : chosen)
     readonly property bool noGpu: Appearance.effects === "Auto" && !Appearance.gpu
     readonly property bool onBattery: Appearance.effects === "Auto" && Appearance.level === "Balanced"
     // Mono's dither needs no blur: it only ever shows its own wallpaper
     readonly property bool canSet: !solidOnly && (mono || !noGpu)
-    function set(v) { const why = ControlPanel.setPref("look.window", v); if (why && host) host.toast(why) }
+    function set(v) { const why = ControlPanel.setPref(levelKey, v); if (why && host) host.toast(why) }
     function pick(v) { set(v === own ? -1 : v) }
     function percent(v) { return qsTr("%1%", "a percentage").arg(v) }
 
@@ -570,7 +574,7 @@ Card {
                 text: card.look === "glass" ? qsTr("Clear glass: the pane lets the desktop through, blurred; the panels are painted on it, so words stay sharp at every level.")
                     : card.look === "gel" ? qsTr("Gel: the blue frame thins into tinted gel. The sidebar and the pages stay solid. Zirah’s own: Solid, as Gel has always been.")
                     : card.classic ? qsTr("The panels stay solid; only the striped frame opens, like slats, onto the blurred desktop. Zirah’s own: Solid.")
-                    : card.mono ? qsTr("One bit only: the frame opens in an ordered dither onto your wallpaper, in black and white, never grey. Zirah’s own: Solid.")
+                    : card.mono ? qsTr("One bit only: the frame opens in an ordered dither, in black and white, never grey. Its holes show Mono’s own wallpapers; with any other picture, plain black (white at night). Zirah’s own: Solid.")
                     : qsTr("Frosted glass: the frame and the sidebar let the blurred desktop through. Words stay on near-solid white.")
                 color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(11.5); wrapMode: Text.Wrap; lineHeight: 1.1
             }
@@ -715,7 +719,7 @@ Card {
                     color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(10.5)
                 }
             }
-            Small { text: qsTr("Windows, and the cards that open from the top bar. The top bar and the dock have their own, in Desktop & Dock.") }
+            Small { text: qsTr("Windows, and the cards that open from the top bar. Each look keeps its own level; the top bar and the dock have theirs, in Desktop & Dock.") }
             // (Mono needs no blur: its holes only ever show its own 1-bit wallpaper)
             Small { visible: !card.mono; text: qsTr("Without blur (on battery, on Basic, without a GPU) windows show your wallpaper softened, never what’s behind them.") }
             Link { text: qsTr("Desktop & Dock…"); onActivated: if (card.host) card.host.open("desktop") }

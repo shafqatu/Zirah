@@ -118,8 +118,11 @@ Item {
     }
     // Mono: its 1-bit wallpaper behind the dither's holes, never softened (that
     // would be grey): the middle of the picture, one of its pixels to one of
-    // the screen's, undrawn until the window opens. The drawn pattern, or a
-    // picture of the person's own, shows the look's black there instead.
+    // the screen's, undrawn until the window opens. Only Mono's own pictures
+    // ("mono-…", Zirah's or fetched from More pictures), which are black and
+    // white: any other picture (a colour one, the person's own) and the drawn
+    // pattern show the look's plain black there instead (white at night), so
+    // the holes are black and white whatever the wallpaper, at no cost.
     Rectangle {
         anchors.fill: parent
         visible: backdrop.mono && backdrop.open > 0
@@ -130,8 +133,10 @@ Item {
             readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
             readonly property int pw: Math.min(3840, Math.ceil(backdrop.width * dpr))
             readonly property int ph: Math.min(2400, Math.ceil(backdrop.height * dpr))
-            readonly property bool zirahs: Theme.wallpaperSource.toString().startsWith("file:///usr/share/zirah/wallpapers/")
-            source: backdrop.mono && backdrop.open > 0 && zirahs ? Theme.wallpaperSource : ""
+            readonly property string wall: Theme.wallpaperSource.toString()
+            readonly property bool monos: wall.startsWith("file:///usr/share/zirah/wallpapers/mono-")
+                                          || /\/zirah\/wallpapers\/more\/mono-[^\/]+\.webp$/.test(wall)
+            source: backdrop.mono && backdrop.open > 0 && monos ? Theme.wallpaperSource : ""
             sourceClipRect: Qt.rect(Math.floor((3840 - pw) / 2), Math.floor((2400 - ph) / 2), pw, ph)
             anchors.centerIn: parent
             width: pw / dpr; height: ph / dpr

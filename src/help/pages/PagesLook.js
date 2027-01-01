@@ -29,7 +29,7 @@ var pages = [
                 at: { page: "appearance/windows", rows: [["See-through windows", "Blurred glass now", ""], ["How much shows through", "", ""]], n: 1,
                       find: ["How much shows through", "See-through windows"] } },
               { t: "Click Zirah’s own, under the slider, to go back to how it came." }],
-      note: "Every look has see-through windows, each in its own way; Gel, the classic looks and Mono come solid. The top bar and the dock have their own, in Desktop & Dock.",
+      note: "Every look has see-through windows, each in its own way, and each keeps its own level; Gel, the classic looks and Mono come solid. The top bar and the dock have theirs, in Desktop & Dock.",
       say: "Open Control Panel, then Appearance, and go down to See-through windows.",
       label: "Open See-through windows", open: { page: "appearance/windows" },
       about: ["page:appearance"], also: ["theme", "dock"] },
