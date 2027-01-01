@@ -873,10 +873,22 @@ The Zirah follows the delay (`line/src/rate.rs`):
   slows by 8%, at most every 0.5 s.
 
 A new speed reaches the encoder when it moved by 4% or more. The software
-encoder takes it at once. The chip's (VA-API) has to be made again for it,
-which costs a key frame: that's done only when the speed is off by more
-than 1.5 times or under 0.7 times, at most every 3 s, and that key frame
+encoder takes it at once. NVIDIA's (NVENC, with the NVIDIA add-on, 0.9.14)
+takes it only with a key frame, and the chip's (VA-API) has to be made
+again for it, which costs one too: either is done only when the speed is
+off by more than 1.5 times or under 0.7 times, NVIDIA's at most every
+1.5 s, the chip's every 3 s (checked at each frame, so a speed the line
+said while it waited is taken when its turn comes), and that key frame
 carries only what changed on screen, so the exact tiles the app has stay.
+An encoder that fails mid-session (a card reset, a driver gone wrong) gives
+way to the next one, from a whole picture: NVIDIA's, the chip's, x264; one
+that failed to open twice, or failed mid-session, isn't tried again. A
+window left with none open (none opened at a new speed, or after a
+failure) has one made again, as with a failure at most once a second, so
+its picture never stands still for good. The encoder is NVIDIA's where there's an NVIDIA card (any
+program may use it, the person's choice of 31 Dec 2026), else the chip's,
+else x264 on the processor at 30 frames a second at most;
+`zirah-remote-desktop --encoders` says which and why.
 
 Speed stays between 150 and 40,000 kbit/s and starts at 2,500. The screen's
 program makes a frame only when it has credit. The line gives credit from a

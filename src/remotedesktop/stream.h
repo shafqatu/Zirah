@@ -66,6 +66,8 @@ private:
         uint32_t number = 0;
         int kbps = 0;                 // its share of the line
         int64_t lastTiles = 0, retryAt = 0, lastFrame = 0;
+        int64_t encoderAt = 0;        // when an encoder was last made because none was open or one failed (once a second at most)
+        int encoderFails = 0;         // how often one failed (the journal says the first few)
         int64_t nextAt = 0;           // when the frame rate lets the next picture be asked for (0: now)
         int64_t askedAt = 0;          // the beat: when the last picture was asked for
         double bank = 0;              // bytes its tiles may send now (bank())

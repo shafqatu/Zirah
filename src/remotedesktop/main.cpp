@@ -116,10 +116,13 @@ int main(int argc, char **argv)
     options.mayUse = args.can == "use";
     options.fps = args.fps > 0 ? std::min(args.fps, 60) : (h264.hasChip() ? 60 : 30);
     h264.open(width, height, options.fps, 2500);
+    // (x264 after all, the chip's not opening: 30 at most, as the encoder has it)
+    if (h264.isOpen() && args.fps <= 0) options.fps = std::min(options.fps, h264.fps());
     const bool h264Works = encodesBlack(h264);   // (and every library it needs read now)
 
     if (args.encoders) {
-        printf("graphics chip: %s\n", h264.hasChip() ? h264.chipName().c_str() : "none for H.264 (VA-API)");
+        printf("NVIDIA's card: %s\n", h264.nvidiaName().c_str());
+        printf("graphics chip: %s\n", !h264.chipName().empty() ? h264.chipName().c_str() : "none for H.264 (VA-API)");
         printf("H.264: %s (%s) at %d × %d, at most %d frames a second\n", h264Works ? h264.name() : "none", h264.codec().c_str(), width, height,
                options.fps);
         printf("screen: %s\n", haveScreen ? (screen.canCapture() ? "offered" : "not offered to this program here") : "no Wayland screen");
@@ -131,13 +134,15 @@ int main(int argc, char **argv)
         if (!zrd::walls::seal()) return 1;
         zrd::walls::Works works;
         works.push_back({QStringLiteral("H.264 (%1)").arg(QString::fromLatin1(h264.isOpen() ? h264.name() : "none")), [&] { return encodesBlack(h264); }});
-        works.push_back({QStringLiteral("H.264 again at another size (a new screen)"), [&] {
-                             return h264.open(1280, 720, options.fps, 2500) && encodesBlack(h264);
+        // (the same maker once the walls are sealed: NVIDIA's encoder was opened before)
+        const std::string first = h264.name();
+        works.push_back({QStringLiteral("H.264 again at another size (a new screen), %1 again").arg(QString::fromStdString(first)), [&, first] {
+                             return h264.open(1280, 720, options.fps, 2500) && first == h264.name() && encodesBlack(h264);
                          }});
-        works.push_back({QStringLiteral("H.264 for a second screen at once"), [&] {
+        works.push_back({QStringLiteral("H.264 for a second screen at once, %1 too").arg(QString::fromStdString(first)), [&, first] {
                              zrd::H264 second;
                              if (h264.hasChip()) second.shareChip(h264);
-                             return second.open(1280, 720, options.fps, 1500) && encodesBlack(second) && encodesBlack(h264);
+                             return second.open(1280, 720, options.fps, 1500) && first == second.name() && encodesBlack(second) && encodesBlack(h264);
                          }});
         works.push_back({QStringLiteral("H.264 at another speed"), [&] {
                              h264.setRate(400, 10000);

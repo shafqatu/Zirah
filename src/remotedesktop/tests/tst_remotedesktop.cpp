@@ -590,7 +590,17 @@ private slots:
         QVERIFY(!enc.setRate(300, 0));   // x264 takes it as it is
         px.assign(px.size(), 0x90);
         QVERIFY(enc.encode(px.data(), 640 * 4, zrd::kBGRX, false, bits));
+        QVERIFY(!enc.broken());
         QVERIFY(enc.codec().rfind("avc1.4d00", 0) == 0);
+        // A frame's share of its speed (the door's "full"): x264 the line's at once
+        QCOMPARE(enc.fps(), 30);
+        QCOMPARE(int(enc.frameBytes()), 300 * 1000 / 8 / 30);
+        QVERIFY(!enc.behind());
+        QVERIFY(!enc.catchUp(10000));
+        // x264 at 30 frames a second at most, even asked for the chip's 60
+        zrd::H264 sixty;
+        QVERIFY(sixty.open(640, 360, 60, 1500));
+        QCOMPARE(sixty.fps(), 30);
     }
 
     // Sound (sound.h): 20 ms Opus packets of what plays, nothing while it's silent

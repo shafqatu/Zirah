@@ -557,7 +557,7 @@ void Stream::want(Feed &f)
     // computer would encode pictures nobody needs. Asked for on a steady beat
     // (a picture comes at the screen's next change after it's asked for), so the
     // rate is the encoder's, not less; after a pause the beat starts again
-    const int64_t now = nowMs(), gap = 1000 / std::max(m_options.fps, 1), due = f.askedAt + gap;
+    const int64_t now = nowMs(), gap = 1000 / std::max(f.h264->isOpen() ? f.h264->fps() : m_options.fps, 1), due = f.askedAt + gap;
     if (now < due) {
         f.nextAt = due;
         return;
@@ -629,10 +629,39 @@ void Stream::ready(Feed &f, const Frame &frame)
 
 void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &damage, bool key)
 {
-    if (!f.h264->isOpen()) return;
+    const int64_t now = nowMs();
+    if (!f.h264->isOpen()) {
+        // None open (the chip's made again at a new speed and nothing opened, or
+        // none after one failed): made again, once a second at most, or the
+        // picture would stand still for the rest of the session
+        if (now - f.encoderAt < 1000) return;
+        f.encoderAt = now;
+        if (!f.h264->open(frame.width, frame.height, m_options.fps, f.kbps)) return;
+        key = true;
+    }
+    // (NVIDIA's and the chip's take the line's speed when their turn comes, not
+    // only when the line says a new one: a key frame then, as in share())
+    if (f.h264->catchUp(now)) key = true;
     std::vector<uint8_t> bits;
     const auto t0 = std::chrono::steady_clock::now();
-    if (!f.h264->encode(frame.data, frame.stride, frame.format, key, bits)) return;
+    if (!f.h264->encode(frame.data, frame.stride, frame.format, key, bits)) {
+        // The encoder itself failed (NVIDIA's card reset, the chip's driver gone
+        // wrong): the next one, from a whole picture, or the picture would stand
+        // still for the rest of the session. Once a second at most (x264 that
+        // fails each time it's made would be made again for every frame)
+        if (f.h264->broken() && now - f.encoderAt >= 1000) {
+            f.encoderAt = now;
+            const std::string was = f.h264->name();
+            const bool ok = f.h264->fallBack();
+            // (the journal says the first few; the shell's "live" comes once, as it starts the work parts)
+            if (f.encoderFails++ < 4) {
+                if (ok) fprintf(stderr, "zirah-remote-desktop: the %s encoder failed, now %s\n", was.c_str(), f.h264->name());
+                else fprintf(stderr, "zirah-remote-desktop: the %s encoder failed, and no other opens\n", was.c_str());
+            }
+            if (ok) f.key = true;
+        }
+        return;
+    }
     m_encodeMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     f.key = false;
     if (key) f.rekey = false;
@@ -654,12 +683,13 @@ void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &dam
     m_bytes += body.size();
     ++m_frames;
     send(f, media::kFrame, media::kFeedFrame, body);
+    // (the time it went, after the encoding)
+    const int64_t sent = nowMs();
+    f.lastFrame = sent;
     bank(f, -double(body.size()));
-    const int64_t now = nowMs();
-    f.lastFrame = now;
     for (const Rect &r : damage) {
-        f.tiles.stillComing(r, now);
-        f.tiles.touch(r, now);
+        f.tiles.stillComing(r, sent);
+        f.tiles.touch(r, sent);
         f.tiles.sentLossy(r);
     }
 }

@@ -4,7 +4,8 @@
 # the shell (fd 4). It reads what the app sends through the line (keys, the
 # pointer, asks for pictures), so this profile assumes it has been taken over:
 # it may read its libraries, fonts, keyboard layouts and the graphics chip's
-# driver, and talk on the Wayland socket and the two sockets it was given. It
+# driver, use NVIDIA's card (its H.264 encoder), and talk on the Wayland
+# socket and the two sockets it was given. It
 # has no network at all, can't write a file, read the person's files or start
 # a program. It walls itself in too (Landlock, seccomp, limits: walls.h), and
 # the compositor shows it the screen only when the shell started it
@@ -41,12 +42,31 @@ profile zirah-remote-desktop /usr/libexec/zirah-remote-desktop {
   /dev/random r,
   /dev/null rw,
 
-  # The graphics chip's H.264 maker (VA-API): Intel's and AMD's; NVIDIA's card
-  # is the AI's alone (only its unit opens /dev/nvidia*), and CUDA works in no
-  # wall (abstractions/zirah-nvidia-out)
+  # The graphics chip's H.264 maker (VA-API): Intel's and AMD's
   /dev/dri/ r,
   /dev/dri/* rw,
-  include <abstractions/zirah-nvidia-out>
+  # NVIDIA's (NVENC, through CUDA; 1 Jan 2027, any program may use the card),
+  # with the NVIDIA add-on: the card, its control file, mode setting, CUDA's
+  # memory files, what the driver says about itself and its settings. Never
+  # nvidia-modprobe: the add-on makes the device files at start-up (and this
+  # program leaves the card alone without them: src/remotedesktop/encoder.cpp)
+  /dev/nvidiactl rw,
+  /dev/nvidia[0-9]* rw,
+  /dev/nvidia-modeset rw,
+  /dev/nvidia-uvm rw,
+  /dev/nvidia-uvm-tools rw,
+  @{PROC}/driver/nvidia/ r,
+  @{PROC}/driver/nvidia/** r,
+  @{PROC}/modules r,
+  @{PROC}/devices r,
+  @{PROC}/sys/vm/mmap_min_addr r,
+  @{PROC}/sys/vm/max_map_count r,
+  @{sys}/module/nvidia*/{,**} r,
+  /etc/nvidia/{,**} r,
+  deny /usr/bin/nvidia-modprobe x,
+  # CUDA's own caches: nothing is compiled for the card here, quietly none
+  deny owner @{HOME}/.nv/{,**} rwk,
+  deny owner @{HOME}/.cache/nvidia/{,**} rwk,
   @{sys}/devices/** r,
   @{sys}/dev/char/** r,
   @{sys}/class/drm/{,**} r,
