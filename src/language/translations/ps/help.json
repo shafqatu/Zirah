@@ -1360,6 +1360,7 @@
  "remote long day@@help search words": "ريموټ اوږده ورځ",
  "remote print printer send@@help search words": "remote ريموټ پرنټ پرنټر لېږل",
  "remote rdp ssh teamviewer anydesk@@help search words": "ريموټ rdp ssh teamviewer ټيم ويوور anydesk اېني ډېسک",
+ "remote rules company@@help search words": "remote ريموټ قواعد کمپنۍ",
  "remote second step 2fa authenticator@@help search words": "remote ريموټ دويم قدم 2fa آتنټيکېټر",
  "remote slow@@help search words": "remote ريموټ ورو سلو",
  "remote sound microphone mic@@help search words": "remote ريموټ آواز مائک",

@@ -1332,6 +1332,7 @@
  "remote long day@@help search words": "nuotolinis visą dieną",
  "remote print printer send@@help search words": "remote nuotolinis spausdinimas spausdintuvas siųsti",
  "remote rdp ssh teamviewer anydesk@@help search words": "nuotolinis rdp ssh teamviewer anydesk",
+ "remote rules company@@help search words": "remote nuotolinis taisyklės įmonė",
  "remote second step 2fa authenticator@@help search words": "nuotolinis antrasis žingsnis 2fa autentifikavimas",
  "remote slow@@help search words": "remote nuotolinis lėtas",
  "remote sound microphone mic@@help search words": "remote nuotolinis garsas mikrofonas",
