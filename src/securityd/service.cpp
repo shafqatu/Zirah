@@ -1511,10 +1511,10 @@ void Service::lineRules()
         rule.insert(QStringLiteral("updated"), stamp);
         writeRuleFile(file, QJsonDocument(rule));
     }
-    // The same in the kernel's firewall while a relay is set: the line
-    // through it is held there by its scope (FenceRemoteLine), whether the
-    // engine runs or not; nothing without one
-    const linerules::Fence fence = m_remote.hasRelay() ? linerules::fence(w) : linerules::Fence();
+    // The same in the kernel's firewall: the line is held there by its scope
+    // (FenceRemoteLine), whether the engine runs or not, with a relay or
+    // without (then mDNS and its own sockets only)
+    const linerules::Fence fence = linerules::fence(w);
     if (const QByteArray script = linerules::fenceScript(fence); script != m_lineFence && netfilter::setRemoteLineFence(fence)) m_lineFence = script;
 }
 
@@ -1576,7 +1576,8 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
     m_lineFence.clear();
     lineRules();
     if (m_lineFence.isEmpty()) return QStringLiteral("the firewall didn't take where it may go");
-    qInfo("zirah-securityd: Zirah Remote's line (%u) is held to its relay in the firewall: %s", pid, qPrintable(scope));
+    qInfo("zirah-securityd: Zirah Remote's line (%u) is held in the firewall%s: %s", pid, m_lineFence.contains(" . tcp . 443") ? " to its relay" : "",
+          qPrintable(scope));
     return {};
 }
 

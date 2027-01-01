@@ -244,13 +244,15 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
         });
     });
     // Gone from the bus (stopped, crashed): the door as it was, for a while.
-    // Through a relay the line is held there in the firewall by the security
-    // service: with it gone nothing could hold it again if the firewall is
-    // loaded again, so it stops now, all of its scope (as a line that
-    // stopped: started again once the service is back). A line without a
-    // relay isn't held there, and stays
+    // The line is held in the firewall by the security service: with it
+    // gone nothing could hold it again if the firewall is loaded again. One
+    // that may go through a relay stops now, all of its scope (as a line
+    // that stopped: started again once the service is back). One without a
+    // relay stays, so the sessions in go on: its walls let it start no TCP
+    // connection at all (the seal's remote-line), and the service holds it
+    // again as soon as it's back
     connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
-        if (m_line && !m_lineUnit.isEmpty()) {
+        if (m_line && !m_lineWalls.isEmpty()) {
             qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line through the relay stops until it's back");
             dropHeld();
             m_line->kill();
@@ -534,18 +536,13 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     m_relay = relay;
     m_relayLink = {};
     m_lineWalls = !relay.isEmpty() ? remoterelay::idOf(relay) : m_relaySet;
-    // (through a relay, in a scope of its own: the security service holds it
-    // to the relay in the kernel's firewall by that, and it gets start only then)
-    const bool fenced = !m_lineWalls.isEmpty();
-    if (fenced) {
-        connect(m_line, &QProcess::started, this, [this, line = m_line] { fenceLine(line); });
-        const QString unit = remoterelay::lineUnit(int(QRandomGenerator::system()->bounded(100000, 1000000)));
-        m_lineUnit = unit;
-        m_line->start(kSystemdRun, remoterelay::scopeArgs(unit, kSeal, remoterelay::spec(m_lineWalls)));
-    } else {
-        m_lineUnit.clear();
-        m_line->start(kSeal, {remoterelay::spec(m_lineWalls), QStringLiteral("--")});
-    }
+    // In a scope of its own, relay or not: the security service holds it in
+    // the kernel's firewall by that (to the relay while one is used, else to
+    // mDNS and itself), and it gets start only then
+    connect(m_line, &QProcess::started, this, [this, line = m_line] { fenceLine(line); });
+    const QString unit = remoterelay::lineUnit(int(QRandomGenerator::system()->bounded(100000, 1000000)));
+    m_lineUnit = unit;
+    m_line->start(kSystemdRun, remoterelay::scopeArgs(unit, kSeal, remoterelay::spec(m_lineWalls)));
     ::close(theirs);
 
     QString name = QSysInfo::machineHostName();
@@ -557,12 +554,8 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     if (!m_relay.isEmpty()) body.insert(QStringLiteral("relay"), m_relay);
     QByteArray start = "start " + QJsonDocument(body).toJson(QJsonDocument::Compact);
     body = {};
-    if (fenced) {
-        m_held = {start};
-        if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
-    } else {
-        sendPacket(m_lineFd, start, -1);
-    }
+    m_held = {start};
+    if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
     start.fill('\0');
     if (m_relay.isEmpty()) qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
     else qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d), through the relay %s", kPort,
@@ -593,11 +586,11 @@ void RemoteDesktop::fenceLine(QProcess *line)
         w->deleteLater();
         if (!line || line != m_line || m_held.isEmpty()) return;   // (stopped meanwhile)
         const QDBusPendingReply<QString> r = *w;
-        // Never through the relay without it (started again later, as a line
-        // that stopped): an error of any kind, and any answer but ""
+        // Never out without it (started again later, as a line that
+        // stopped): an error of any kind, and any answer but ""
         const QString why = r.isError() ? QStringLiteral("no answer: %1 %2").arg(r.error().name(), r.error().message()) : r.value();
         if (r.isError() || !why.isEmpty()) {
-            qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held to its relay in the firewall (%s): it doesn't start",
+            qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held in the firewall (%s): it doesn't start",
                      qPrintable(why));
             dropHeld();
             line->kill();

@@ -171,10 +171,11 @@ public slots:
     void RemoteDoorState(const QString &json);
     void RemoteDoorLog(const QString &text);
     // The shell's door only, for the person who turned remote desktop on: its
-    // line through a relay, started (pid) in its own scope, is held to the
-    // relay in the kernel's firewall too (linerules.h, nftables.conf's
-    // remote_line). Waits up to 3 s for the scope; "" once it holds, else
-    // why not (the shell then doesn't start the line)
+    // line, started (pid) in its own scope, is held in the kernel's firewall
+    // too (linerules.h, nftables.conf's remote_line): to the relay while one
+    // is used, else to mDNS and its own sockets. Waits up to 3 s for the
+    // scope; "" once it holds, else why not (the shell then doesn't start
+    // the line)
     QString FenceRemoteLine(uint pid);
     // The firewall was loaded again (root only: nftables.service says so
     // after it starts and after a reload, usr/lib/systemd/system/
@@ -370,13 +371,13 @@ private:
     QList<quint16> lineSelfPorts();
     QHash<quint64, quint16> m_lineSelf;
     QList<quint16> m_lineSelfPorts;
-    // The same in the kernel's firewall for the line through a relay: where it
+    // The same in the kernel's firewall for the line, relay or not: where it
     // may go (the script last loaded, so it's loaded only when it changes),
     // and its scope put in remote_line: "" done, "wait" not there yet, or why not
     QByteArray m_lineFence;
     QString fenceLine(uint pid, uint uid, uint shell);
     // The scopes it put in remote_line, while they're there; put back after
-    // the firewall is loaded again (refence, and each minute if they aren't
+    // the firewall is loaded again (refence, and in checkFence if they aren't
     // in the set: a line that can't be held there again is stopped). Only
     // ever added to the set, never emptied first
     QStringList m_lineScopes;

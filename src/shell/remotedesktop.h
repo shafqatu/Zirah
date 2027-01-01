@@ -200,7 +200,7 @@ private:
     QJsonArray m_apps;                     // paired apps, with their ML-DSA keys (the security service's)
     // the line
     QProcess *m_line = nullptr;
-    QString m_lineUnit;                    // its scope's unit, through a relay (killScope)
+    QString m_lineUnit;                    // its scope's unit (killScope)
     int m_lineFd = -1;
     QSocketNotifier *m_lineNotifier = nullptr;
     QList<qint64> m_lineStarts;

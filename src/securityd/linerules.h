@@ -147,18 +147,19 @@ inline QList<QPair<QString, QJsonObject>> rules(const Want &w)
     return out;
 }
 
-// ---- The same in the kernel's firewall, through a relay ------------------------
+// ---- The same in the kernel's firewall ---------------------------------------
 //
 // The engine above lets everything through when it stops (OpenSnitch's queue
-// has bypass), so with a relay the line is held to it in the kernel too:
-// nftables.conf's remote_line, remote_line4, remote_line6, the chain
-// remote_line_out. The shell starts the line through a relay in a scope of
-// its own (systemd-run --user --scope, in the person's app.slice), the
-// service puts that scope in remote_line (FenceRemoteLine) before the shell
-// lets the line start, and new connections from it may go only where the
-// other two sets say. nft takes a cgroup's number when it's added (the path
-// must be there then, and a scope made again is another number), so it's
-// added each time the line starts, never at boot.
+// has bypass), so the line is held in the kernel too, with a relay or
+// without: nftables.conf's remote_line, remote_line4, remote_line6, the chain
+// remote_line_out. The shell starts the line in a scope of its own
+// (systemd-run --user --scope, in the person's app.slice), the service puts
+// that scope in remote_line (FenceRemoteLine) before the shell lets the line
+// start, and new connections from it may go only where the other two sets
+// say: the relay's addresses while one is used, mDNS and its own sockets.
+// nft takes a cgroup's number when it's added (the path must be there then,
+// and a scope made again is another number), so it's added each time the
+// line starts, never at boot.
 
 // The scope's level below the root (nftables.conf: socket cgroupv2 level 5)
 constexpr int kScopeLevel = 5;
