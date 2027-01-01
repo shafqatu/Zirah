@@ -374,7 +374,12 @@ Window {
             id: rail
             kind: "side"
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
-            width: 84
+            // (a little wider in a language whose longest word wouldn't fit even in the
+            // rail's smallest letters, Finnish's "Käynnistyksestä": never broken in two)
+            FontMetrics { id: railFit; font.family: win.t.font; font.pixelSize: Theme.fs(8.5); font.weight: Font.Bold }
+            readonly property real longestWord: Math.max(...[qsTr("Running now"), qsTr("Services"), qsTr("Since start-up"), qsTr("Performance")]
+                                                         .map(l => Math.max(...l.split(/\s+/).map(w => railFit.advanceWidth(w)))))
+            width: Math.max(84, Math.ceil(longestWord) + 20)
             height: frame.height - y - frame.gap
             Column {
                 x: 6; y: 12
