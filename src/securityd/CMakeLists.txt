@@ -24,6 +24,8 @@ target_include_directories(zirah-opensnitch-proto PUBLIC ${GEN})
 target_link_libraries(zirah-opensnitch-proto PUBLIC protobuf::libprotobuf PkgConfig::GRPCPP)
 
 add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.h secondstep.cpp secondstep.h
+               # Zirah Remote's rules for work, the company's signed file, and its log (W9)
+               remoterules.cpp remoterules.h remotework.cpp remotelog.cpp remotelog.h logfence.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp snitch.cpp snitch.h identity.cpp identity.h
                traffic.cpp traffic.h netfilter.cpp netfilter.h tools.h vpn.cpp vpn.h hotspot.cpp hotspot.h netuse.cpp netuse.h
                downloadwatch.cpp downloadwatch.h rosenpass.cpp rosenpass.h tailscale.cpp tailscale.h
@@ -70,10 +72,22 @@ target_link_libraries(zirah-secondstep-tests PRIVATE Qt6::Core Qt6::Test OpenSSL
 # The security service's side of it: setting up, the rule, the locks on wrong numbers (remote.h; make tests APP=remotesecond),
 # and the relay: its setting, its lookups, its link, the line's firewall rules (linerules.h)
 add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.cpp remote.cpp remote.h secondstep.cpp secondstep.h linerules.h
+               remoterules.cpp remoterules.h remotework.cpp
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
 target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS
     ZIRAH_NFTABLES_CONF="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/nftables.conf")
 target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)
+# Zirah Remote's rules for work: each rule, the company's signed file, its forget list, and the
+# log's lines and queue (remoterules.h, remote.h, remotelog.h; make tests APP=remoterules)
+add_executable(zirah-remoterules-tests EXCLUDE_FROM_ALL tests/tst_remoterules.cpp remote.cpp remote.h secondstep.cpp secondstep.h
+               remoterules.cpp remoterules.h remotework.cpp remotelog.cpp remotelog.h
+               ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
+target_compile_definitions(zirah-remoterules-tests PRIVATE ZIRAH_REMOTE_TESTS)
+target_link_libraries(zirah-remoterules-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)
+# zirah-remote-rules: a company makes its key, signs its rules file and checks one (rulestool.cpp)
+add_executable(zirah-remote-rules rulestool.cpp remoterules.cpp remoterules.h)
+target_link_libraries(zirah-remote-rules PRIVATE Qt6::Core Qt6::Network OpenSSL::Crypto)
+install(TARGETS zirah-remote-rules RUNTIME DESTINATION bin)
 # The finger broker going away with connections open (31 Dec 2026: the
 # service's SIGSEGV when it stopped): run under the memory checker by make asan-check
 add_executable(zirah-fingerbroker-tests EXCLUDE_FROM_ALL tests/tst_fingerbroker.cpp fingerbroker.cpp fingerbroker.h fingers.cpp fingers.h quickmethod.h

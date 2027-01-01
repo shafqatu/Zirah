@@ -1,0 +1,635 @@
+// Zirah Remote's rules for work (remoterules.h, remote.h's rules, remotelog.h;
+// CONTRACT.md "Rules"): each rule's values, less and more, "Send the log to",
+// the company's key and signed file (every way one is refused, serials only
+// going up, what it sets nobody changes, what it doesn't know ignored and
+// named, its forget list), the rules kept, and the log: its lines as RFC 5424
+// writes them, and its queue through a stand-in sender (1000 at most, the
+// drop said, lines not sent going again)
+#include "../remote.h"
+#include "../remotelog.h"
+#include "../remoterules.h"
+
+#include <openssl/evp.h>
+#include <openssl/pem.h>
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QTimeZone>
+
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#include <cstring>
+
+namespace remotetests {
+void setKeys(const QString &dir);
+void setClock(qint64 t);
+}
+
+namespace {
+// A key pair of the test's own (OpenSSL)
+struct Key {
+    EVP_PKEY *k = nullptr;
+    Key() { k = EVP_PKEY_Q_keygen(nullptr, nullptr, "ED25519"); }
+    ~Key() { EVP_PKEY_free(k); }
+    QByteArray pub() const
+    {
+        unsigned char raw[32];
+        size_t n = 32;
+        EVP_PKEY_get_raw_public_key(k, raw, &n);
+        return QByteArray(reinterpret_cast<const char *>(raw), 32);
+    }
+    QByteArray pem() const
+    {
+        BIO *b = BIO_new(BIO_s_mem());
+        PEM_write_bio_PUBKEY(b, k);
+        char *d = nullptr;
+        const long n = BIO_get_mem_data(b, &d);
+        QByteArray out(d, int(n));
+        BIO_free(b);
+        return out;
+    }
+    QByteArray sign(const QByteArray &data) const
+    {
+        unsigned char sig[64];
+        size_t n = 64;
+        EVP_MD_CTX *c = EVP_MD_CTX_new();
+        EVP_DigestSignInit(c, nullptr, nullptr, nullptr, k);
+        EVP_DigestSign(c, sig, &n, reinterpret_cast<const unsigned char *>(data.constData()), size_t(data.size()));
+        EVP_MD_CTX_free(c);
+        return QByteArray(reinterpret_cast<const char *>(sig), 64);
+    }
+};
+
+QByteArray rulesJson(const QJsonObject &o) { return QJsonDocument(o).toJson(QJsonDocument::Indented); }
+
+void put(const QString &path, const QByteArray &data)
+{
+    QSaveFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write(data);
+    QVERIFY(f.commit());
+}
+
+QString appKey(int n) { return QString::fromLatin1(QCryptographicHash::hash(QByteArray::number(n), QCryptographicHash::Sha256).toHex()); }
+QString idOf(const QString &key)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(QByteArray::fromHex(key.toLatin1()), QCryptographicHash::Sha256).left(8).toHex());
+}
+}   // namespace
+
+class TestRemoteRules : public QObject
+{
+    Q_OBJECT
+    QTemporaryDir m_keys;
+
+    // A Zirah with its company folder here, remote desktop on, and an app paired
+    void zirah(RemoteAccess &r, const QString &dir, const QString &key = QString())
+    {
+        r.companyDir = dir;
+        r.companyRootOnly = false;
+        const uint uid = getuid();
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, uid, QStringLiteral("wifi:home"), QStringLiteral("Home"), false).isEmpty());
+        if (!key.isEmpty()) {
+            QVERIFY(r.openPairing(uid, QStringLiteral("use")).isEmpty());
+            QVERIFY(r.paired(uid, QJsonObject{{"ed25519", key}, {"mldsa", QString(QStringLiteral("ab")).repeated(1952)}, {"name", "Ana's Mac"}}).isEmpty());
+        }
+    }
+    QJsonObject rulesOf(const RemoteAccess &r) const
+    {
+        return r.status(QStringLiteral("wifi:home"), QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("rules")).toObject();
+    }
+
+private slots:
+    void initTestCase()
+    {
+        QVERIFY(m_keys.isValid());
+        remotetests::setKeys(m_keys.path());
+        remotetests::setClock(0);
+    }
+
+    void values()
+    {
+        remoterules::Rules r;
+        // (as Zirah 0.9.13 did it)
+        QVERIFY(r.clipboard && r.files && r.printing && r.sound && r.microphone && r.adminPairs);
+        QCOMPARE(r.comeBack, 600);
+        QCOMPARE(r.endAfter, 0);
+        QVERIFY(r.logTo.isEmpty());
+        QVERIFY(remoterules::setOne(r, QStringLiteral("clipboard"), false).isEmpty());
+        QVERIFY(!r.clipboard);
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("files"), QStringLiteral("no")).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("files"), 0).isEmpty());
+        QVERIFY(r.files);
+        QVERIFY(remoterules::setOne(r, QStringLiteral("comeBack"), 120).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("comeBack"), 119).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("comeBack"), 600.5).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("comeBack"), 8 * 3600 + 1).isEmpty());
+        QVERIFY(remoterules::setOne(r, QStringLiteral("endAfter"), 0).isEmpty());
+        QVERIFY(remoterules::setOne(r, QStringLiteral("endAfter"), 4 * 3600).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("endAfter"), 60).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("nothing"), true).isEmpty());
+        // A whole object: a wrong value refuses all of it; names it doesn't know are named
+        remoterules::Rules all;
+        QStringList set, unknown;
+        QVERIFY(remoterules::fromJson(QJsonObject{{"sound", false}, {"printing", false}, {"webcam", false}}, &all, &set, &unknown).isEmpty());
+        QCOMPARE(set, (QStringList{QStringLiteral("printing"), QStringLiteral("sound")}));
+        QCOMPARE(unknown, QStringList{QStringLiteral("webcam")});
+        QVERIFY(!all.sound && !all.printing && all.clipboard);
+        remoterules::Rules untouched;
+        QVERIFY(!remoterules::fromJson(QJsonObject{{"sound", false}, {"printing", "off"}}, &untouched, nullptr, nullptr).isEmpty());
+        QVERIFY(untouched.sound);
+        // The line's names: files takes Send to with it
+        QCOMPARE(remoterules::offForLine(all), (QStringList{QStringLiteral("print"), QStringLiteral("sound")}));
+        remoterules::Rules none;
+        none.clipboard = none.files = none.microphone = false;
+        QCOMPARE(remoterules::offForLine(none), (QStringList{QStringLiteral("clipboard"), QStringLiteral("files"), QStringLiteral("send"), QStringLiteral("mic")}));
+        // Round trip
+        remoterules::Rules back;
+        QVERIFY(remoterules::fromJson(remoterules::toJson(all), &back, nullptr, nullptr).isEmpty());
+        QVERIFY(back == all);
+    }
+
+    void lessAndMore()
+    {
+        remoterules::Rules from, to;
+        to.clipboard = false;
+        QVERIFY(remoterules::less(from, to, QStringLiteral("clipboard")));
+        QVERIFY(!remoterules::less(to, from, QStringLiteral("clipboard")));
+        to.comeBack = 300;
+        QVERIFY(remoterules::less(from, to, QStringLiteral("comeBack")));
+        QVERIFY(!remoterules::less(to, from, QStringLiteral("comeBack")));
+        to.endAfter = 8 * 3600;   // from never: sooner
+        QVERIFY(remoterules::less(from, to, QStringLiteral("endAfter")));
+        QVERIFY(!remoterules::less(to, from, QStringLiteral("endAfter")));
+        remoterules::Rules four = to;
+        four.endAfter = 4 * 3600;
+        QVERIFY(remoterules::less(to, four, QStringLiteral("endAfter")));
+        QVERIFY(!remoterules::less(four, to, QStringLiteral("endAfter")));
+        // Only administrators pairing is less; anyone pairing more
+        remoterules::Rules anyone = from;
+        anyone.adminPairs = false;
+        QVERIFY(!remoterules::less(from, anyone, QStringLiteral("adminPairs")));
+        QVERIFY(remoterules::less(anyone, from, QStringLiteral("adminPairs")));
+        // Where the log goes is the administrator's either way
+        remoterules::Rules logged = from;
+        logged.logTo = QStringLiteral("logs.example.com");
+        QVERIFY(!remoterules::less(from, logged, QStringLiteral("logTo")));
+        QVERIFY(!remoterules::less(logged, from, QStringLiteral("logTo")));
+    }
+
+    void logTo()
+    {
+        QString host;
+        int port = 0;
+        QVERIFY(remoterules::logToWhy(QStringLiteral("logs.example.com"), &host, &port).isEmpty());
+        QCOMPARE(host, QStringLiteral("logs.example.com"));
+        QCOMPARE(port, 6514);
+        QVERIFY(remoterules::logToWhy(QStringLiteral(" Logs.Example.COM.:1514 "), &host, &port).isEmpty());
+        QCOMPARE(host, QStringLiteral("logs.example.com"));
+        QCOMPARE(port, 1514);
+        QVERIFY(remoterules::logToWhy(QStringLiteral("203.0.113.5"), &host, &port).isEmpty());
+        QCOMPARE(port, 6514);
+        QVERIFY(remoterules::logToWhy(QStringLiteral("[2001:db8::5]:10514"), &host, &port).isEmpty());
+        QCOMPARE(host, QStringLiteral("2001:db8::5"));
+        QCOMPARE(port, 10514);
+        QVERIFY(remoterules::logToWhy(QStringLiteral("2001:db8::5"), &host, &port).isEmpty());
+        QCOMPARE(port, 6514);
+        QCOMPARE(remoterules::logToText(QStringLiteral("2001:db8::5"), 6514), QStringLiteral("[2001:db8::5]"));
+        QCOMPARE(remoterules::logToText(QStringLiteral("logs.example.com"), 1514), QStringLiteral("logs.example.com:1514"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("")), QStringLiteral("empty"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("logs")), QStringLiteral("bad"));          // one part: anyone's to answer
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("printer.local")), QStringLiteral("bad"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("localhost")), QStringLiteral("self"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("127.0.0.1")), QStringLiteral("self"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("[::1]:6514")), QStringLiteral("self"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("169.254.1.2")), QStringLiteral("self"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("logs.example.com:0")), QStringLiteral("port"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("logs.example.com:65536")), QStringLiteral("port"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("logs.example.com:")), QStringLiteral("port"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("logs.example.com:x")), QStringLiteral("port"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("logs example.com")), QStringLiteral("bad"));
+        QCOMPARE(remoterules::logToWhy(QStringLiteral("https://logs.example.com")), QStringLiteral("bad"));
+        // In the rules: written one way
+        remoterules::Rules r;
+        QVERIFY(remoterules::setOne(r, QStringLiteral("logTo"), QStringLiteral("LOGS.example.com:6514")).isEmpty());
+        QCOMPARE(r.logTo, QStringLiteral("logs.example.com"));
+        QVERIFY(remoterules::setOne(r, QStringLiteral("logTo"), QStringLiteral("")).isEmpty());
+        QVERIFY(r.logTo.isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("logTo"), QStringLiteral("localhost")).isEmpty());
+    }
+
+    void keys()
+    {
+        Key k;
+        const QByteArray pub = k.pub();
+        QCOMPARE(remoterules::publicKeyOf(pub.toHex()), pub);
+        QCOMPARE(remoterules::publicKeyOf(pub.toHex().toUpper() + "\n"), pub);
+        QCOMPARE(remoterules::publicKeyOf(k.pem()), pub);
+        QVERIFY(remoterules::publicKeyOf(pub.toHex().left(62)).isEmpty());
+        QVERIFY(remoterules::publicKeyOf("hello").isEmpty());
+        // A key anyone can sign as: refused
+        QVERIFY(remoterules::publicKeyOf(QByteArray(64, '0')).isEmpty());
+        QVERIFY(remoterules::publicKeyOf("0100000000000000000000000000000000000000000000000000000000000000").isEmpty());
+        // Another kind of key in PEM: refused
+        EVP_PKEY *x = EVP_PKEY_Q_keygen(nullptr, nullptr, "X25519");
+        BIO *b = BIO_new(BIO_s_mem());
+        PEM_write_bio_PUBKEY(b, x);
+        char *d = nullptr;
+        const long n = BIO_get_mem_data(b, &d);
+        QVERIFY(remoterules::publicKeyOf(QByteArray(d, int(n))).isEmpty());
+        BIO_free(b);
+        EVP_PKEY_free(x);
+        // Signatures
+        const QByteArray data = "{\"company\":\"Acme\",\"serial\":1}";
+        const QByteArray sig = k.sign(data);
+        QVERIFY(remoterules::verify(pub, data, sig));
+        QVERIFY(!remoterules::verify(pub, data + " ", sig));
+        QByteArray bent = sig;
+        bent[10] = char(bent[10] ^ 1);
+        QVERIFY(!remoterules::verify(pub, data, bent));
+        QVERIFY(!remoterules::verify(Key().pub(), data, sig));
+        QVERIFY(!remoterules::verify(pub, data, sig.left(63)));
+        // An app's key id: from 16 hex, or from its key
+        const QString key = appKey(1);
+        QCOMPARE(remoterules::appId(key), idOf(key));
+        QCOMPARE(remoterules::appId(idOf(key).toUpper()), idOf(key));
+        QVERIFY(remoterules::appId(QStringLiteral("xyz")).isEmpty());
+        QVERIFY(remoterules::appId(key.left(20)).isEmpty());
+        QCOMPARE(remoterules::keyPrint(pub).size(), 16);
+    }
+
+    void theFile()
+    {
+        remoterules::File f;
+        QVERIFY(remoterules::parse(rulesJson(QJsonObject{{"company", "Acme Ltd."}, {"serial", 3}, {"rules", QJsonObject{{"clipboard", false}, {"endAfter", 8 * 3600}, {"webcam", true}}},
+                                                         {"forget", QJsonArray{appKey(1), idOf(appKey(2)), appKey(1)}}, {"note", "x"}}),
+                                   &f).isEmpty());
+        QCOMPARE(f.company, QStringLiteral("Acme Ltd."));
+        QCOMPARE(f.serial, 3);
+        QCOMPARE(f.set, (QStringList{QStringLiteral("clipboard"), QStringLiteral("endAfter")}));
+        QVERIFY(!f.rules.clipboard && f.rules.endAfter == 8 * 3600 && f.rules.files);
+        QCOMPARE(f.forget, (QStringList{idOf(appKey(1)), idOf(appKey(2))}));
+        QCOMPARE(f.unknown, (QStringList{QStringLiteral("note"), QStringLiteral("rules.webcam")}));
+        // Refused whole
+        const auto why = [](const QJsonObject &o) { return remoterules::parse(rulesJson(o), nullptr); };
+        QVERIFY(!remoterules::parse("not json", nullptr).isEmpty());
+        QVERIFY(!remoterules::parse("[1]", nullptr).isEmpty());
+        QVERIFY(!why(QJsonObject{{"serial", 1}}).isEmpty());                                        // no company
+        QVERIFY(!why(QJsonObject{{"company", "<>"}, {"serial", 1}}).isEmpty());                    // nothing left of its name
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}}).isEmpty());                                 // no serial
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 0}}).isEmpty());
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1.5}}).isEmpty());
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", "2"}}).isEmpty());
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"rules", QJsonArray{}}}).isEmpty());
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"rules", QJsonObject{{"clipboard", "off"}}}}).isEmpty());
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"forget", QJsonArray{"nonsense"}}}).isEmpty());
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"forget", "x"}}).isEmpty());
+        QVERIFY(!remoterules::parse(QByteArray(300 * 1024, ' '), nullptr).isEmpty());
+        // Marks in its name that could be markup go
+        QVERIFY(remoterules::parse(rulesJson(QJsonObject{{"company", "Acme <b>Ltd</b>"}, {"serial", 1}}), &f).isEmpty());
+        QCOMPARE(f.company, QStringLiteral("Acme bLtdb"));
+    }
+
+    void refusals()
+    {
+        Key k;
+        const QByteArray json = rulesJson(QJsonObject{{"company", "Acme"}, {"serial", 5}, {"rules", QJsonObject{{"printing", false}}}});
+        const QByteArray sig = k.sign(json);
+        const QByteArray pub = k.pub().toHex();
+        QCOMPARE(remoterules::check(pub, json, sig, 0, {}).state, QStringLiteral("ok"));
+        QCOMPARE(remoterules::check("", json, sig, 0, {}).state, QStringLiteral("no-key"));
+        QCOMPARE(remoterules::check("abc", json, sig, 0, {}).state, QStringLiteral("bad-key"));
+        QCOMPARE(remoterules::check(pub, json, "", 0, {}).state, QStringLiteral("no-signature"));
+        QCOMPARE(remoterules::check(pub, json + "\n", sig, 0, {}).state, QStringLiteral("bad-signature"));
+        QCOMPARE(remoterules::check(Key().pub().toHex(), json, sig, 0, {}).state, QStringLiteral("bad-signature"));
+        const QByteArray broken = "{\"company\": \"Acme\"}";
+        QCOMPARE(remoterules::check(pub, broken, k.sign(broken), 0, {}).state, QStringLiteral("broken"));
+        const remoterules::Read r = remoterules::check(pub, json, sig, 0, {});
+        QCOMPARE(remoterules::check(pub, json, sig, 6, {}).state, QStringLiteral("older"));
+        QCOMPARE(remoterules::check(pub, json, sig, 5, r.sha256).state, QStringLiteral("same"));
+        QCOMPARE(remoterules::check(pub, json, sig, 5, QByteArray(32, 'x')).state, QStringLiteral("reused"));
+        // The folder: none, then each file
+        QTemporaryDir d;
+        QCOMPARE(remoterules::readDir(d.path() + QStringLiteral("/none"), 0, {}, false).state, QStringLiteral("none"));
+        QCOMPARE(remoterules::readDir(d.path(), 0, {}, false).state, QStringLiteral("none"));
+        put(d.path() + QStringLiteral("/rules.json"), json);
+        QCOMPARE(remoterules::readDir(d.path(), 0, {}, false).state, QStringLiteral("no-key"));
+        put(d.path() + QStringLiteral("/company.pub"), pub + '\n');
+        QCOMPARE(remoterules::readDir(d.path(), 0, {}, false).state, QStringLiteral("no-signature"));
+        put(d.path() + QStringLiteral("/rules.json.sig"), sig);
+        QCOMPARE(remoterules::readDir(d.path(), 0, {}, false).state, QStringLiteral("ok"));
+        // On a Zirah: root's, and nobody else may write them (this test isn't root)
+        if (getuid() != 0) QVERIFY(remoterules::readDir(d.path(), 0, {}, true).state != QLatin1String("ok"));
+        // A link in the file's place isn't followed
+        QFile::remove(d.path() + QStringLiteral("/rules.json"));
+        QFile::link(d.path() + QStringLiteral("/elsewhere.json"), d.path() + QStringLiteral("/rules.json"));
+        put(d.path() + QStringLiteral("/elsewhere.json"), json);
+        QVERIFY(remoterules::readDir(d.path(), 0, {}, false).state != QLatin1String("ok"));
+    }
+
+    // In the security service: taken, set, refused, taken away
+    void companyFile()
+    {
+        QTemporaryDir d;
+        Key k;
+        RemoteAccess r;
+        QSignalSpy work(&r, &RemoteAccess::workLine);
+        QSignalSpy moved(&r, &RemoteAccess::rulesChanged);
+        zirah(r, d.path());
+        r.readCompany();
+        QCOMPARE(rulesOf(r).value(QLatin1String("company")).toObject().value(QLatin1String("state")).toString(), QStringLiteral("none"));
+        const auto write = [&](const QJsonObject &o, const Key &by) {
+            const QByteArray json = rulesJson(o);
+            put(d.path() + QStringLiteral("/rules.json"), json);
+            put(d.path() + QStringLiteral("/rules.json.sig"), by.sign(json));
+        };
+        put(d.path() + QStringLiteral("/company.pub"), k.pub().toHex() + '\n');
+        write(QJsonObject{{"company", "Acme"}, {"serial", 2}, {"rules", QJsonObject{{"clipboard", false}, {"comeBack", 300}, {"logTo", "logs.example.com"}, {"webcam", false}}}}, k);
+        r.readCompany();
+        QVERIFY(!r.rules().clipboard);
+        QCOMPARE(r.comeBack(), 300);
+        QCOMPARE(r.rules().logTo, QStringLiteral("logs.example.com"));
+        QVERIFY(r.rules().files);
+        QVERIFY(r.companySets(QStringLiteral("clipboard")));
+        QVERIFY(!r.companySets(QStringLiteral("files")));
+        QCOMPARE(moved.size(), 1);
+        QJsonObject shown = rulesOf(r);
+        QCOMPARE(shown.value(QLatin1String("clipboard")).toBool(true), false);
+        QCOMPARE(shown.value(QLatin1String("own")).toObject().value(QLatin1String("clipboard")).toBool(false), true);
+        QCOMPARE(shown.value(QLatin1String("set")).toArray(), (QJsonArray{"clipboard", "comeBack", "logTo"}));
+        QCOMPARE(shown.value(QLatin1String("off")).toArray(), QJsonArray{"clipboard"});
+        QJsonObject company = shown.value(QLatin1String("company")).toObject();
+        QCOMPARE(company.value(QLatin1String("name")).toString(), QStringLiteral("Acme"));
+        QCOMPARE(company.value(QLatin1String("serial")).toInt(), 2);
+        QCOMPARE(company.value(QLatin1String("unknown")).toArray(), QJsonArray{"rules.webcam"});
+        QCOMPARE(company.value(QLatin1String("key")).toString(), remoterules::keyPrint(k.pub()));
+        QVERIFY(!work.isEmpty());
+        QCOMPARE(work.last().at(0).toString(), QStringLiteral("company"));
+        QVERIFY(work.last().at(1).toString().contains(QLatin1String("webcam")));
+        // What it sets, nobody changes here; the rest is this Zirah's own
+        remoterules::Rules to;
+        QVERIFY(!r.checkRules(QJsonObject{{"clipboard", true}}, &to).isEmpty());
+        QVERIFY(!r.checkRules(QJsonObject{{"comeBack", 600}}, &to).isEmpty());
+        QVERIFY(!r.checkRules(QJsonObject{{"webcam", true}}, &to).isEmpty());
+        QVERIFY(r.checkRules(QJsonObject{{"files", false}}, &to).isEmpty());
+        QVERIFY(r.rulesLess(to));
+        r.setRules(to, getuid());
+        QVERIFY(!r.rules().files && !r.rules().clipboard);
+        QVERIFY(r.checkRules(QJsonObject{{"files", true}}, &to).isEmpty());
+        QVERIFY(!r.rulesLess(to));   // back on: the administrator's
+        // The same file again: nothing new
+        const int before = work.size();
+        r.readCompany();
+        QCOMPARE(work.size(), before);
+        // A lower serial: refused, and what was taken stays
+        write(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"rules", QJsonObject{}}}, k);
+        r.readCompany();
+        company = rulesOf(r).value(QLatin1String("company")).toObject();
+        QCOMPARE(company.value(QLatin1String("state")).toString(), QStringLiteral("older"));
+        QVERIFY(!r.rules().clipboard);
+        QVERIFY(work.last().at(2).toBool());   // a warning
+        // The same serial with other rules: refused
+        write(QJsonObject{{"company", "Acme"}, {"serial", 2}, {"rules", QJsonObject{}}}, k);
+        r.readCompany();
+        QCOMPARE(rulesOf(r).value(QLatin1String("company")).toObject().value(QLatin1String("state")).toString(), QStringLiteral("reused"));
+        QVERIFY(!r.rules().clipboard);
+        // Signed by someone else: refused, shown, what was taken stays
+        write(QJsonObject{{"company", "Acme"}, {"serial", 9}, {"rules", QJsonObject{}}}, Key());
+        r.readCompany();
+        company = rulesOf(r).value(QLatin1String("company")).toObject();
+        QCOMPARE(company.value(QLatin1String("state")).toString(), QStringLiteral("bad-signature"));
+        QVERIFY(company.value(QLatin1String("why")).toString().contains(QLatin1String("signed")));
+        QVERIFY(company.value(QLatin1String("inForce")).toBool());
+        QVERIFY(!r.rules().clipboard);
+        // Broken: the same
+        put(d.path() + QStringLiteral("/rules.json"), "{");
+        r.readCompany();
+        QVERIFY(!r.rules().clipboard);
+        // A higher one, rightly signed: taken
+        write(QJsonObject{{"company", "Acme"}, {"serial", 3}, {"rules", QJsonObject{{"sound", false}}}}, k);
+        r.readCompany();
+        QVERIFY(r.rules().clipboard);   // its own again
+        QVERIFY(!r.rules().sound);
+        QCOMPARE(r.comeBack(), 600);
+        // Kept: after a restart, in force again while its files are there
+        RemoteAccess again;
+        again.companyDir = d.path();
+        again.companyRootOnly = false;
+        again.load(r.saved());
+        QVERIFY(!again.rules().sound);
+        QVERIFY(!again.rules().files);   // its own rule, kept
+        // A file made with the old serial after the restart: still older
+        write(QJsonObject{{"company", "Acme"}, {"serial", 2}, {"rules", QJsonObject{}}}, k);
+        again.readCompany();
+        QCOMPARE(rulesOf(again).value(QLatin1String("company")).toObject().value(QLatin1String("state")).toString(), QStringLiteral("older"));
+        QVERIFY(!again.rules().sound);
+        // Taken away: its rules no longer apply
+        QFile::remove(d.path() + QStringLiteral("/rules.json"));
+        r.readCompany();
+        QVERIFY(r.rules().sound);
+        QVERIFY(!rulesOf(r).value(QLatin1String("company")).toObject().value(QLatin1String("inForce")).toBool());
+        // The key from Control Panel: checked, kept as hex
+        QVERIFY(!r.setCompanyKey(QStringLiteral("nonsense"), getuid()).isEmpty());
+        Key other;
+        QVERIFY(r.setCompanyKey(QString::fromLatin1(other.pem()), getuid()).isEmpty());
+        QFile pubFile(d.path() + QStringLiteral("/company.pub"));
+        QVERIFY(pubFile.open(QIODevice::ReadOnly));
+        QCOMPARE(pubFile.readAll().trimmed(), other.pub().toHex());
+        QVERIFY(r.setCompanyKey(QString(), getuid()).isEmpty());
+        QVERIFY(!QFile::exists(d.path() + QStringLiteral("/company.pub")));
+    }
+
+    void forgetList()
+    {
+        QTemporaryDir d;
+        Key k;
+        RemoteAccess r;
+        const QString mine = appKey(7), other = appKey(8);
+        zirah(r, d.path(), mine);
+        QVERIFY(r.openPairing(getuid(), QStringLiteral("use")).isEmpty());
+        QVERIFY(r.paired(getuid(), QJsonObject{{"ed25519", other}, {"mldsa", QString(QStringLiteral("cd")).repeated(1952)}, {"name", "Bo's PC"}}).isEmpty());
+        QCOMPARE(r.apps(getuid()).size(), 2);
+        const QByteArray json = rulesJson(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"forget", QJsonArray{idOf(mine)}}});
+        put(d.path() + QStringLiteral("/company.pub"), k.pub().toHex());
+        put(d.path() + QStringLiteral("/rules.json"), json);
+        put(d.path() + QStringLiteral("/rules.json.sig"), k.sign(json));
+        r.readCompany();
+        // Forgotten at once; the other stays
+        const QJsonArray apps = r.apps(getuid());
+        QCOMPARE(apps.size(), 1);
+        QCOMPARE(apps.at(0).toObject().value(QLatin1String("ed25519")).toString(), other);
+        QVERIFY(r.forgotten(mine));
+        QVERIFY(!r.forgotten(other));
+        // While it's listed, it can't pair again
+        QVERIFY(r.openPairing(getuid(), QStringLiteral("use")).isEmpty());
+        QVERIFY(!r.paired(getuid(), QJsonObject{{"ed25519", mine}, {"mldsa", QString(QStringLiteral("ab")).repeated(1952)}, {"name", "Ana's Mac"}}).isEmpty());
+        QCOMPARE(rulesOf(r).value(QLatin1String("company")).toObject().value(QLatin1String("forget")).toInt(), 1);
+    }
+
+    void ownRulesKept()
+    {
+        RemoteAccess r;
+        QTemporaryDir d;
+        zirah(r, d.path());
+        remoterules::Rules to;
+        QVERIFY(r.checkRules(QJsonObject{{"printing", false}, {"adminPairs", false}, {"logTo", "203.0.113.9:1514"}, {"comeBack", 900}}, &to).isEmpty());
+        QVERIFY(!r.rulesLess(to));
+        QSignalSpy work(&r, &RemoteAccess::workLine);
+        r.setRules(to, getuid());
+        QVERIFY(!r.rules().printing && !r.rules().adminPairs);
+        QCOMPARE(r.rules().logTo, QStringLiteral("203.0.113.9:1514"));
+        QCOMPARE(r.comeBack(), 900);
+        QVERIFY(!work.isEmpty());
+        RemoteAccess again;
+        again.companyDir = d.path();
+        again.companyRootOnly = false;
+        again.load(r.saved());
+        QVERIFY(again.rules() == r.rules());
+        // Remote login's lines aren't Zirah Remote's: they don't go to the company's log
+        QSignalSpy lines(&again, &RemoteAccess::workLine);
+        emit again.logged(QStringLiteral("remote"), QStringLiteral("Remote login turned on by someone"));
+        emit again.logged(QStringLiteral("remote"), QStringLiteral("ana logged in remotely from 192.0.2.4"));
+        QCOMPARE(lines.size(), 0);
+        emit again.logged(QStringLiteral("remote"), QStringLiteral("Forgot Ana's Mac: it can't connect with Zirah Remote any more"));
+        QCOMPARE(lines.size(), 1);
+        QCOMPARE(lines.at(0).at(0).toString(), QStringLiteral("forgot"));
+        // The door's lines go once, with the door's kind
+        again.doorLog(getuid(), QStringLiteral("Ana's Mac dropped 2 files here, 40 KB"), QStringLiteral("files"));
+        QCOMPARE(lines.size(), 2);
+        QCOMPARE(lines.at(1).at(0).toString(), QStringLiteral("files"));
+        again.doorLog(getuid(), QStringLiteral("from 192.0.2.4, refused"), QStringLiteral("<b>"));
+        QCOMPARE(lines.at(2).at(0).toString(), QStringLiteral("door"));
+    }
+
+    void syslogLines()
+    {
+        const QDateTime t = QDateTime::fromMSecsSinceEpoch(1798761600123LL, QTimeZone::UTC);
+        const QByteArray l = RemoteLog::line(RemoteLog::kNotice, t, QStringLiteral("ana-pc"), QStringLiteral("files"), QStringLiteral("Ana's Mac dropped 2 files here, 40 KB"));
+        QCOMPARE(l, QByteArray("<85>1 2027-01-01T00:00:00.123Z ana-pc zirah-remote - files - \xEF\xBB\xBF") + "Ana's Mac dropped 2 files here, 40 KB");
+        // No control characters, one line, no more than 2048 bytes, cut on a whole letter
+        const QByteArray odd = RemoteLog::line(RemoteLog::kWarning, t, QStringLiteral("a b\nc"), QStringLiteral("in put!"), QStringLiteral("one\ntwo\x01 ") + QString(3000, QChar(0x00e9)));
+        QVERIFY(odd.startsWith("<84>1 2027-01-01T00:00:00.123Z abc zirah-remote - input - "));
+        QVERIFY(!odd.contains('\n') && !odd.contains('\x01'));
+        QVERIFY(odd.size() <= 2048);
+        QVERIFY(QString::fromUtf8(odd).toUtf8() == odd);
+        QVERIFY(RemoteLog::line(RemoteLog::kNotice, t, QString(), QString(), QStringLiteral("x")).contains(" - zirah-remote - - - "));
+    }
+
+    // The queue, through a stand-in for zirah-remote-logsend on a socket of the test's own
+    void logQueue()
+    {
+        QTemporaryDir d;
+        const QString path = d.path() + QStringLiteral("/feed");
+        const int listener = ::socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+        sockaddr_un sa{};
+        sa.sun_family = AF_UNIX;
+        std::strncpy(sa.sun_path, QFile::encodeName(path).constData(), sizeof sa.sun_path - 1);
+        QVERIFY(::bind(listener, reinterpret_cast<sockaddr *>(&sa), sizeof sa) == 0);
+        QVERIFY(::listen(listener, 4) == 0);
+        RemoteLog log;
+        log.feedPath = path;
+        QSignalSpy addresses(&log, &RemoteLog::addressesChanged);
+        // (an address as typed: no lookup)
+        log.setTo(QStringLiteral("192.0.2.10"), 6514);
+        QCOMPARE(log.ips(), QStringList{QStringLiteral("192.0.2.10")});
+        QVERIFY(addresses.size() >= 1);
+        const int feed = ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
+        QVERIFY(feed >= 0);
+        const auto next = [&](int ms = 3000) -> QByteArray {
+            char buf[4096];
+            for (int waited = 0; waited < ms; waited += 10) {
+                const ssize_t n = ::recv(feed, buf, sizeof buf, MSG_DONTWAIT);
+                if (n > 0) return QByteArray(buf, n);
+                QTest::qWait(10);
+            }
+            return {};
+        };
+        const auto tell = [&](const QByteArray &p) { QCOMPARE(::send(feed, p.constData(), size_t(p.size()), MSG_NOSIGNAL), ssize_t(p.size())); };
+        const QByteArray to = next();
+        QVERIFY(to.startsWith("to "));
+        const QJsonObject where = QJsonDocument::fromJson(to.mid(3)).object();
+        QCOMPARE(where.value(QLatin1String("host")).toString(), QStringLiteral("192.0.2.10"));
+        QCOMPARE(where.value(QLatin1String("port")).toInt(), 6514);
+        QCOMPARE(where.value(QLatin1String("addresses")).toArray(), QJsonArray{"192.0.2.10"});
+        // Lines wait until it's up
+        log.add(QStringLiteral("in"), QStringLiteral("Ana's Mac connected"));
+        QVERIFY(next(200).isEmpty());
+        tell("up {\"address\":\"192.0.2.10\"}");
+        QTRY_COMPARE(log.status().value(QLatin1String("state")).toString(), QStringLiteral("up"));
+        QByteArray l = next();
+        QVERIFY(l.startsWith("line "));
+        QJsonObject one = QJsonDocument::fromJson(l.mid(5)).object();
+        QVERIFY(one.value(QLatin1String("msg")).toString().contains(QLatin1String(" zirah-remote - in - ")));
+        const qint64 first = one.value(QLatin1String("n")).toInteger();
+        log.add(QStringLiteral("out"), QStringLiteral("Ana's Mac disconnected after 5 minutes"));
+        l = next();
+        const qint64 second = QJsonDocument::fromJson(l.mid(5)).object().value(QLatin1String("n")).toInteger();
+        QVERIFY(second > first);
+        QCOMPARE(log.status().value(QLatin1String("held")).toInt(), 2);
+        tell("sent {\"n\":" + QByteArray::number(first) + "}");
+        QTRY_COMPARE(log.status().value(QLatin1String("held")).toInt(), 1);
+        // Cut off: the one not sent goes again once it's asked again and up
+        tell("down {\"why\":\"certificate\"}");
+        QTRY_COMPARE(log.status().value(QLatin1String("state")).toString(), QStringLiteral("down"));
+        QCOMPARE(log.status().value(QLatin1String("why")).toString(), QStringLiteral("certificate"));
+        // (asked again later: the feed opens again at the next tick after its wait)
+        ::close(feed);
+        // 1000 at most: the oldest go, and it's said
+        for (int i = 0; i < RemoteLog::kMost + 5; ++i) log.add(QStringLiteral("clipboard"), QStringLiteral("line %1").arg(i));
+        QCOMPARE(log.status().value(QLatin1String("held")).toInt(), RemoteLog::kMost);
+        QCOMPARE(log.status().value(QLatin1String("dropped")).toInt(), 6);
+        // Off: nothing waits, nothing to reach
+        log.setTo(QString(), 0);
+        QCOMPARE(log.status().value(QLatin1String("state")).toString(), QStringLiteral("off"));
+        QCOMPARE(log.status().value(QLatin1String("held")).toInt(), 0);
+        QVERIFY(log.ips().isEmpty());
+        log.add(QStringLiteral("in"), QStringLiteral("nobody"));
+        QCOMPARE(log.status().value(QLatin1String("held")).toInt(), 0);
+        ::close(listener);
+    }
+
+    void droppedSaidFirst()
+    {
+        QTemporaryDir d;
+        const QString path = d.path() + QStringLiteral("/feed");
+        const int listener = ::socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+        sockaddr_un sa{};
+        sa.sun_family = AF_UNIX;
+        std::strncpy(sa.sun_path, QFile::encodeName(path).constData(), sizeof sa.sun_path - 1);
+        QVERIFY(::bind(listener, reinterpret_cast<sockaddr *>(&sa), sizeof sa) == 0);
+        QVERIFY(::listen(listener, 4) == 0);
+        RemoteLog log;
+        log.feedPath = path;
+        log.setTo(QStringLiteral("2001:db8::10"), 1514);
+        const int feed = ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
+        QVERIFY(feed >= 0);
+        char buf[4096];
+        QTRY_VERIFY(::recv(feed, buf, sizeof buf, MSG_DONTWAIT) > 0);   // "to"
+        for (int i = 0; i < RemoteLog::kMost + 3; ++i) log.add(QStringLiteral("files"), QStringLiteral("line %1").arg(i));
+        const QByteArray up = "up {\"address\":\"2001:db8::10\"}";
+        ::send(feed, up.constData(), size_t(up.size()), MSG_NOSIGNAL);
+        QByteArray first;
+        for (int waited = 0; waited < 3000 && first.isEmpty(); waited += 10) {
+            const ssize_t n = ::recv(feed, buf, sizeof buf, MSG_DONTWAIT);
+            if (n > 0) first = QByteArray(buf, n);
+            else QTest::qWait(10);
+        }
+        const QString msg = QJsonDocument::fromJson(first.mid(5)).object().value(QLatin1String("msg")).toString();
+        QVERIFY2(msg.contains(QLatin1String(" dropped - ")) && msg.contains(QLatin1String("3 older lines were dropped")), qPrintable(msg));
+        QVERIFY(msg.startsWith(QLatin1String("<84>1 ")));
+        ::close(feed);
+        ::close(listener);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestRemoteRules)
+#include "tst_remoterules.moc"

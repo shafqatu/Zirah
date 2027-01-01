@@ -106,7 +106,13 @@ QString addressOn(const QString &networkId)
 }
 }   // namespace
 
-RemoteAccess::RemoteAccess(QObject *parent) : QObject(parent) {}
+RemoteAccess::RemoteAccess(QObject *parent) : QObject(parent)
+{
+    startWork();
+}
+
+qint64 RemoteAccess::timeNow() { return now(); }
+QString RemoteAccess::nameOf(uint uid) { return userName(uid); }
 
 #ifdef ZIRAH_REMOTE_TESTS
 namespace remotetests {
@@ -150,15 +156,18 @@ void RemoteAccess::load(const QJsonObject &saved)
     Relay r;
     if (!relay.isEmpty() && checkRelay(relay, &r).isEmpty()) m_relay = r;
     relayGone();
+    loadWork(saved);
 }
 
 QJsonObject RemoteAccess::saved() const
 {
-    return QJsonObject{
+    QJsonObject out{
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
         {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter}, {"second", m_second},
         {"relay", hasRelay() ? QJsonObject{{"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key}} : QJsonObject()}};
+    saveWork(out);
+    return out;
 }
 
 void RemoteAccess::setEndAfter(int seconds)
@@ -472,7 +481,9 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             {"on", m_desktop.on}, {"until", m_desktop.until}, {"hours", m_desktop.hours}, {"where", m_desktop.where},
             {"here", reachable(m_desktop, networkId)}, {"owner", userName(m_desktop.owner)}, {"ownerUid", qint64(m_desktop.owner)},
             {"can", dc.value(QLatin1String("can")).toString(QStringLiteral("use"))},
-            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter},
+            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))}, {"comeBack", comeBack()}, {"endAfter", endAfter()},
+            // (what may go across in sessions, and who set it: remotework.cpp)
+            {"rules", rulesStatus()},
             {"pairing", QJsonObject{{"open", m_pairUntil > now()}, {"until", m_pairUntil}, {"may", m_pairMay}}},
             {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()},
             {"away", m_door.value(QLatin1String("away")).toArray()},
@@ -758,6 +769,7 @@ void RemoteAccess::tick()
     }
     if (m_pairUntil > 0 && t >= m_pairUntil) closePairing(QStringLiteral("time"));
     forgetUnused(t);
+    readCompany();
     if (m_login.on || !m_sessions.isEmpty()) refreshSessions();
 }
 
@@ -828,6 +840,8 @@ QString RemoteAccess::paired(uint uid, const QJsonObject &app)
     const QString ed = app.value(QLatin1String("ed25519")).toString(), mldsa = app.value(QLatin1String("mldsa")).toString();
     // (Ed25519: 32 bytes; ML-DSA-65's public key: 1952)
     if (!hexOf(ed, 32) || !hexOf(mldsa, 1952)) return QStringLiteral("That isn't an app's key.");
+    // (while the company's rules list it to be forgotten, it can't pair again)
+    if (forgotten(ed)) return QStringLiteral("Your company's rules don't let this app connect.");
     const QString name = plain(app.value(QLatin1String("name")).toString()), system = plain(app.value(QLatin1String("system")).toString());
     QJsonArray apps = appsOf(uid);
     for (qsizetype i = apps.size() - 1; i >= 0; --i)
@@ -947,11 +961,17 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
     emit changed();
 }
 
-void RemoteAccess::doorLog(uint uid, const QString &text)
+void RemoteAccess::doorLog(uint uid, const QString &text, const QString &kind)
 {
     if (uid != m_desktop.owner || text.isEmpty()) return;
     const QString line = logLine(text);
-    if (!line.isEmpty()) emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: ") + line);
+    if (line.isEmpty()) return;
+    m_doorWork = true;
+    emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: ") + line);
+    m_doorWork = false;
+    static const QRegularExpression word(QStringLiteral("^[a-z][a-z-]{0,23}\\z"));
+    const QString k = word.match(kind).hasMatch() ? kind : QStringLiteral("door");
+    emit workLine(k, line, k == QLatin1String("refused"));
 }
 
 // ---- Zirah Remote through a relay (CONTRACT.md "Through a relay") --------------------
@@ -964,36 +984,8 @@ QString hostWithPort(const QString &host, int port)
     return port == RemoteAccess::kRelayPort ? host : h + u':' + QString::number(port);
 }
 
-bool odd(const QHostAddress &a)
-{
-    // Not a relay anywhere: this computer itself, nowhere, a group, or only
-    // the wire it's on; and RFC 6666's discard prefix, where the line keeps
-    // the relay's flows ([100::flow]:443)
-    if (a.isNull() || a.isLoopback() || a.isMulticast() || a.isLinkLocal() || a.isBroadcast()) return true;
-    if (a.protocol() == QAbstractSocket::IPv4Protocol) return (a.toIPv4Address() >> 24) == 0;
-    const Q_IPV6ADDR b = a.toIPv6Address();
-    bool zero = true;
-    for (int i = 0; i < 16; ++i) zero = zero && b[i] == 0;
-    if (zero) return true;
-    static const quint8 discard[8] = {0x01, 0x00, 0, 0, 0, 0, 0, 0};
-    return std::memcmp(b.c, discard, 8) == 0;
-}
-
-// An IPv6 address that only carries an IPv4 one: that IPv4 address
-QHostAddress plainAddress(const QHostAddress &in)
-{
-    QHostAddress a = in;
-    a.setScopeId(QString());
-    if (a.protocol() != QAbstractSocket::IPv6Protocol) return a;
-    const Q_IPV6ADDR b = a.toIPv6Address();
-    bool head = true;
-    for (int i = 0; i < 10; ++i) head = head && b[i] == 0;
-    if (head && b[10] == 0xff && b[11] == 0xff)
-        return QHostAddress(quint32((b[12] << 24) | (b[13] << 16) | (b[14] << 8) | b[15]));
-    // (IPv4-compatible, long deprecated: never a relay's; "::" and "::1" stay what they are)
-    if (head && b[10] == 0 && b[11] == 0 && b[12] != 0) return QHostAddress();
-    return a;
-}
+using remoterules::odd;
+using remoterules::plainAddress;
 
 // "ip:port" or "[ip6]:port" as the line says it, written the same way; "" for anything else
 QString socketAddress(const QString &said)
@@ -1009,19 +1001,7 @@ QString socketAddress(const QString &said)
 }
 
 // A name or an address as typed (no brackets): the address, or null for a name
-QHostAddress literal(const QString &host)
-{
-    static const QRegularExpression quad(QStringLiteral("^(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\z"));
-    if (host.contains(u':')) {
-        QHostAddress a;
-        if (!a.setAddress(host) || a.protocol() != QAbstractSocket::IPv6Protocol || !a.scopeId().isEmpty()) return {};
-        return a;
-    }
-    const QRegularExpressionMatch m = quad.match(host);
-    if (!m.hasMatch()) return {};
-    for (int i = 1; i <= 4; ++i) if (m.captured(i).toInt() > 255) return {};
-    return QHostAddress(host);
-}
+using remoterules::literal;
 
 // This computer's own addresses now, as plainAddress makes them
 QList<QHostAddress> ownAddresses()
@@ -1031,30 +1011,8 @@ QList<QHostAddress> ownAddresses()
     return out;
 }
 
-// An Ed25519 public key no relay has: a point of small order (anyone can
-// sign as it), or y written as p or more (not how a key is written); its
-// sign bit (the last byte's top one) aside. libsodium's list
-// (ge25519_has_small_order), checked in tests/tst_remotesecond.cpp
-bool weakKey(const QByteArray &k)
-{
-    if (k.size() != 32) return true;
-    static const char *const small[] = {
-        "0000000000000000000000000000000000000000000000000000000000000000",   // 0 (order 4)
-        "0100000000000000000000000000000000000000000000000000000000000000",   // 1 (order 1)
-        "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",   // order 8
-        "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",   // order 8
-        "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",   // p-1 (order 2)
-    };
-    QByteArray plain = k;
-    plain[31] = char(uchar(plain[31]) & 0x7f);
-    for (const char *s : small)
-        if (plain == QByteArray::fromHex(s)) return true;
-    // y >= p = 2^255 - 19: ed..ff ff…ff 7f
-    if (uchar(plain[0]) < 0xed || uchar(plain[31]) != 0x7f) return false;
-    for (int i = 1; i < 31; ++i)
-        if (uchar(plain[i]) != 0xff) return false;
-    return true;
-}
+// An Ed25519 public key no relay has (remoterules.h, tested in tests/tst_remotesecond.cpp)
+using remoterules::weakKey;
 
 // The Ed25519 public key of a key pair kept as PKCS#8 (ring's: v2, with the
 // public key after the seed, which must agree; or v1, the seed alone)

@@ -147,6 +147,51 @@ inline QList<QPair<QString, QJsonObject>> rules(const Want &w)
     return out;
 }
 
+// ---- Zirah Remote's log to a company's log server (remotelog.h) ----------------
+//
+// Its sender, zirah-remote-logsend, may reach the log server's addresses as
+// the service looked them up, at its TCP port, while "Send the log to" is
+// set; nothing else, ever (it asks nobody: a refusal, as problem reports'
+// sender has). Before the blocklists, as the relay's: an administrator chose
+// it. The kernel holds it there too, by its unit (IPAddressDeny=any, and the
+// service sets IPAddressAllow to the same addresses: logfence.h)
+struct LogWant {
+    QString program;      // the sender's own file
+    QStringList ips;      // the log server's addresses now (none: it's off)
+    int port = 0;
+    QString host;
+};
+inline QList<QPair<QString, QJsonObject>> logRules(const LogWant &w)
+{
+    const auto rule = [](const QString &name, const QString &action, bool precedence, const QJsonArray &ops, const QString &what) {
+        const QJsonObject op = ops.size() == 1 ? ops.first().toObject()
+                                               : QJsonObject{{"type", "list"}, {"operand", "list"}, {"sensitive", false},
+                                                             {"data", QString::fromUtf8(QJsonDocument(ops).toJson(QJsonDocument::Compact))}, {"list", ops}};
+        return QJsonObject{{"name", name}, {"description", what}, {"enabled", true}, {"precedence", precedence}, {"nolog", false},
+                           {"action", action}, {"duration", "always"}, {"operator", op}};
+    };
+    const QJsonObject who = simple(QStringLiteral("process.path"), w.program);
+    QList<QPair<QString, QJsonObject>> out;
+    QStringList ips;
+    for (const QString &ip : w.ips) {
+        const QHostAddress a(ip);
+        if (!a.isNull()) ips << QRegularExpression::escape(engineAddress(a));
+    }
+    const QString to = QStringLiteral("000-zirah-audit-log-to");
+    if (!ips.isEmpty() && w.port > 0 && w.port < 65536)
+        out.append({to, rule(to, QStringLiteral("allow"), true,
+                             {who, regexp(QStringLiteral("protocol"), QStringLiteral("^tcp6?$")),
+                              regexp(QStringLiteral("dest.ip"), QStringLiteral("^(%1)$").arg(ips.join(u'|'))),
+                              simple(QStringLiteral("dest.port"), QString::number(w.port))},
+                             QStringLiteral("Zirah Remote's log may reach the log server %1 at the addresses found for it (TCP %2)").arg(w.host).arg(w.port))});
+    else
+        out.append({to, {}});
+    const QString others = QStringLiteral("060-zirah-audit-log-others");
+    out.append({others, rule(others, QStringLiteral("reject"), false, {who},
+                             QStringLiteral("Zirah Remote's log: its sender reaches its log server only (000-zirah-audit-log-to), as Zirah's security service writes it"))});
+    return out;
+}
+
 // ---- The same in the kernel's firewall, through a relay ------------------------
 //
 // The engine above lets everything through when it stops (OpenSnitch's queue

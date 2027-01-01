@@ -75,6 +75,26 @@
       <allow_active>auth_admin</allow_active>
     </defaults>
   </action>
+  <action id="org.zirah.security.remote-rules">
+    <description>Let more go across in Zirah Remote sessions, change where their log goes, or set the company’s key for its rules</description>
+    <message>An administrator’s password is needed to change what may go across in sessions from other computers.</message>
+    <icon_name>preferences-system-sharing</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.security.remote-pair">
+    <description>Pair an app with Zirah Remote, where the rules let the person signed in do it</description>
+    <message>Your password is needed to let an app on another computer pair with this one.</message>
+    <icon_name>preferences-system-sharing</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
   <action id="org.zirah.security.remote-off">
     <description>Turn off remote access, or disconnect someone</description>
     <message>Turning remote access off needs someone at the computer.</message>

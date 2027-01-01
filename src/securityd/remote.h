@@ -13,6 +13,8 @@
 
 #include <algorithm>
 
+#include "remoterules.h"
+
 // Remote access, as Control Panel > Sharing shows it (the canvas board
 // "Remote access"): remote login with OpenSSH, and remote desktop by Zirah
 // Remote (src/remote/CONTRACT.md), which the shell serves in the session of
@@ -59,7 +61,7 @@ public:
     // to come back with its one-time key (CONTRACT.md "Coming back"), in
     // seconds: 2 minutes to 8 hours, 10 minutes unless the owner chose
     static constexpr int kComeBackLeast = 120, kComeBackMost = 8 * 3600, kComeBackDefault = 600;
-    int comeBack() const { return m_comeBack; }
+    int comeBack() const { return companySets(QStringLiteral("comeBack")) ? m_company.file.rules.comeBack : m_comeBack; }
     void setComeBack(int seconds);
     // Zirah Remote: a session ends this long after it signed in (CONTRACT.md
     // "Long days"), in seconds: an hour to a day, or 0, never (the default).
@@ -68,7 +70,7 @@ public:
     static int endAfterOf(int seconds) { return seconds <= 0 ? 0 : std::clamp(seconds, kEndAfterLeast, kEndAfterMost); }
     // (A ends sessions sooner than B: 0 is never)
     static bool endsSooner(int a, int b) { return a != 0 && (b == 0 || a < b); }
-    int endAfter() const { return m_endAfter; }
+    int endAfter() const { return companySets(QStringLiteral("endAfter")) ? m_company.file.rules.endAfter : m_endAfter; }
     void setEndAfter(int seconds);
     // Zirah Remote's second step at sign-in (secondstep.h), the person's own.
     // Its secret is kept in kKeys/<uid>.second (root's, 0600), written once
@@ -132,8 +134,10 @@ public:
     bool saveKeys(uint uid, const QByteArray &json);
     // What the shell's door says now: {print, sessions: [{name, system, address, since, can}]}
     void doorState(uint uid, const QJsonObject &state);
-    // A line for Security Center from the shell's door
-    void doorLog(uint uid, const QString &text);
+    // A line for Security Center from the shell's door; kind: what it's about
+    // (in, out, refused, files, send, print, clipboard, sound, mic…), for the
+    // company's log (remotelog.h)
+    void doorLog(uint uid, const QString &text, const QString &kind = QStringLiteral("door"));
     // Someone is connected through Zirah Remote now (as the shell's door says)
     bool viewing() const { return m_desktop.on && !m_door.value(QLatin1String("sessions")).toArray().isEmpty(); }
     // The apps paired for this person, with their ML-DSA keys (the door's)
@@ -199,6 +203,42 @@ public:
     // it the first time), 64 hex; "" when there's none yet or it can't be read
     QString ownKey(uint uid) const;
 
+    // ---- Zirah Remote's rules for work (remoterules.h; CONTRACT.md "Rules";
+    // remotework.cpp) ----
+    // This Zirah's own: clipboard, files, printing, sound, microphone, who may
+    // pair, where the log goes (and comeBack, endAfter above); a company's
+    // signed file in /etc/zirah/remote sets any of them instead, and what it
+    // sets nobody changes here. The rules in force, each the company's or its own:
+    remoterules::Rules rules() const;
+    remoterules::Rules ownRules() const;
+    // Whether the company's file in force sets this one
+    bool companySets(const QString &name) const { return m_company.inForce && m_company.file.set.contains(name); }
+    // {the rules in force, own: {…}, set: [names the company sets], off: [the
+    // parts off, as the line names them], company: {state, why, name, serial,
+    // key, unknown, forget, since}}; the service adds log: {…} (remotelog.h)
+    QJsonObject rulesStatus() const;
+    // A change to this Zirah's own rules ({name: value}) checked: "" and *to
+    // (its own rules with the change), or why not: a name it doesn't know, a
+    // wrong value, or one the company's file sets (refused whole)
+    QString checkRules(const QJsonObject &change, remoterules::Rules *to) const;
+    // Whether TO asks only less than its own rules now, in all it changes:
+    // then anyone at the computer may; else the administrator (remoterules::less)
+    bool rulesLess(const remoterules::Rules &to) const;
+    void setRules(const remoterules::Rules &to, uint uid);
+    // The company's key from Control Panel ("Use a company key…", the
+    // administrator's): written to company.pub as 64 hex digits; "" takes it
+    // away (and with it the company's rules). "" or why not
+    QString setCompanyKey(const QString &text, uint uid);
+    // /etc/zirah/remote looked at again (at start, and each tick: only when
+    // a file's size, time or inode changed)
+    void readCompany();
+    // On the company's forget list: an app (its Ed25519 key, 64 hex) that
+    // can't pair or connect while it's listed
+    bool forgotten(const QString &ed25519) const;
+    // (tests: another folder than /etc/zirah/remote, not root's)
+    QString companyDir = remoterules::kDir;
+    bool companyRootOnly = true;
+
     // Networks you trust (Control Panel > Network > a network's details, or
     // turning remote access on "only on networks you trust"): remote access
     // can be reached there. {id: name}
@@ -213,6 +253,11 @@ signals:
     void logged(const QString &kind, const QString &text, qint64 uid = -1);
     // Look up the relay's host (off this thread); answer with lookedUp(ask, …)
     void lookUp(quint64 ask, const QString &host);
+    // A Zirah Remote line for the company's log (remotelog.h): what it's
+    // about (RFC 5424's MSGID), its words, notice or warning
+    void workLine(const QString &kind, const QString &text, bool warning);
+    // The rules in force changed (the line, the shell, the log, the firewall)
+    void rulesChanged();
 
 private:
     struct Part {
@@ -303,4 +348,31 @@ private:
     bool relayMaySay(const QString &relay, int kind);
     struct OwnKey { qint64 size = -1, mtime = 0; QString key; };
     mutable QHash<uint, OwnKey> m_ownKeys;
+
+    // The rules (remotework.cpp). Its own, but comeBack and endAfter (above)
+    remoterules::Rules m_own;
+    // The company's file: the last look at the folder, the file in force
+    // (kept, with its key and signature, so a broken one later leaves it in
+    // force, and it's checked again at start), the highest serial taken with
+    // each key (key print → {serial, sha256}: an older file can't come back)
+    struct Company {
+        remoterules::Read look;
+        remoterules::File file;
+        bool inForce = false;
+        QByteArray key, json, sig;
+        qint64 since = 0;
+        QByteArray stamp;
+    };
+    Company m_company;
+    QJsonObject m_companySeen;
+    bool m_doorWork = false;   // (a door line: it goes to the company's log with the door's kind)
+    void startWork();
+    void loadWork(const QJsonObject &saved);
+    void saveWork(QJsonObject &out) const;
+    void takeCompany(const remoterules::Read &r, bool quiet);
+    void companyGone(const QString &why);
+    void forgetListed();
+    void work(const QString &kind, const QString &text, bool warning = false);
+    static qint64 timeNow();
+    static QString nameOf(uint uid);
 };
