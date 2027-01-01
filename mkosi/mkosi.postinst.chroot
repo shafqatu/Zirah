@@ -33,6 +33,29 @@ fi
 # Zirah Terminal answers to x-terminal-emulator, which other apps call.
 update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/zirah-terminal 60
 
+# Modern commands in the Terminal (0.9.14, /usr/share/zirah/shell/tools.sh):
+# Debian names two of them fdfind and batcat (other packages had fd and bat);
+# they answer to their usual names in /usr/local/bin, which is before /usr/bin
+# in PATH and has nothing else, so no command of /usr/bin is covered.
+ln -sf /usr/bin/fdfind /usr/local/bin/fd
+ln -sf /usr/bin/batcat /usr/local/bin/bat
+# The editor stays nano: micro (Handy extras) puts itself forward as `editor`
+# at the same priority and would win (git, crontab -e, visudo, sensible-editor)
+[ -x /bin/nano ] && update-alternatives --set editor /bin/nano
+# fzf's keys (Ctrl+R, Ctrl+T, Alt+C, **<Tab>) and zoxide's z and zi, as their
+# own commands write them, read by Zirah's zsh and bash settings; made here so
+# they match the programs' versions and no shell runs them at every start
+for sh in zsh bash; do
+    mkdir -p /usr/share/zirah/$sh
+    fzf --$sh > /usr/share/zirah/$sh/fzf.$sh
+    zoxide init $sh > /usr/share/zirah/$sh/zoxide.$sh
+done
+# bash, in the Terminal too (zsh is everyone's shell, but bash is there):
+# the same swaps, colours and keys, for people only (zirah.bash returns at once
+# for root and for scripts)
+grep -q /usr/share/zirah/bash/zirah.bash /etc/bash.bashrc \
+    || printf '\n# Zirah: modern commands, colours and keys in interactive shells\n[ -r /usr/share/zirah/bash/zirah.bash ] && . /usr/share/zirah/bash/zirah.bash\n' >> /etc/bash.bashrc
+
 # iwd's D-Bus rules let the netdev group use Wi-Fi, but Debian 13 has no such
 # group until something makes it (BlueZ makes "bluetooth" itself)
 getent group netdev >/dev/null || groupadd --system netdev
@@ -125,6 +148,10 @@ dpkg-query -W -f '${db:Status-Status} ${Package}\n' | awk '$1 == "installed" { p
     while IFS= read -r f; do
         [ -f "$f" ] && [ -x "$f" ] && readlink -f "$f"
     done | sort -u > /usr/share/zirah/base-programs
+# tldr shows the pages that came with Zirah and never fetches any (its
+# updates are off, /usr/share/zirah/tldr/config.toml): if something asked it to,
+# the firewall asks first
+sed -i '\|^/usr/bin/tldr$|d' /usr/share/zirah/base-programs
 
 # USB control: no device remembered yet (the ones connected at start are
 # allowed by usbguard-daemon.conf's PresentDevicePolicy)
@@ -370,3 +397,27 @@ mkdir -p /usr/share/zirah/pipewire-empty
 
 # File types Zirah's apps install themselves (Passwords' .zirahpasswords)
 update-mime-database /usr/share/mime
+
+# Documentation (mkosi.conf, WithDocs=yes): the commands' manual pages stay,
+# in English and in Zirah's languages, with groff's files that man needs;
+# of the rest, only each package's copyright (as WithDocs=no kept it)
+find /usr/share/doc -mindepth 1 \( -type l -o -type f ! -name copyright \) -delete
+find /usr/share/doc -mindepth 1 -depth -type d -empty -delete
+rm -rf /usr/share/info /usr/share/gtk-doc /usr/share/doc-base
+for d in /usr/share/man/*/; do
+    l=$(basename "$d"); l=${l%%.*}
+    case $l in
+        man*|af|ar|ca|cs|da|de|es|et|fi|fil|fr|hi|hr|hu|id|it|lt|lv|ms|nb|nl|pl|ps|pt|pt_BR|ro|sk|sl|sv|sw|tr|ur|vi|zh_CN) ;;
+        *) rm -rf "$d" ;;
+    esac
+done
+# man's index (man -k, apropos, whatis), made once here: the pages are in the
+# sealed /usr and change only with an update, which brings its own index
+# (mkosi.profiles/sealed: through /usr/share/factory, copied again when the
+# version changes). Debian's daily man-db.timer, which would only wake the
+# computer to find nothing new, is masked (mkosi.extra/etc/systemd/system).
+if command -v mandb >/dev/null 2>&1; then
+    rm -rf /var/cache/man
+    install -d -o man -g man -m 0755 /var/cache/man
+    mandb --quiet --create
+fi

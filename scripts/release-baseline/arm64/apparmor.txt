@@ -1,6 +1,8 @@
 # AppArmor profiles the image loads at start, and their modes (name mode).
 # From Zirah 0.9.7 Beta, by release-audit --write-baseline: read it through before committing.
 # A line that isn't here fails the release check.
+# 0.9.14: man (man-db, for the Terminal's manual pages) brings Debian's /usr/bin/man, man_filter and man_groff.
+/usr/bin/man enforce
 /usr/lib/cups/backend/cups-pdf enforce
 /usr/lib/ipsec/lookip enforce
 /usr/sbin/charon-systemd enforce
@@ -47,6 +49,8 @@ lxc-execute unconfined
 lxc-stop unconfined
 lxc-unshare unconfined
 lxc-usernsexec unconfined
+man_filter enforce
+man_groff enforce
 mmdebstrap unconfined
 msedge unconfined
 nautilus unconfined

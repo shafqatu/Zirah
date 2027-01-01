@@ -313,6 +313,18 @@ fi
 if ls "$ROOT/out/prebuilt/"zirah-places_*_all.deb > /dev/null 2>&1; then
   PREBUILT_ARGS="$PREBUILT_ARGS --package=zirah-places"
 fi
+# tldr's pages for the Terminal (tldr-pages, CC BY 4.0, pinned release and
+# SHA-256: scripts/build-tldr.sh, about 9 MB in the sealed image), made here
+# the first time. Without them tldr says it has no pages; this never fails
+# the build.
+if ! ls "$ROOT/out/prebuilt/"zirah-tldr-pages_*_all.deb > /dev/null 2>&1; then
+  echo "No tldr pages in out/prebuilt/ yet: making them (scripts/build-tldr.sh)" >&2
+  "$ROOT/scripts/build-tldr.sh" >&2 \
+    || echo "WARNING: tldr's pages didn't build: tldr says it has no pages (try scripts/build-tldr.sh)" >&2
+fi
+if ls "$ROOT/out/prebuilt/"zirah-tldr-pages_*_all.deb > /dev/null 2>&1; then
+  PREBUILT_ARGS="$PREBUILT_ARGS --package=zirah-tldr-pages"
+fi
 # Zirah Dictionary's Urdu, Pashto and English (Wiktionary and OPED in dictd's
 # format, scripts/build-dictionary-ur-ps.sh, about 5.9 MB in the image; OK'd
 # 13 December 2026), made here the first time. Without it the Dictionary has
@@ -584,6 +596,14 @@ else
 # partition and the image are cut to match. On first boot the partition grows
 # to fill the stick or disk it was written to (mkosi.extra/usr/lib/repart.d,
 # systemd-repart), and the file system with it (systemd-growfs).
+# What it holds is counted from the file system's own used blocks, not asked
+# of resize2fs -M: with flex_bg its estimate leaves out the groups between the
+# last one the inodes need and the end of that flex group (up to 16 groups,
+# 2 GB, too much), and on 2 January 2027 (137,300 inodes: 17 groups, 15 left
+# out) it was the whole file system, the resize to it plus SPARE_MB asked for
+# more than the partition and the build stopped. -f lets resize2fs go below
+# its estimate; it still refuses if the files don't fit, and then the file
+# system keeps its size.
 SPARE_MB=300
 limactl shell "$VM" -- sudo bash -euo pipefail -c "
   for img in '$WORK/mkosi.output'/*.raw; do
@@ -592,11 +612,20 @@ limactl shell "$VM" -- sudo bash -euo pipefail -c "
     read -r nr start sectors <<< \"\$(partx -g -o NR,START,SECTORS \"\$img\" | tail -1)\"
     loop=\$(losetup --show -f -o \$((start * 512)) --sizelimit \$((sectors * 512)) \"\$img\")
     e2fsck -fy \"\$loop\" > /dev/null || [ \$? -le 1 ]
-    resize2fs -M \"\$loop\" > /dev/null 2>&1
-    bs=\$(dumpe2fs -h \"\$loop\" 2> /dev/null | awk -F: '/^Block size/ { print \$2 + 0 }')
-    bc=\$(dumpe2fs -h \"\$loop\" 2> /dev/null | awk -F: '/^Block count/ { print \$2 + 0 }')
-    mib=\$(( (bs * bc + $SPARE_MB * 1048576 + 1048575) / 1048576 ))
-    resize2fs \"\$loop\" \${mib}M > /dev/null 2>&1
+    sb() { dumpe2fs -h \"\$loop\" 2> /dev/null | awk -F: -v k=\"\$1\" '\$1 == k { print \$2 + 0 }'; }
+    bs=\$(sb 'Block size')
+    # its size now, in whole MiB (it ends where the partition ends, or before)
+    now() { echo \$(( (bs * \$(sb 'Block count') + 1048575) / 1048576 )); }
+    mib=\$(( (bs * (\$(sb 'Block count') - \$(sb 'Free blocks')) + $SPARE_MB * 1048576 + 1048575) / 1048576 ))
+    if [ \$mib -lt \$(now) ]; then
+      if ! resize2fs -f \"\$loop\" \${mib}M > /dev/null 2>&1; then
+        echo \"The system partition couldn't be shrunk to \$mib MiB; it keeps its size\" >&2
+        e2fsck -fy \"\$loop\" > /dev/null || [ \$? -le 1 ]
+        mib=\$(now)
+      fi
+    else
+      mib=\$(now)
+    fi
     e2fsck -fy \"\$loop\" > /dev/null || [ \$? -le 1 ]
     losetup -d \"\$loop\"
     # The partition table, written again for the shorter image (it ends

@@ -1,0 +1,129 @@
+# Zirah's colours for eza (the Terminal's ls, ll, la and tree). The shells
+# point EZA_CONFIG_DIR here unless you have your own theme
+# (~/.config/eza/theme.yml); EZA_COLORS still goes over it.
+#
+# Only the terminal's 16 colours, so each scheme draws them in its own
+# shades; no bold on green, yellow or cyan (Zirah Terminal draws bold colours
+# bright: too pale on the light schemes). The same colours as LS_COLORS
+# (/usr/share/zirah/shell/dircolors). eza's names: White is the scheme's
+# grey (37), DarkGray its dim grey (90), LightGray its brightest (97).
+# Each style says bold and underline, as eza keeps its own otherwise.
+colourful: true
+
+filekinds:
+  normal: {foreground: Default, is_bold: false, is_underline: false}
+  directory: {foreground: Blue, is_bold: true, is_underline: false}
+  symlink: {foreground: Cyan, is_bold: false, is_underline: false}
+  pipe: {foreground: Yellow, is_bold: false, is_underline: false}
+  block_device: {foreground: Yellow, is_bold: false, is_underline: false}
+  char_device: {foreground: Yellow, is_bold: false, is_underline: false}
+  socket: {foreground: Magenta, is_bold: false, is_underline: false}
+  special: {foreground: Yellow, is_bold: false, is_underline: false}
+  executable: {foreground: Green, is_bold: false, is_underline: false}
+  mount_point: {foreground: Blue, is_bold: true, is_underline: true}
+
+# Who may read (yellow), write (red) and run (green); a dash is grey
+perms:
+  user_read: {foreground: Yellow, is_bold: false, is_underline: false}
+  user_write: {foreground: Red, is_bold: false, is_underline: false}
+  user_execute_file: {foreground: Green, is_underline: true, is_bold: false}
+  user_execute_other: {foreground: Green, is_bold: false, is_underline: false}
+  group_read: {foreground: Yellow, is_bold: false, is_underline: false}
+  group_write: {foreground: Red, is_bold: false, is_underline: false}
+  group_execute: {foreground: Green, is_bold: false, is_underline: false}
+  other_read: {foreground: Yellow, is_bold: false, is_underline: false}
+  other_write: {foreground: Red, is_bold: false, is_underline: false}
+  other_execute: {foreground: Green, is_bold: false, is_underline: false}
+  special_user_file: {foreground: Magenta, is_bold: false, is_underline: false}
+  special_other: {foreground: Magenta, is_bold: false, is_underline: false}
+  attribute: {foreground: White, is_bold: false, is_underline: false}
+
+# Sizes by size: bytes plain, kilobytes green, megabytes yellow, gigabytes
+# red, more than that bold red (the swaps ask for --color-scale=size)
+size:
+  major: {foreground: Yellow, is_bold: false, is_underline: false}
+  minor: {foreground: Yellow, is_bold: false, is_underline: false}
+  number_byte: {foreground: Default, is_bold: false, is_underline: false}
+  number_kilo: {foreground: Green, is_bold: false, is_underline: false}
+  number_mega: {foreground: Yellow, is_bold: false, is_underline: false}
+  number_giga: {foreground: Red, is_bold: false, is_underline: false}
+  number_huge: {foreground: Red, is_bold: true, is_underline: false}
+  unit_byte: {foreground: White, is_bold: false, is_underline: false}
+  unit_kilo: {foreground: Green, is_bold: false, is_underline: false}
+  unit_mega: {foreground: Yellow, is_bold: false, is_underline: false}
+  unit_giga: {foreground: Red, is_bold: false, is_underline: false}
+  unit_huge: {foreground: Red, is_bold: true, is_underline: false}
+
+users:
+  user_you: {foreground: Yellow, is_bold: false, is_underline: false}
+  user_root: {foreground: Red, is_bold: false, is_underline: false}
+  user_other: {foreground: White, is_bold: false, is_underline: false}
+  group_yours: {foreground: Yellow, is_bold: false, is_underline: false}
+  group_other: {foreground: White, is_bold: false, is_underline: false}
+  group_root: {foreground: Red, is_bold: false, is_underline: false}
+
+links:
+  normal: {foreground: Cyan, is_bold: false, is_underline: false}
+  multi_link_file: {foreground: Cyan, is_underline: true, is_bold: false}
+
+git:
+  new: {foreground: Green, is_bold: false, is_underline: false}
+  modified: {foreground: Blue, is_bold: false, is_underline: false}
+  deleted: {foreground: Red, is_bold: false, is_underline: false}
+  renamed: {foreground: Yellow, is_bold: false, is_underline: false}
+  typechange: {foreground: Magenta, is_bold: false, is_underline: false}
+  ignored: {foreground: DarkGray, is_bold: false, is_underline: false}
+  conflicted: {foreground: Red, is_underline: true, is_bold: false}
+
+git_repo:
+  branch_main: {foreground: Green, is_bold: false, is_underline: false}
+  branch_other: {foreground: Yellow, is_bold: false, is_underline: false}
+  git_clean: {foreground: Green, is_bold: false, is_underline: false}
+  git_dirty: {foreground: Yellow, is_bold: false, is_underline: false}
+
+file_type:
+  image: {foreground: Magenta, is_bold: false, is_underline: false}
+  video: {foreground: Magenta, is_bold: false, is_underline: false}
+  music: {foreground: Cyan, is_bold: false, is_underline: false}
+  lossless: {foreground: Cyan, is_bold: false, is_underline: false}
+  crypto: {foreground: Red, is_bold: true, is_underline: false}
+  document: {foreground: Blue, is_bold: false, is_underline: false}
+  compressed: {foreground: Red, is_bold: false, is_underline: false}
+  temp: {foreground: DarkGray, is_bold: false, is_underline: false}
+  compiled: {foreground: Yellow, is_bold: false, is_underline: false}
+  build: {foreground: Yellow, is_underline: true, is_bold: false}
+  source: {foreground: Yellow, is_bold: false, is_underline: false}
+
+punctuation: {foreground: DarkGray, is_bold: false, is_underline: false}
+# This year's dates; the swaps' time style shows older ones in the grey
+date: {foreground: Blue, is_bold: false, is_underline: false}
+inode: {foreground: Magenta, is_bold: false, is_underline: false}
+blocks: {foreground: Cyan, is_bold: false, is_underline: false}
+header: {is_underline: true, is_bold: false}
+octal: {foreground: Magenta, is_bold: false, is_underline: false}
+flags: {foreground: White, is_bold: false, is_underline: false}
+control_char: {foreground: Red, is_bold: false, is_underline: false}
+broken_symlink: {foreground: Red, is_bold: false, is_underline: false}
+broken_path_overlay: {is_underline: true, is_bold: false}
+
+# Signs eza has no name for: Zirah File Icons' own (in the font's last plane,
+# which no other font uses)
+filenames:
+  Documents: {icon: {glyph: "\U00100000"}}
+  Templates: {icon: {glyph: "\U00100001"}}
+  Public: {icon: {glyph: "\U00100002"}}
+  Projects: {icon: {glyph: "\U00100003"}}
+  src: {icon: {glyph: "\U00100003"}}
+  docs: {icon: {glyph: "\U00100000"}}
+  bin: {icon: {glyph: "\U00100004"}}
+  .cache: {icon: {glyph: "\U00100005"}}
+  Screenshots: {icon: {glyph: "\U00100006"}}
+  dist: {icon: {glyph: "\U00100007"}}
+  tests: {icon: {glyph: "\U00100008"}}
+  fonts: {icon: {glyph: "\U00100009"}}
+  .fonts: {icon: {glyph: "\U00100009"}}
+  applications: {icon: {glyph: "\U0010000A"}}
+  Backups: {icon: {glyph: "\U0010000B"}}
+  # eza's own sign for these is a file's (a video, a plain folder)
+  Videos: {icon: {glyph: "\U000F0FCE"}}
+  Trash: {icon: {glyph: "\U0000F1F8"}}

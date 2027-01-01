@@ -1,0 +1,146 @@
+# Zirah's procs settings (the Terminal's procs uses them unless you have
+# ~/.config/procs/config.toml): procs' own, with its colours made of the
+# terminal's normal 16, the same on dark and light schemes. Text is
+# BrightWhite, the scheme's strongest: white on the dark ones, near-black on
+# Zirah's light ones. The theme is fixed, so procs doesn't ask the terminal
+# for its background (Zirah Terminal doesn't answer, and procs would wait).
+[[columns]]
+kind = "Pid"
+style = "Yellow|Yellow"
+numeric_search = true
+nonnumeric_search = false
+align = "Left"
+
+[[columns]]
+kind = "User"
+style = "Green|Green"
+numeric_search = false
+nonnumeric_search = true
+align = "Left"
+
+[[columns]]
+kind = "Separator"
+style = "White|White"
+numeric_search = false
+nonnumeric_search = false
+align = "Left"
+
+[[columns]]
+kind = "Tty"
+style = "BrightWhite|BrightWhite"
+numeric_search = false
+nonnumeric_search = false
+align = "Left"
+
+[[columns]]
+kind = "UsageCpu"
+style = "ByPercentage"
+numeric_search = false
+nonnumeric_search = false
+align = "Right"
+
+[[columns]]
+kind = "UsageMem"
+style = "ByPercentage"
+numeric_search = false
+nonnumeric_search = false
+align = "Right"
+
+[[columns]]
+kind = "CpuTime"
+style = "Cyan|Cyan"
+numeric_search = false
+nonnumeric_search = false
+align = "Left"
+
+[[columns]]
+kind = "MultiSlot"
+style = "ByUnit"
+numeric_search = false
+nonnumeric_search = false
+align = "Right"
+
+[[columns]]
+kind = "Separator"
+style = "White|White"
+numeric_search = false
+nonnumeric_search = false
+align = "Left"
+
+[[columns]]
+kind = "Command"
+style = "BrightWhite|BrightWhite"
+numeric_search = false
+nonnumeric_search = true
+align = "Left"
+
+[style]
+header = "BrightWhite|BrightWhite"
+unit = "BrightWhite|BrightWhite"
+tree = "BrightWhite|BrightWhite"
+
+[style.by_percentage]
+color_000 = "Blue|Blue"
+color_025 = "Green|Green"
+color_050 = "Yellow|Yellow"
+color_075 = "Red|Red"
+color_100 = "BrightRed|BrightRed"
+
+[style.by_state]
+color_d = "Red|Red"
+color_r = "Green|Green"
+color_s = "Blue|Blue"
+color_t = "Cyan|Cyan"
+color_z = "Magenta|Magenta"
+color_x = "Magenta|Magenta"
+color_k = "Yellow|Yellow"
+color_w = "Yellow|Yellow"
+color_p = "Yellow|Yellow"
+
+[style.by_unit]
+color_k = "Blue|Blue"
+color_m = "Green|Green"
+color_g = "Yellow|Yellow"
+color_t = "Red|Red"
+color_p = "Red|Red"
+color_x = "Blue|Blue"
+
+[search]
+numeric_search = "Exact"
+nonnumeric_search = "Partial"
+logic = "And"
+case = "Smart"
+
+[display]
+show_self = false
+show_self_parents = false
+show_thread = false
+show_thread_in_tree = true
+show_parent_in_tree = true
+show_children_in_tree = true
+show_header = true
+show_footer = false
+cut_to_terminal = true
+cut_to_pager = false
+cut_to_pipe = false
+color_mode = "Auto"
+separator = "│"
+ascending = "▲"
+descending = "▼"
+tree_symbols = ["│", "─", "┬", "├", "└"]
+abbr_sid = true
+theme = "Dark"
+show_kthreads = true
+
+[sort]
+column = 0
+order = "Ascending"
+
+[docker]
+path = "unix:///var/run/docker.sock"
+
+[pager]
+mode = "Auto"
+detect_width = false
+use_builtin = false
+

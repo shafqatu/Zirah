@@ -13,3 +13,8 @@ org.codeberg.dnkl.footclient
 org.fcitx.Fcitx5
 fcitx5-configtool
 fcitx5-wayland-launcher
+# Modern commands of the Terminal (0.9.14): their own entries open them in a
+# terminal, which Zirah's launcher doesn't do; they're typed in the Terminal
+# (its Commands list shows them). Task Manager is the desktop's process list.
+btop
+micro

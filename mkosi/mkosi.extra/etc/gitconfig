@@ -1,0 +1,30 @@
+# Zirah: git shows its changes (diff, show, log -p, add -p) through delta, in
+# the terminal's own 16 colours, so they follow its scheme, dark or light.
+# Only when git writes to a terminal; scripts get plain git. Your own
+# ~/.gitconfig wins over anything here (core.pager = less puts it back).
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	# Never ask the terminal for its background (Zirah Terminal doesn't
+	# answer, and delta would wait): the colours below suit both
+	detect-dark-light = never
+	syntax-theme = ansi
+	navigate = true
+	minus-style = red
+	minus-emph-style = red reverse
+	plus-style = green
+	plus-emph-style = green reverse
+	zero-style = syntax
+	file-style = blue bold
+	file-decoration-style = blue ul
+	hunk-header-style = file line-number syntax
+	hunk-header-decoration-style = blue box
+	hunk-header-file-style = blue
+	hunk-header-line-number-style = cyan
+	line-numbers-minus-style = red
+	line-numbers-plus-style = green
+	line-numbers-zero-style = white
+	commit-style = yellow
+	commit-decoration-style = none

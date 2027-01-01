@@ -1,0 +1,232 @@
+# Zirah's colours for file names (dircolors' database: `dircolors -b` of
+# this file gives LS_COLORS, which ls, zsh's completion, fd, tree and eza
+# read). Only the 16 colours of the terminal's scheme, so each of Zirah
+# Terminal's schemes (and any other terminal's) draws them in its own shades:
+# no backgrounds, and no bold on green, yellow or cyan (Zirah Terminal draws
+# bold colours bright, too pale on the light schemes). Checked on all 14
+# schemes and the desktop's looks (out of tree: contrast.py); eza's own
+# colours are in /usr/share/zirah/eza/theme.yml, the same as these.
+#
+#   folders         bold blue        programs        green
+#   links           cyan             broken links    red
+#   pictures, films magenta          music           cyan
+#   archives, packages, disc images  red
+#   documents       blue             code            yellow
+#   keys            bold red         left-overs      grey
+
+COLORTERM ?*
+TERM *color*
+TERM *direct*
+TERM alacritty*
+TERM ansi
+TERM foot*
+TERM kitty*
+TERM linux
+TERM putty
+TERM rxvt*
+TERM screen*
+TERM st
+TERM tmux*
+TERM vt100
+TERM vt220
+TERM wezterm
+TERM xterm*
+
+RESET 0
+DIR 01;34
+LINK 36
+MULTIHARDLINK 00
+FIFO 33
+SOCK 35
+DOOR 35
+BLK 33
+CHR 33
+ORPHAN 31
+MISSING 31
+# setuid and setgid programs, and folders anyone may write in: underlined
+SETUID 04;31
+SETGID 04;33
+CAPABILITY 00
+STICKY_OTHER_WRITABLE 04;34
+OTHER_WRITABLE 04;34
+STICKY 34
+EXEC 32
+
+# archives, packages, disc images
+.7z 31
+.ar 31
+.arj 31
+.bz 31
+.bz2 31
+.cab 31
+.cpio 31
+.crate 31
+.deb 31
+.dmg 31
+.ear 31
+.flatpak 31
+.flatpakref 31
+.gz 31
+.img 31
+.iso 31
+.jar 31
+.lha 31
+.lz 31
+.lz4 31
+.lzh 31
+.lzma 31
+.qcow2 31
+.rar 31
+.raw 31
+.rpm 31
+.snap 31
+.tar 31
+.taz 31
+.tbz 31
+.tbz2 31
+.tgz 31
+.tlz 31
+.txz 31
+.tz 31
+.tzo 31
+.tzst 31
+.vdi 31
+.vhd 31
+.vhdx 31
+.vmdk 31
+.war 31
+.whl 31
+.xz 31
+.z 31
+.zip 31
+.zoo 31
+.zst 31
+.AppImage 31
+
+# pictures
+.avif 35
+.bmp 35
+.gif 35
+.heic 35
+.heif 35
+.ico 35
+.jpeg 35
+.jpg 35
+.jxl 35
+.png 35
+.psd 35
+.svg 35
+.tif 35
+.tiff 35
+.webp 35
+.xcf 35
+.cr2 35
+.dng 35
+.nef 35
+.arw 35
+.raf 35
+.orf 35
+# films
+.avi 35
+.flv 35
+.m2ts 35
+.m4v 35
+.mkv 35
+.mov 35
+.mp4 35
+.mpeg 35
+.mpg 35
+.ogv 35
+.vob 35
+.webm 35
+.wmv 35
+
+# music
+.aac 36
+.aiff 36
+.alac 36
+.ape 36
+.flac 36
+.m4a 36
+.mid 36
+.midi 36
+.mka 36
+.mp3 36
+.ogg 36
+.opus 36
+.wav 36
+.wma 36
+.wv 36
+
+# documents
+.doc 34
+.docx 34
+.epub 34
+.odp 34
+.ods 34
+.odt 34
+.pdf 34
+.ppt 34
+.pptx 34
+.rtf 34
+.xls 34
+.xlsx 34
+.fxboard 34
+.zboard 34
+
+# code
+.c 33
+.cc 33
+.cpp 33
+.cs 33
+.css 33
+.dart 33
+.go 33
+.h 33
+.hpp 33
+.hs 33
+.java 33
+.js 33
+.jsx 33
+.kt 33
+.lua 33
+.php 33
+.pl 33
+.py 33
+.qml 33
+.r 33
+.rb 33
+.rs 33
+.scala 33
+.sh 33
+.swift 33
+.ts 33
+.tsx 33
+.vue 33
+.zsh 33
+.bash 33
+.fish 33
+
+# keys and signatures
+.asc 01;31
+.gpg 01;31
+.key 01;31
+.p12 01;31
+.pem 01;31
+.pfx 01;31
+.sig 01;31
+.kdbx 01;31
+
+# left-overs: backups, half-downloaded files, swap files
+*~ 90
+*# 90
+.bak 90
+.crdownload 90
+.dpkg-dist 90
+.dpkg-old 90
+.old 90
+.orig 90
+.part 90
+.rej 90
+.swp 90
+.tmp 90

@@ -23,6 +23,7 @@ Item {
     signal openTab(var command)          // ["ssh", host] or ["box", name]
     signal setSetting(string key, var value)   // background (plain, see-through), picture-choose, bell, scheme
     signal saveRequested()
+    signal pressKeys(int key, int modifiers, string text)    // a modern command's keys (fzf's Ctrl+R…)
     signal closeRequested()
 
     readonly property var t: Theme.t
@@ -144,7 +145,7 @@ Item {
     function refresh() {
         const out = []
         const add = (e) => {
-            e.hay = fold([e.label, e.sub, e.command, e.group, (e.caps || []).join("+")].join(" "))
+            e.hay = fold([e.label, e.sub, e.command, e.group, (e.caps || []).join("+"), e.also || ""].join(" "))
             out.push(e)
         }
         const savedGroup = qsTr("Saved commands"), recentGroup = qsTr("Recent"), serverGroup = qsTr("Servers"),
@@ -187,6 +188,44 @@ Item {
         setting(qsTr("Colours: Match the desktop"), icons.looks, "scheme", "", scheme === "", true)
         Looks.SCHEMES.concat(TerminalApp.ownSchemes).forEach(s =>
             setting(qsTr("Colours: %1").arg(s.name), icons.looks, "scheme", s.name, scheme === s.name, true))
+        // The modern commands that come with Zirah (0.9.14,
+        // /usr/share/zirah/shell/tools.sh), each with what it's for and an
+        // example; choosing one types it at the prompt (Tab goes from blank to
+        // blank), or presses its keys. The commands' names are never translated;
+        // "also" finds each by the classic command it stands beside (grep: rg).
+        const toolGroup = qsTr("Modern commands")
+        const tool = (label, example, command, also) =>
+            add({ kind: "tool", group: toolGroup, label: label, sub: example, mono: true, icon: icons.shell, command: command, also: also || "" })
+        const keys = (label, seq, key, mods, text) =>
+            add({ kind: "key", group: toolGroup, label: label, icon: icons.shell, caps: caps(seq), key: key, mods: mods, text: text || "", also: "fzf" })
+        tool(qsTr("List files, with their signs and colours"), "ll   ls   la", "ll", "eza")
+        tool(qsTr("Show a folder and what's in it as a tree"), "tree -L 2", "tree -L 2", "eza")
+        tool(qsTr("Find words in files"), "rg TODO src", "rg " + blank, "grep ripgrep")
+        tool(qsTr("Find files and folders by name"), "fd report", "fd " + blank, "find fdfind")
+        tool(qsTr("Find any file on this computer by name"), "locate budget.ods", "locate " + blank, "plocate find")
+        tool(qsTr("Show a file with colours and line numbers"), "bat notes.md", "bat " + blank, "cat less batcat")
+        keys(qsTr("Find a command you typed before"), "Ctrl+R", Qt.Key_R, Qt.ControlModifier)
+        keys(qsTr("Find a file and put its name at the prompt"), "Ctrl+T", Qt.Key_T, Qt.ControlModifier)
+        keys(qsTr("Find a folder and go into it"), "Alt+C", Qt.Key_C, Qt.AltModifier, "c")
+        tool(qsTr("Find a file for any command: type ** and press Tab"), "cd **⇥   bat **⇥", "cd **", "fzf")
+        tool(qsTr("Go to a folder you've been in, from part of its name"), "z proj   zi", "z " + blank, "cd zoxide")
+        tool(qsTr("See git's changes in colour, line by line"), "git diff", "git diff", "delta diff")
+        tool(qsTr("Read and pick from JSON"), "jq .name package.json", "jq . " + blank)
+        tool(qsTr("How full the disks are"), "duf", "duf", "df")
+        tool(qsTr("What takes the space in a folder"), "dust ~/Downloads", "dust " + blank, "du")
+        tool(qsTr("Go through a folder's sizes and delete what you don't need"), "ncdu ~", "ncdu ~", "du")
+        tool(qsTr("Processor, memory, disks and programs, live"), "btop", "btop", "top htop")
+        tool(qsTr("Programs running now, with what they use"), "procs firefox", "procs " + blank, "ps")
+        tool(qsTr("Short examples for a command"), "tldr tar", "tldr " + blank, "help")
+        tool(qsTr("A command's full manual"), "man tar", "man " + blank, "help apropos")
+        tool(qsTr("Replace words in files"), "sd old new notes.md", "sd " + blank + " " + blank + " " + blank, "sed")
+        tool(qsTr("Time commands and compare them"), "hyperfine 'make'", "hyperfine " + blank, "time")
+        tool(qsTr("Ask a web address and read its answer"), "xh example.org", "xh " + blank, "curl wget http")
+        tool(qsTr("Keep programs running in a terminal you can come back to"), "tmux new -s work", "tmux new -s " + blank, "screen")
+        tool(qsTr("Edit a file, with the mouse and Ctrl+S to save"), "micro notes.md", "micro " + blank, "nano vim")
+        tool(qsTr("Run a command again whenever files change"), "ls *.md | entr make", "ls " + blank + " | entr " + blank, "watch")
+        tool(qsTr("See a file's bytes"), "hexyl photo.jpg", "hexyl " + blank, "hexdump xxd od")
+        tool(qsTr("This computer at a glance"), "fastfetch", "fastfetch", "neofetch")
         entries = out
         filter()
     }
@@ -242,6 +281,8 @@ Item {
         case "host": case "box": openTab(r.target); break
         case "action": runAction(r.id); break
         case "setting": setSetting(r.key, r.value); break
+        case "tool": typeCommand(r.command); break
+        case "key": pressKeys(r.key, r.mods, r.text); break
         case "save": saveRequested(); break
         }
     }
@@ -724,7 +765,7 @@ Item {
                 height: hints.implicitHeight + 12
                 readonly property var r: finder.rows[finder.current]
                 readonly property string enterSays: finder.filling ? qsTr("types it at the prompt; it runs when you press Enter there")
-                    : !r ? "" : r.kind === "action" || r.kind === "setting" ? qsTr("does it")
+                    : !r ? "" : r.kind === "action" || r.kind === "setting" || r.kind === "key" ? qsTr("does it")
                     : r.kind === "host" || r.kind === "box" ? qsTr("opens the tab")
                     : r.kind === "save" ? qsTr("saves a command")
                     : r.kind === "saved" && r.blanks > 0 ? qsTr("fills in its blanks first")

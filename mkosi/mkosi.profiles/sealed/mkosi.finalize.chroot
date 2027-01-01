@@ -280,6 +280,19 @@ mkdir -p "$FACTORY/var/lib" "$FACTORY/var/cache" "$FACTORY/root"
 cp -a /var/lib/dpkg "$FACTORY/var/lib/"
 cp -a /var/cache/fontconfig "$FACTORY/var/cache/"
 cp -a /var/lib/ghostscript "$FACTORY/var/lib/"
+# man's index (man -k, whatis; made by mkosi.postinst.chroot), copied entry
+# by entry: man-db's own tmpfiles line makes /var/cache/man itself, and a
+# second line for that folder would be ignored. zirah-version-changed removes
+# the folder when the version changes, so each version's index comes along.
+if [ -d /var/cache/man ]; then
+    cp -a /var/cache/man "$FACTORY/var/cache/"
+    {
+        echo "# man's index, made when this version was built (mkosi.finalize.chroot)"
+        for e in /var/cache/man/*; do
+            [ -e "$e" ] && echo "C $e - - - -"
+        done
+    } > /usr/lib/tmpfiles.d/zirah-man-index.conf
+fi
 cp -a /root/.bashrc /root/.profile "$FACTORY/root/"
 
 if [ "${ZIRAH_DEV:-0}" = 1 ]; then

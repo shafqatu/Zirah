@@ -127,6 +127,8 @@ Debian packages rebuilt here. Debian's version is followed, but each needs a
 
 Pinned downloads Debian can't replace: GeoNames (`scripts/build-places.sh`),
 kaikki.org and OPED for Urdu and Pashto (`scripts/build-dictionary-ur-ps.sh`),
+tldr-pages for the Terminal's tldr (`scripts/build-tldr.sh`, release 2.3; goes
+when Debian packages the pages),
 and the models of the AI, captions and voice typing, read aloud and search by
 meaning (`src/ai/models.json`, `src/captions/models.json`,
 `src/readaloud/voices.json`, `src/meaning/meaning-model.json`).

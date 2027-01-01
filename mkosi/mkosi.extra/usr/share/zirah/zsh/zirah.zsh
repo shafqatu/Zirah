@@ -37,11 +37,25 @@ zle -N down-line-or-beginning-search
 bindkey '^[[A' up-line-or-beginning-search    '^[OA' up-line-or-beginning-search
 bindkey '^[[B' down-line-or-beginning-search  '^[OB' down-line-or-beginning-search
 
-# ---- colours ------------------------------------------------------------------
-(( $+commands[dircolors] )) && eval "$(dircolors -b)"
+# ---- colours, and the modern commands --------------------------------------------
+# /usr/share/zirah/shell/tools.sh (bash reads it too): LS_COLORS and the
+# colours of eza, bat, fzf and the others, made of the scheme's 16; ls, ll,
+# la and tree through eza and cat through bat, where that's safe. root keeps
+# the classic commands, as in bash.
+if [[ -r /usr/share/zirah/shell/tools.sh ]] && (( EUID != 0 )); then
+    zmodload -F zsh/datetime p:EPOCHSECONDS 2>/dev/null
+    source /usr/share/zirah/shell/tools.sh
+else
+    (( $+commands[dircolors] )) && eval "$(dircolors -b)"
+    alias ls='ls --color=auto' ll='ls -lh' la='ls -lAh'
+fi
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-alias ls='ls --color=auto' ll='ls -lh' la='ls -lAh'
 alias grep='grep --color=auto' diff='diff --color=auto' ip='ip -color=auto'
+# fzf's keys: Ctrl+R your history, Ctrl+T files, Alt+C folders, ** then Tab;
+# and zoxide's z (z proj: the folder you go to most that matches) and zi
+# (written at the image build from fzf --zsh and zoxide init zsh)
+[[ -r /usr/share/zirah/zsh/fzf.zsh ]] && source /usr/share/zirah/zsh/fzf.zsh
+[[ -r /usr/share/zirah/zsh/zoxide.zsh ]] && source /usr/share/zirah/zsh/zoxide.zsh
 
 # ---- the prompt -------------------------------------------------------------------
 # Line 1: who and where (and the git branch, + for staged, * for changed files)
