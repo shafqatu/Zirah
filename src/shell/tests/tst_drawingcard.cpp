@@ -100,6 +100,25 @@ private slots:
         QCOMPARE(script(), accelerated);
     }
 
+    // The boot menu's "Zirah (safe graphics)": software on any card, the card still named
+    void safeGraphics()
+    {
+        card(QStringLiteral("card0"), QStringLiteral("nvidia"), 0);
+        card(QStringLiteral("card1"), QStringLiteral("i915"), 1);
+        put(QStringLiteral("/proc/cmdline"), QStringLiteral("root=PARTUUID=1234 quiet splash"));
+        QVERIFY(!softwareAsked(m_root));
+        QVERIFY(zirah::drawingcard::accelerated(m_root));
+        QVERIFY(script());
+        put(QStringLiteral("/proc/cmdline"), QStringLiteral("root=PARTUUID=1234 zirah.graphics=softwarex quiet"));
+        QVERIFY(!softwareAsked(m_root));
+        QVERIFY(script());
+        put(QStringLiteral("/proc/cmdline"), QStringLiteral("root=PARTUUID=1234 quiet zirah.graphics=software nouveau.noaccel=1"));
+        QVERIFY(softwareAsked(m_root));
+        QCOMPARE(drawing(m_root).driver, QStringLiteral("i915"));   // still named on the Graphics line
+        QVERIFY(!zirah::drawingcard::accelerated(m_root));
+        QVERIFY(!script());
+    }
+
     // Every driver on the list, alone: both say software
     void everySoftwareDriver()
     {

@@ -13,6 +13,9 @@
 // Software: the card's driver only shows pictures, and the processor draws
 // them (Mesa's llvmpipe). Virtual machines' adapters, the firmware's
 // framebuffer, USB displays and servers' BMC chips (ast, mgag200, hibmc).
+// Also on any card when the boot menu's "Zirah (safe graphics)" started the
+// computer (zirah.graphics=software on the kernel's command line): then Qt
+// draws in software (mkosi's safe-graphics.uki-profile says what else).
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -70,7 +73,17 @@ inline Card drawing(const QString &root = {})
     return first;
 }
 
-inline bool accelerated(const Card &card) { return card.found() && !softwareDrivers().contains(card.driver); }
+// The boot menu's "Zirah (safe graphics)"
+inline bool softwareAsked(const QString &root = {})
+{
+    const QStringList words = firstLine(root + QStringLiteral("/proc/cmdline")).split(u' ', Qt::SkipEmptyParts);
+    return words.contains(QLatin1String("zirah.graphics=software"));
+}
 
-inline bool accelerated(const QString &root = {}) { return accelerated(drawing(root)); }
+inline bool accelerated(const Card &card, const QString &root = {})
+{
+    return card.found() && !softwareDrivers().contains(card.driver) && !softwareAsked(root);
+}
+
+inline bool accelerated(const QString &root = {}) { return accelerated(drawing(root), root); }
 }

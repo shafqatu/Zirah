@@ -1,7 +1,7 @@
 #!/bin/sh
 # Exits 0 when the graphics card the desktop draws on draws itself, 1 when
 # the processor draws (virtual machines, the firmware's framebuffer, USB
-# displays, servers' BMC chips).
+# displays, servers' BMC chips, and the boot menu's "Zirah (safe graphics)").
 # The card is the one the computer started on (boot_vga), else the first with
 # a driver: a laptop's Intel and NVIDIA come in either order.
 # The session scripts use this answer; the shell, the login screen, the lock
@@ -9,6 +9,9 @@
 # of drivers is this one: src/shell/tests/tst_drawingcard.cpp checks both).
 # ZIRAH_TEST_ROOT: a made-up / for those tests.
 root=${ZIRAH_TEST_ROOT:-}
+case " $(cat "$root/proc/cmdline" 2>/dev/null) " in
+    *" zirah.graphics=software "*) exit 1 ;;
+esac
 chosen=
 for card in "$root"/sys/class/drm/card[0-9]*; do
     [ -e "$card" ] || continue
