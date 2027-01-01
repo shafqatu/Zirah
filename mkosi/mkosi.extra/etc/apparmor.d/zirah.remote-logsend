@@ -35,6 +35,10 @@ profile zirah-remote-logsend /usr/libexec/zirah/zirah-remote-logsend {
   @{sys}/devices/system/cpu/** r,
 
   deny @{HOME}/** rwlk,
+  # Looked for at each start (a user lookup in its libraries); it needs
+  # neither, as the service gives it addresses, not names: refused quietly
+  deny /etc/nsswitch.conf r,
+  deny /etc/passwd r,
   deny /var/lib/zirah-security/** rwlk,
 
   include if exists <local/zirah.remote-logsend>
