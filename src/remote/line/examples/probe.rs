@@ -189,6 +189,8 @@ async fn main() {
                     Event::Waiting { seconds } => println!("WAITING {seconds} s (a question on the Zirah's screen)"),
                     Event::Go { can, width, height, codec, encoder } => {
                         println!("GO can={can} {width}x{height} {codec} by {encoder}");
+                        // (what's for work now, and what the Zirah's rules keep off)
+                        println!("DESK {:?} OFF {:?}", s.desk_now(), s.turned_off());
                         live_at = Some(Instant::now());
                         // The app window's sizes (PROBE_VIEW), one after another
                         if let Ok(list) = std::env::var("PROBE_VIEW") {
@@ -432,6 +434,7 @@ async fn main() {
                         println!("ENDED {why}");
                         break;
                     }
+                    Event::TurnedOff(v) => println!("TURNED OFF {v:?}; desk now {:?}", s.desk_now()),
                     // (what's for work: nothing the probe looks at)
                     _ => {}
                 }
