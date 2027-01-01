@@ -935,6 +935,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         for (const QJsonValue &v : body.value(QLatin1String("desk")).toArray())
             if (v.isString() && it->desk.size() < 16) it->desk.append(v.toString().left(32));
         it->desk = remoteparts::allowed(it->desk, m_off);
+        it->off = m_off;
         const char *can = it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen";
         if (it->cameBack) {
             qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
@@ -1546,12 +1547,14 @@ void RemoteDesktop::forWork(const QString &id)
     }
     it->sound = -1;
     coverQuiet();
+    // (its own parts off, taken at let-in, or the rules' now: the stricter)
+    const QStringList off = remoteparts::offFor(it->off, m_off);
     // (the microphone off by the rules: held off here too, whatever is asked)
-    if (m_off.contains(QLatin1String("mic"))) RemoteSound::instance()->micOff(id);
+    if (off.contains(QLatin1String("mic"))) RemoteSound::instance()->micOff(id);
     // The clipboard both ways (remoteclip.h): text for every app, pictures for
     // those that take them; each way only while the rules let it, none while
     // they turn both off
-    const bool copyTo = !remoteparts::copyOff(m_off, true), copyFrom = !remoteparts::copyOff(m_off, false);
+    const bool copyTo = !remoteparts::copyOff(off, true), copyFrom = !remoteparts::copyOff(off, false);
     if (copyTo || copyFrom) RemoteClip::instance()->start(id, it->clip, copyTo, copyFrom);
     else if (it->clip >= 0) ::close(it->clip);
     it->clip = -1;
@@ -1756,6 +1759,7 @@ void RemoteDesktop::rulesNow(const QStringList &off)
         if (newly.contains(QLatin1String("sound"))) RemoteSound::instance()->ended(id);
         else if (newly.contains(QLatin1String("mic"))) RemoteSound::instance()->micOff(id);
         c->desk = remoteparts::allowed(c->desk, off);
+        c->off = remoteparts::offFor(c->off, off);
         if (!stopped.isEmpty()) {
             const QString who = whoOf(*c);
             log(QStringLiteral("The rules turned off %1 for %2, at once").arg(stopped.join(QStringLiteral(", ")), who), QStringLiteral("parts"));

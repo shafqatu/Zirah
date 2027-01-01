@@ -3,6 +3,7 @@
 // "Rules"), and what the company's log is told of what went across: how many
 // and how big, never what. Plain, so the tests reach it (make tests APP=remoteparts)
 #include <QByteArray>
+#include <QList>
 #include <QStringList>
 #include <QVariant>
 
@@ -94,6 +95,101 @@ struct PageCount {
         // (at most what could still be a "/Type" cut short, and never a
         // long run of spaces: a page of them doesn't grow the tail)
         tail = b.mid(std::max(keep, b.size() - 70));
+    }
+};
+
+// Each connection's own parts off: taken at let-in, and each the rules turn
+// off since, never fewer (one turned on again is for connections from then;
+// the review's L9). With `now`, the stricter of the two
+inline QStringList offFor(const QStringList &own, const QStringList &now)
+{
+    QStringList out = own;
+    for (const QString &n : now)
+        if (!out.contains(n)) out << n;
+    return out;
+}
+
+// One connection's clipboard (remoteclip.h), without the clipboard itself, so
+// the tests have it (the review's M2, L9): the ways the rules let, the messages
+// from its screen's program as they come (a u32 length, a kind, the body) and
+// those waiting to go to it
+struct ClipWays {
+    // src/remotedesktop/media.h, clip::
+    static constexpr uint8_t kPut = 0x01, kCopied = 0x02, kSet = 0x03;
+    static constexpr qsizetype kMostMessage = (qsizetype(16) << 20) + 16;
+    static constexpr qsizetype kMostWaiting = 3 * kMostMessage;   // to a screen's program that isn't reading: no more
+
+    // (one not known: neither way)
+    bool toHere = false, fromHere = false;
+    QByteArray in;              // come, not yet a whole message
+    QList<QByteArray> out;      // whole messages to go; `sentOfFirst` of the first gone already
+    qsizetype sentOfFirst = 0;
+
+    // A copy from the app may go on this clipboard / one made here to the app
+    bool mayPut() const { return toHere; }
+    bool mayCopy() const { return fromHere; }
+
+    // The whole messages in `in`, taken out: the copies put (their bodies, in
+    // order). False: one that can't be (the connection is dropped)
+    bool whole(QList<QByteArray> *puts)
+    {
+        while (in.size() >= 5) {
+            const quint32 len = quint32(quint8(in[0])) << 24 | quint32(quint8(in[1])) << 16 | quint32(quint8(in[2])) << 8 | quint8(in[3]);
+            if (len == 0 || qsizetype(len) > kMostMessage) return false;
+            if (in.size() < qsizetype(4 + len)) break;
+            if (uint8_t(in[4]) == kPut && len >= 7) puts->append(in.mid(5, len - 1));
+            in.remove(0, 4 + len);
+        }
+        return true;
+    }
+
+    qsizetype waiting() const
+    {
+        qsizetype n = -sentOfFirst;
+        for (const QByteArray &m : out) n += m.size();
+        return n;
+    }
+
+    // A message to go, unless too much waits already
+    bool queue(uint8_t kind, const QByteArray &body)
+    {
+        if (waiting() > kMostWaiting) return false;
+        QByteArray m(5, '\0');
+        const quint32 len = quint32(body.size() + 1);
+        for (int i = 0; i < 4; ++i) m[i] = char(len >> (24 - 8 * i));
+        m[4] = char(kind);
+        out << m + body;
+        return true;
+    }
+
+    // What goes next, and that n bytes of it went
+    const char *next() const { return out.isEmpty() ? nullptr : out.first().constData() + sentOfFirst; }
+    qsizetype nextSize() const { return out.isEmpty() ? 0 : out.first().size() - sentOfFirst; }
+    void sent(qsizetype n)
+    {
+        while (n > 0 && !out.isEmpty()) {
+            const qsizetype left = out.first().size() - sentOfFirst;
+            if (n < left) {
+                sentOfFirst += n;
+                return;
+            }
+            n -= left;
+            out.removeFirst();
+            sentOfFirst = 0;
+        }
+    }
+
+    // The rules turned a way off: none that way from now, and copies made here
+    // waiting to go to the app go too (one partly gone already goes on, or its
+    // screen's program would read the next as part of it: the line drops it,
+    // as it drops every copy to the app while copying from here is off)
+    void turnOff(bool to, bool from)
+    {
+        if (to) toHere = false;
+        if (!from) return;
+        fromHere = false;
+        for (qsizetype i = out.size() - 1; i >= (sentOfFirst > 0 ? 1 : 0); --i)
+            if (out[i].size() >= 5 && uint8_t(out[i][4]) == kCopied) out.removeAt(i);
     }
 };
 } // namespace remoteparts

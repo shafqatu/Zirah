@@ -19,6 +19,8 @@
 #include <QObject>
 #include <QString>
 
+#include "remoteparts.h"
+
 class QSocketNotifier;
 
 class RemoteClip : public QObject
@@ -33,7 +35,8 @@ public:
     // Zirah; fromHere, copies made here to the app)
     void start(const QString &id, int fd, bool toHere = true, bool fromHere = true);
     void ended(const QString &id);
-    // The rules turned copying off one way (or both): from now, for this connection
+    // The rules turned copying off one way (or both): from now, for this
+    // connection; copies made here still waiting to go to it go too
     void turnOff(const QString &id, bool toHere, bool fromHere);
 
     // A copy from the app, as its screen's program passed it (u32 n, u8 what,
@@ -50,8 +53,7 @@ private:
     struct Conn {
         int fd = -1;
         QSocketNotifier *read = nullptr, *write = nullptr;
-        QByteArray in, out;
-        bool toHere = true, fromHere = true;
+        remoteparts::ClipWays ways;   // (the ways the rules let, what came and what waits to go)
     };
     void readable(const QString &id);
     void writable(const QString &id);

@@ -115,6 +115,7 @@ private:
         qint64 awayUntil = 0;              // State::Away: kept until then
         qint64 endsAt = 0;                 // the owner's limit ends it then (0: never); a come-back keeps it
         QStringList desk;                  // for work: what the app and the line both do (remotedesk.h)
+        QStringList off;                   // the rules' parts off for it: at let-in, and each turned off since (never fewer)
         bool screenLive = false, deskOn = false;
         int sound = -1;                    // see and use: the sound socket's end for the sound helper (remotesound.h), until it starts
         int clip = -1;                     // see and use: the clipboard socket's end (remoteclip.h), until it's live

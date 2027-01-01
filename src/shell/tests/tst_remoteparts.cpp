@@ -56,6 +56,103 @@ private slots:
         QCOMPARE(remoteparts::newlyOff({}, from), from);
     }
 
+    // Each connection's own parts: never fewer than at let-in (the review's L9)
+    void offForAConnection()
+    {
+        const QStringList atLetIn = {QStringLiteral("print"), QStringLiteral("copy-from")};
+        QCOMPARE(remoteparts::offFor(atLetIn, {}), atLetIn);
+        QCOMPARE(remoteparts::offFor(atLetIn, {QStringLiteral("mic"), QStringLiteral("print")}),
+                 (QStringList{QStringLiteral("print"), QStringLiteral("copy-from"), QStringLiteral("mic")}));
+        QVERIFY(remoteparts::copyOff(remoteparts::offFor(atLetIn, {QStringLiteral("copy-to")}), true));
+        QVERIFY(remoteparts::copyOff(remoteparts::offFor(atLetIn, {QStringLiteral("copy-to")}), false));
+    }
+
+    // One connection's clipboard, each way (the review's M2 and L9): a copy
+    // from the app goes on this clipboard only while copying to here is on;
+    // one made here goes to the app only while copying from here is on, and
+    // those waiting go when it's turned off
+    void clipboardEachWay()
+    {
+        using remoteparts::ClipWays;
+        auto message = [](uint8_t kind, const QByteArray &body) {
+            QByteArray m(4, '\0');
+            const quint32 len = quint32(body.size() + 1);
+            for (int i = 0; i < 4; ++i) m[i] = char(len >> (24 - 8 * i));
+            return m + char(kind) + body;
+        };
+        // (one not known: neither way)
+        const ClipWays unknown;
+        QVERIFY(!unknown.mayPut() && !unknown.mayCopy());
+
+        ClipWays c;
+        c.toHere = true;
+        c.fromHere = true;
+        QVERIFY(c.mayPut() && c.mayCopy());
+        // What came, in pieces: two copies put, a word that isn't one, half of a third
+        const QByteArray a = QByteArray("\0\0\0\x07", 4) + char(1) + "hi";
+        const QByteArray b = QByteArray("\0\0\0\x08", 4) + char(1) + "two";
+        c.in = message(ClipWays::kPut, a) + message(0x7f, "x") + message(ClipWays::kPut, b).left(6);
+        QList<QByteArray> puts;
+        QVERIFY(c.whole(&puts));
+        QCOMPARE(puts, QList<QByteArray>{a});
+        c.in += message(ClipWays::kPut, b).mid(6);
+        puts.clear();
+        QVERIFY(c.whole(&puts));
+        QCOMPARE(puts, QList<QByteArray>{b});
+        QVERIFY(c.in.isEmpty());
+        // (a length that can't be: the connection goes)
+        c.in = QByteArray("\xff\xff\xff\xff\x01", 5);
+        QVERIFY(!c.whole(&puts));
+        c.in.clear();
+
+        // To the app: copies made here and the words on copies put, in order
+        QVERIFY(c.queue(ClipWays::kCopied, QByteArray(1, char(1)) + "one"));
+        QVERIFY(c.queue(ClipWays::kSet, QByteArray("\0\0\0\x07\x01", 5)));
+        QVERIFY(c.queue(ClipWays::kCopied, QByteArray(1, char(1)) + "two"));
+        QCOMPARE(c.waiting(), qsizetype(9 + 10 + 9));
+        c.sent(3);   // (part of the first gone)
+        QCOMPARE(c.nextSize(), qsizetype(6));
+
+        // Copying to here off: nothing of theirs goes on this clipboard; copies
+        // made here still go
+        ClipWays to = c;
+        to.turnOff(true, false);
+        QVERIFY(!to.mayPut() && to.mayCopy());
+        QCOMPARE(to.waiting(), c.waiting());
+
+        // Copying from here off: none to the app from now, and those waiting
+        // go, but the word on a copy put stays, and so does the one partly gone
+        ClipWays from = c;
+        from.turnOff(false, true);
+        QVERIFY(from.mayPut() && !from.mayCopy());
+        QCOMPARE(from.out.size(), 2);
+        QCOMPARE(uint8_t(from.out.at(0).at(4)), ClipWays::kCopied);
+        QCOMPARE(uint8_t(from.out.at(1).at(4)), ClipWays::kSet);
+        QCOMPARE(from.nextSize(), qsizetype(6));
+        from.sent(6);
+        QCOMPARE(from.nextSize(), qsizetype(10));
+        QCOMPARE(uint8_t(from.next()[4]), ClipWays::kSet);
+        from.sent(10);
+        QCOMPARE(from.waiting(), qsizetype(0));
+        QVERIFY(from.next() == nullptr);
+        // (nothing partly gone: every copy waiting goes)
+        ClipWays fresh;
+        fresh.toHere = fresh.fromHere = true;
+        fresh.queue(ClipWays::kCopied, "x");
+        fresh.queue(ClipWays::kCopied, "y");
+        fresh.turnOff(false, true);
+        QCOMPARE(fresh.waiting(), qsizetype(0));
+
+        // No more than so much waits for a screen's program that isn't reading
+        ClipWays full;
+        full.fromHere = true;
+        const QByteArray big(8 << 20, 'x');
+        int taken = 0;
+        while (full.queue(ClipWays::kCopied, big) && taken < 100) ++taken;
+        QVERIFY(taken > 0 && taken < 100);
+        QVERIFY(full.waiting() <= ClipWays::kMostWaiting + big.size() + 5);
+    }
+
     void pagesOfAPrint()
     {
         QByteArray pdf = "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
