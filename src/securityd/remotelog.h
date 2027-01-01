@@ -53,7 +53,10 @@ public:
     QString host() const { return m_host; }
     int port() const { return m_port; }
     // A Zirah Remote line: kind (MSGID: letters and hyphens), the words
-    void add(const QString &kind, const QString &text, int pri = kNotice);
+    // `from`: the program the line is from, in its STRUCTURED-DATA
+    // (RFC 5424's [origin software="…"]): zirah-shell for the door's,
+    // zirah-securityd for this service's own
+    void add(const QString &kind, const QString &text, int pri = kNotice, const QString &from = QString());
     // The addresses the firewall lets the sender reach now (none while off)
     QStringList ips() const;
     // {state: off|looking|connecting|up|down|none (the name has no address), why, held, dropped, address}
@@ -64,7 +67,7 @@ public:
     void lookedUp(quint64 ask, const QList<QHostAddress> &found, const QString &error);
 
     // One line as RFC 5424 writes it (no framing: the sender adds RFC 5425's length)
-    static QByteArray line(int pri, const QDateTime &when, const QString &hostName, const QString &kind, const QString &text);
+    static QByteArray line(int pri, const QDateTime &when, const QString &hostName, const QString &kind, const QString &text, const QString &from = QString());
     // This computer's name as syslog takes it: printable ASCII, at most 255
     static QString hostName();
 

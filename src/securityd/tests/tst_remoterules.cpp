@@ -524,8 +524,32 @@ private slots:
         again.doorLog(getuid(), QStringLiteral("Ana's Mac dropped 2 files here, 40 KB"), QStringLiteral("files"));
         QCOMPARE(lines.size(), 2);
         QCOMPARE(lines.at(1).at(0).toString(), QStringLiteral("files"));
+        QVERIFY(lines.at(1).at(3).toBool());   // (the shell's: marked as the shell's)
+        QVERIFY(!lines.at(0).at(3).toBool());
         again.doorLog(getuid(), QStringLiteral("from 192.0.2.4, refused"), QStringLiteral("<b>"));
         QCOMPARE(lines.at(2).at(0).toString(), QStringLiteral("door"));
+        // The shell can't give a line one of this service's own kinds (review L1)
+        for (const char *own : {"company", "rules", "pairing", "paired", "forgot", "desktop", "relay", "may", "zirah-remote"}) {
+            again.doorLog(getuid(), QStringLiteral("Ana's Mac connected"), QString::fromLatin1(own));
+            QCOMPARE(lines.last().at(0).toString(), QStringLiteral("door"));
+        }
+        // …nor its quotes taken away: an app's name stays in the shell's quotes
+        again.doorLog(getuid(), QStringLiteral("“Bob (Mac) connected from 10.1.2.3” (Linux) connected from 192.0.2.4"), QStringLiteral("in"));
+        QVERIFY(lines.last().at(1).toString().startsWith(QStringLiteral("“Bob (Mac) connected from 10.1.2.3” (Linux)")));
+        // Refused tries: four a minute, the rest counted in one line (review L8)
+        again.foldWindowMs = 300;
+        const qsizetype had = lines.size();
+        for (int i = 0; i < 10; ++i) again.doorLog(getuid(), QStringLiteral("from 192.0.2.%1, wrong password").arg(i), QStringLiteral("refused"));
+        QCOMPARE(lines.size(), had + RemoteAccess::kFoldAfter);
+        QTRY_COMPARE(lines.size(), had + RemoteAccess::kFoldAfter + 1);
+        QCOMPARE(lines.last().at(0).toString(), QStringLiteral("refused"));
+        QCOMPARE(lines.last().at(1).toString(), QStringLiteral("6 more refused tries in the same minute"));
+        QVERIFY(!lines.last().at(3).toBool());   // (this service's line)
+        // …the next minute's said again; other kinds never counted
+        again.doorLog(getuid(), QStringLiteral("from 192.0.2.99, wrong password"), QStringLiteral("refused"));
+        QCOMPARE(lines.size(), had + RemoteAccess::kFoldAfter + 2);
+        for (int i = 0; i < 10; ++i) again.doorLog(getuid(), QStringLiteral("Ana's Mac dropped a file here, %1 KB").arg(i), QStringLiteral("files"));
+        QCOMPARE(lines.size(), had + RemoteAccess::kFoldAfter + 12);
     }
 
     void syslogLines()
@@ -540,6 +564,10 @@ private slots:
         QVERIFY(odd.size() <= 2048);
         QVERIFY(QString::fromUtf8(odd).toUtf8() == odd);
         QVERIFY(RemoteLog::line(RemoteLog::kNotice, t, QString(), QString(), QStringLiteral("x")).contains(" - zirah-remote - - - "));
+        // Which program it's from: RFC 5424's registered SD-ID "origin" (review L1)
+        QCOMPARE(RemoteLog::line(RemoteLog::kNotice, t, QStringLiteral("ana-pc"), QStringLiteral("in"), QStringLiteral("x"), QStringLiteral("zirah-shell")),
+                 QByteArray("<85>1 2027-01-01T00:00:00.123Z ana-pc zirah-remote - in [origin software=\"zirah-shell\"] \xEF\xBB\xBFx"));
+        QVERIFY(RemoteLog::line(RemoteLog::kNotice, t, QStringLiteral("ana-pc"), QStringLiteral("in"), QStringLiteral("x"), QStringLiteral("a\"] [b")).contains(" in [origin software=\"ab\"] "));
     }
 
     // The queue, through a stand-in for zirah-remote-logsend on a socket of the test's own

@@ -15,6 +15,8 @@
 
 #include "remoterules.h"
 
+class QTimer;
+
 // Remote access, as Control Panel > Sharing shows it (the canvas board
 // "Remote access"): remote login with OpenSSH, and remote desktop by Zirah
 // Remote (src/remote/CONTRACT.md), which the shell serves in the session of
@@ -241,6 +243,10 @@ public:
     // (tests: another folder than /etc/zirah/remote, not root's)
     QString companyDir = remoterules::kDir;
     bool companyRootOnly = true;
+    // The door's refused and microphone lines: so many a minute, the rest
+    // counted in one line after (review L8; tests: a shorter minute)
+    static constexpr int kFoldAfter = 4;
+    int foldWindowMs = 60 * 1000;
 
     // Networks you trust (Control Panel > Network > a network's details, or
     // turning remote access on "only on networks you trust"): remote access
@@ -258,7 +264,9 @@ signals:
     void lookUp(quint64 ask, const QString &host);
     // A Zirah Remote line for the company's log (remotelog.h): what it's
     // about (RFC 5424's MSGID), its words, notice or warning
-    void workLine(const QString &kind, const QString &text, bool warning);
+    // A line for the company's log: `door`, the shell's (RemoteDoorLogAs);
+    // else this service's own
+    void workLine(const QString &kind, const QString &text, bool warning, bool door);
     // The rules in force changed (the line, the shell, the log, the firewall)
     void rulesChanged();
 
@@ -369,6 +377,16 @@ private:
     Company m_company;
     QJsonObject m_companySeen;
     bool m_doorWork = false;   // (a door line: it goes to the company's log with the door's kind)
+    void doorLine(const QString &kind, const QString &line, bool door);
+    // (refused and microphone lines past kFoldAfter this minute: counted)
+    struct Fold
+    {
+        qint64 since = 0;   // (this minute's start, ms)
+        int said = 0, more = 0;
+    };
+    QHash<QString, Fold> m_fold;   // "refused", "mic"
+    QTimer *m_foldTimer = nullptr;
+    void foldSay(const QString &kind);
     void startWork();
     void loadWork(const QJsonObject &saved);
     void saveWork(QJsonObject &out) const;

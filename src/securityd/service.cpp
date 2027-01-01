@@ -326,8 +326,8 @@ bool Service::start()
     connect(&m_remote, &RemoteAccess::lookUp, this, &Service::lookUpRelay);
     // Zirah Remote's rules: where its log goes, and its lines (remotelog.h)
     connect(&m_remote, &RemoteAccess::rulesChanged, this, &Service::remoteRules);
-    connect(&m_remote, &RemoteAccess::workLine, this, [this](const QString &kind, const QString &text, bool warning) {
-        m_remoteLog.add(kind, text, warning ? RemoteLog::kWarning : RemoteLog::kNotice);
+    connect(&m_remote, &RemoteAccess::workLine, this, [this](const QString &kind, const QString &text, bool warning, bool door) {
+        m_remoteLog.add(kind, text, warning ? RemoteLog::kWarning : RemoteLog::kNotice, door ? QStringLiteral("zirah-shell") : QStringLiteral("zirah-securityd"));
     });
     connect(&m_remoteLog, &RemoteLog::logged, this, [this](const QString &kind, const QString &text) { log(kind, text); });
     connect(&m_remoteLog, &RemoteLog::lookUp, this, &Service::lookUpLog);
@@ -3521,7 +3521,15 @@ void Service::log(const QString &kind, const QString &text, qint64 uid)
     QJsonObject e{{"time", now()}, {"kind", kind}, {"text", text}};
     if (uid >= 0) e.insert(QStringLiteral("uid"), uid);   // (Activity: that person's, and root's)
     m_activity.prepend(e);
-    while (m_activity.size() > 200) m_activity.removeLast();
+    // Remote access has a share of its own (review L8): its lines can't push
+    // the rest of what happened out, nor the rest its lines
+    constexpr int kMostOther = 200, kMostRemote = 150;
+    int remote = 0, other = 0;
+    for (qsizetype i = 0; i < m_activity.size();) {
+        const bool r = m_activity.at(i).toObject().value(QLatin1String("kind")).toString() == QLatin1String("remote");
+        if (++(r ? remote : other) > (r ? kMostRemote : kMostOther)) m_activity.removeAt(i);
+        else ++i;
+    }
     writeJson(kState + QStringLiteral("/activity.json"), QJsonDocument(m_activity));
 }
 

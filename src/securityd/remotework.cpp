@@ -95,7 +95,7 @@ void RemoteAccess::startWork()
         if (text == last && timeNow() - lastAt < 2) return;
         last = text;
         lastAt = timeNow();
-        emit workLine(workKind(text), text, isWarning(text));
+        emit workLine(workKind(text), text, isWarning(text), false);
     });
 }
 
@@ -104,7 +104,7 @@ void RemoteAccess::work(const QString &kind, const QString &text, bool warning)
     m_doorWork = true;
     emit logged(QStringLiteral("remote"), text);
     m_doorWork = false;
-    emit workLine(kind, text, warning);
+    emit workLine(kind, text, warning, false);
 }
 
 // ---- its own, saved -----------------------------------------------------------------

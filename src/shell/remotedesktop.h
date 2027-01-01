@@ -126,14 +126,17 @@ private:
         QStringList twins;                 // covered: the twins it was last named (--screens, then "screens")
         QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
         // For the company's log: copies both ways (text and pictures), told
-        // once at the session's end, never what they were; its microphone as last said
+        // every few minutes while they go and at the session's end, never
+        // what they were; its microphone as last said
         int copiesIn = 0, copiesOut = 0, picturesIn = 0, picturesOut = 0;
+        int copiesSaid = 0;                // (of those, how many the last line counted)
         qint64 copyBytesIn = 0, copyBytesOut = 0, pictureBytesIn = 0, pictureBytesOut = 0;
         bool micWas = false;
     };
     // (the lines of it: the parts it works with, the copies summed up)
     void logParts(const QString &id);
-    void logCopies(const Conn &c);
+    void logCopies(Conn &c, bool soFar = false);
+    void countCopies();                    // every few minutes while copies go (m_copyCount)
 
     // the line
     void fetchDoor(bool start);
@@ -210,6 +213,7 @@ private:
     QStringList m_off;
     void rulesNow(const QStringList &off);
     QTimer *m_limit = nullptr;             // at the next session's end (limits())
+    QTimer *m_copyCount = nullptr;         // copies so far, every 5 minutes while any go
     bool m_secondSet = false;              // a second step is set up for this person (the security service's)
     quint64 m_asked = 0;                   // the last asking (Conn::asking)
     uint m_wrongNote = 0;                  // the notice: the password was typed, the six numbers weren't

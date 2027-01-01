@@ -40,8 +40,12 @@ QString RemoteLog::hostName()
     return out.left(255);
 }
 
-QByteArray RemoteLog::line(int pri, const QDateTime &when, const QString &hostName, const QString &kind, const QString &text)
+QByteArray RemoteLog::line(int pri, const QDateTime &when, const QString &hostName, const QString &kind, const QString &text, const QString &from)
 {
+    QString software;
+    for (const QChar c : from)
+        if ((c >= u'a' && c <= u'z') || c == u'-') software += c;
+    const QByteArray sd = software.isEmpty() ? QByteArray("-") : "[origin software=\"" + software.left(48).toLatin1() + "\"]";
     QString id;
     for (const QChar c : kind)
         if ((c >= u'a' && c <= u'z') || (c >= u'A' && c <= u'Z') || (c >= u'0' && c <= u'9') || c == u'-') id += c;
@@ -52,7 +56,7 @@ QByteArray RemoteLog::line(int pri, const QDateTime &when, const QString &hostNa
     QByteArray head = '<' + QByteArray::number(std::clamp(pri, 0, 191)) + ">1 "
                     + when.toUTC().toString(QStringLiteral("yyyy-MM-ddTHH:mm:ss.zzzZ")).toLatin1() + ' '
                     + (host.isEmpty() ? QByteArray("-") : host.left(255).toLatin1()) + " zirah-remote - "
-                    + (id.isEmpty() ? QByteArray("-") : id.toLatin1()) + " - \xEF\xBB\xBF";
+                    + (id.isEmpty() ? QByteArray("-") : id.toLatin1()) + ' ' + sd + " \xEF\xBB\xBF";
     // (on one line, no control characters, cut on a whole letter)
     QString words = text;
     for (QChar &c : words)
@@ -99,7 +103,7 @@ void RemoteLog::setTo(const QString &host, int port)
     tick();
 }
 
-void RemoteLog::add(const QString &kind, const QString &text, int pri)
+void RemoteLog::add(const QString &kind, const QString &text, int pri, const QString &from)
 {
     if (m_host.isEmpty() || text.isEmpty()) return;
     if (m_lines.size() >= kMost) {
@@ -110,7 +114,7 @@ void RemoteLog::add(const QString &kind, const QString &text, int pri)
             emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote's log: %1 lines are waiting for %2; older ones are dropped until it can be reached").arg(kMost).arg(m_host));
         ++m_droppedAll;
     }
-    m_lines.append(Line{m_next++, line(pri, QDateTime::currentDateTimeUtc(), hostName(), kind, text)});
+    m_lines.append(Line{m_next++, line(pri, QDateTime::currentDateTimeUtc(), hostName(), kind, text, from)});
     pump();
     if (m_state != QLatin1String("up")) emit changed();
 }
@@ -287,7 +291,8 @@ void RemoteLog::readFeed()
             if (m_dropped > 0 && m_given == 0) {
                 // (said first, with this time: the lines after it are the newer ones)
                 m_lines.prepend(Line{m_next++, line(kWarning, QDateTime::currentDateTimeUtc(), hostName(), QStringLiteral("dropped"),
-                                             QStringLiteral("%1 older lines were dropped while %2 couldn't be reached").arg(m_dropped).arg(m_host))});
+                                             QStringLiteral("%1 older lines were dropped while %2 couldn't be reached").arg(m_dropped).arg(m_host),
+                                             QStringLiteral("zirah-securityd"))});
                 m_dropped = 0;
             }
             setState(QStringLiteral("up"));
