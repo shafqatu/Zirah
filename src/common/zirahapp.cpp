@@ -4,6 +4,7 @@
 #include "helpmark.h"
 #include "nvidiaout.h"
 #include "passwordboxes.h"
+#include "snapshotcheck.h"
 #include "surroundingcap.h"
 #include "themeicon.h"
 #include "texturesheets.h"
@@ -265,10 +266,39 @@ void snapshotIfAsked()
             }
         });
     }
-    QTimer::singleShot((delay > 0 ? delay : 2500) + (hover.isEmpty() ? 0 : 1500), [path] {
+    // ZIRAH_SNAPSHOT_CLICK=X,Y (in the window) or an item's objectName: a click
+    // there first, and the picture shows what it opened (a narrow window's sidebar:
+    // its button is "sideButton", src/ui/SideButton.qml)
+    const QString click = qEnvironmentVariable("ZIRAH_SNAPSHOT_CLICK");
+    if (!click.isEmpty()) {
+        QTimer::singleShot(delay > 0 ? delay : 2500, [click] {
+            for (QWindow *w : QGuiApplication::topLevelWindows()) {
+                auto *qw = qobject_cast<QQuickWindow *>(w);
+                if (!qw || !qw->isVisible()) continue;
+                QPointF at;
+                const QStringList xy = click.split(QLatin1Char(','));
+                if (xy.size() == 2) {
+                    at = QPointF(xy[0].toDouble(), xy[1].toDouble());
+                } else if (auto *item = qw->findChild<QQuickItem *>(click)) {   // (the window holds every item, some not under its contentItem)
+                    at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+                } else {
+                    continue;
+                }
+                QMouseEvent press(QEvent::MouseButtonPress, at, at, qw->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(qw, &press);
+                QMouseEvent release(QEvent::MouseButtonRelease, at, at, qw->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(qw, &release);
+                break;
+            }
+        });
+    }
+    QTimer::singleShot((delay > 0 ? delay : 2500) + (hover.isEmpty() && click.isEmpty() ? 0 : 1500), [path] {
         // ZIRAH_SNAPSHOT_SCREEN=1: what the screen got (the software renderer's own
         // drawing, read back from the window's screen) instead of a fresh drawing of it
         if (QQuickWindow *pick = snapshotWindow()) {
+            // ZIRAH_SNAPSHOT_OVERLAPS=FILE: what collides in it, for a script (snapshotcheck.h)
+            const QString overlaps = qEnvironmentVariable("ZIRAH_SNAPSHOT_OVERLAPS");
+            if (!overlaps.isEmpty()) snapshotcheck::write(pick, overlaps);
             if (qEnvironmentVariableIntValue("ZIRAH_SNAPSHOT_SCREEN") == 1 && pick->screen())
                 pick->screen()->grabWindow(pick->winId()).save(path);
             else
