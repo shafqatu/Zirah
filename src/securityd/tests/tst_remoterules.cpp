@@ -129,7 +129,8 @@ private slots:
         QVERIFY(!remoterules::setOne(r, QStringLiteral("filesFrom"), QStringLiteral("no")).isEmpty());
         QVERIFY(!remoterules::setOne(r, QStringLiteral("filesFrom"), 0).isEmpty());
         QVERIFY(r.filesFrom);
-        // (0.9.14's first names, before each way was a rule of its own: not rules)
+        // (0.9.14's first names, before each way was a rule of its own: not
+        // rules the page sets; a file's or the saved ones are read as both ways, below)
         QVERIFY(!remoterules::setOne(r, QStringLiteral("clipboard"), false).isEmpty());
         QVERIFY(!remoterules::setOne(r, QStringLiteral("files"), false).isEmpty());
         QVERIFY(remoterules::setOne(r, QStringLiteral("comeBack"), 120).isEmpty());
@@ -521,6 +522,40 @@ private slots:
         QVERIFY(r.rulesLess(to) && r.rulesShorter(to));
         QVERIFY(r.checkRules(QJsonObject{{"comeBack", 3600}}, &to).isEmpty());
         QVERIFY(!r.rulesLess(to));
+    }
+
+    // The old names never fail open (the review's L8): both ways, off winning
+    void oldNames()
+    {
+        remoterules::Rules r;
+        QStringList set, unknown;
+        QVERIFY(remoterules::fromJson(QJsonObject{{"clipboard", false}}, &r, &set, &unknown).isEmpty());
+        QVERIFY(!r.copyFrom && !r.copyTo && r.filesFrom && r.filesTo);
+        QCOMPARE(set, (QStringList{QStringLiteral("copyFrom"), QStringLiteral("copyTo")}));
+        QVERIFY(unknown.isEmpty());
+        r = remoterules::Rules();
+        QVERIFY(remoterules::fromJson(QJsonObject{{"files", false}, {"filesTo", true}}, &r, &set, nullptr).isEmpty());
+        QVERIFY(!r.filesFrom && !r.filesTo && r.copyFrom);
+        r = remoterules::Rules();
+        QVERIFY(remoterules::fromJson(QJsonObject{{"clipboard", true}, {"copyTo", false}}, &r, &set, nullptr).isEmpty());
+        QVERIFY(r.copyFrom && !r.copyTo);
+        QVERIFY(!remoterules::fromJson(QJsonObject{{"files", "no"}}, &r, nullptr, nullptr).isEmpty());
+        QVERIFY(!remoterules::fromJson(QJsonObject{{"clipboard", false}, {"copyTo", 0}}, &r, nullptr, nullptr).isEmpty());
+        QString why;
+        const QJsonObject read = remoterules::withOldNames(QJsonObject{{"files", 1}}, &why);
+        QVERIFY(!why.isEmpty() && read.value(QLatin1String("filesFrom")) == QJsonValue(false) && read.value(QLatin1String("filesTo")) == QJsonValue(false));
+        // In a company's file
+        remoterules::File f;
+        QVERIFY(remoterules::parse(rulesJson(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"rules", QJsonObject{{"clipboard", false}}}}), &f).isEmpty());
+        QVERIFY(!f.rules.copyFrom && !f.rules.copyTo);
+        QVERIFY(f.set.contains(QStringLiteral("copyFrom")) && f.set.contains(QStringLiteral("copyTo")) && f.unknown.isEmpty());
+        // In this Zirah's own saved rules
+        RemoteAccess a;
+        QTemporaryDir d;
+        a.companyDir = d.path();
+        a.companyRootOnly = false;
+        a.load(QJsonObject{{"work", QJsonObject{{"rules", QJsonObject{{"files", false}, {"clipboard", false}, {"sound", false}}}}}});
+        QVERIFY(!a.rules().filesFrom && !a.rules().filesTo && !a.rules().copyFrom && !a.rules().copyTo && !a.rules().sound && a.rules().printing);
     }
 
     void ownRulesKept()

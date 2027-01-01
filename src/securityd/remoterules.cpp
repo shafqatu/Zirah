@@ -92,8 +92,35 @@ QString setOne(Rules &r, const QString &name, const QJsonValue &v)
     return QStringLiteral("%1 isn’t a rule this Zirah knows").arg(name);
 }
 
-QString fromJson(const QJsonObject &o, Rules *out, QStringList *set, QStringList *unknown)
+QJsonObject withOldNames(const QJsonObject &in, QString *why)
 {
+    static const struct {
+        const char *name, *one, *other;
+    } old[] = {{"clipboard", "copyFrom", "copyTo"}, {"files", "filesFrom", "filesTo"}};
+    QJsonObject o = in;
+    for (const auto &n : old) {
+        const QString name = QLatin1String(n.name);
+        if (!o.contains(name)) continue;
+        const QJsonValue v = o.take(name);
+        // (not true or false: said, and read as off; never failing open)
+        if (!v.isBool() && why && why->isEmpty()) *why = QStringLiteral("%1 is true or false").arg(name);
+        const bool on = v.isBool() && v.toBool();
+        for (const char *w : {n.one, n.other}) {
+            const QString way = QLatin1String(w);
+            const QJsonValue mine = o.value(way);
+            if (!o.contains(way)) o.insert(way, on);
+            // (its own name too: off wins; a wrong value is its own rule's to refuse)
+            else if (mine.isBool()) o.insert(way, mine.toBool() && on);
+        }
+    }
+    return o;
+}
+
+QString fromJson(const QJsonObject &in, Rules *out, QStringList *set, QStringList *unknown)
+{
+    QString old;
+    const QJsonObject o = withOldNames(in, &old);
+    if (!old.isEmpty()) return old;
     Rules r = out ? *out : Rules();
     QStringList s, u;
     for (auto it = o.begin(); it != o.end(); ++it) {

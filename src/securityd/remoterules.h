@@ -66,9 +66,14 @@ constexpr int kMostForget = 10000;
 
 // One rule's value checked and set: "" or why not (for the log and the tool)
 QString setOne(Rules &r, const QString &name, const QJsonValue &v);
-// A rules object: each name it knows must have a right value (else the whole
-// of it is refused: why); names it doesn't know go in *unknown. *set: the
-// names it set, in kNames' order
+// 0.9.14's first names, before each way was a rule of its own, read as both
+// ways (the review's L8: never failing open): "clipboard" as copyFrom and
+// copyTo, "files" as filesFrom and filesTo; with a way's own name there too,
+// off wins. One that isn't true or false is read as off, and said in *why
+QJsonObject withOldNames(const QJsonObject &o, QString *why = nullptr);
+// A rules object (the old names as withOldNames reads them): each name it
+// knows must have a right value (else the whole of it is refused: why); names
+// it doesn't know go in *unknown. *set: the names it set, in kNames' order
 QString fromJson(const QJsonObject &o, Rules *out, QStringList *set, QStringList *unknown);
 QJsonObject toJson(const Rules &r);
 QJsonValue valueOf(const Rules &r, const QString &name);

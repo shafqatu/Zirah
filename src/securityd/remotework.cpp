@@ -116,7 +116,8 @@ void RemoteAccess::loadWork(const QJsonObject &saved)
     const QJsonObject w = saved.value(QLatin1String("work")).toObject();
     // (each it knows, as saved; one that no longer passes keeps its default)
     remoterules::Rules r;
-    const QJsonObject own = w.value(QLatin1String("rules")).toObject();
+    // (0.9.14's first names, if saved so: as both ways, the review's L8)
+    const QJsonObject own = remoterules::withOldNames(w.value(QLatin1String("rules")).toObject());
     for (const QString &n : remoterules::kNames) {
         if (n == QLatin1String("comeBack") || n == QLatin1String("endAfter") || !own.contains(n)) continue;
         remoterules::Rules t = r;
