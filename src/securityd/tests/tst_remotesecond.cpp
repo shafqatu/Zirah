@@ -21,6 +21,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -28,6 +29,8 @@
 #include <QUrl>
 #include <QUrlQuery>
 
+#include <fcntl.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -1639,6 +1642,34 @@ private slots:
         QVERIFY(!look(cut));
         QVERIFY(!look(QByteArray(3, '\xff')));
         QVERIFY(!look(QByteArray()));
+    }
+
+    // The line's table's socket isn't given to programs the service starts
+    // (libnftables opens it without SOCK_CLOEXEC): netlink sockets only
+    void netlinkKeptHere()
+    {
+        const int route = ::socket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE);
+        const int kept = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
+        const int udp = ::socket(AF_INET, SOCK_DGRAM, 0);
+        int pipe[2] = {-1, -1};
+        QVERIFY(route >= 0 && kept >= 0 && udp >= 0 && ::pipe(pipe) == 0);
+        QVERIFY(!(::fcntl(route, F_GETFD) & FD_CLOEXEC));
+        QVERIFY(linerules::keepNetlinkHere() >= 1);
+        QVERIFY(::fcntl(route, F_GETFD) & FD_CLOEXEC);
+        QVERIFY(::fcntl(kept, F_GETFD) & FD_CLOEXEC);
+        QVERIFY(!(::fcntl(udp, F_GETFD) & FD_CLOEXEC));
+        QVERIFY(!(::fcntl(pipe[0], F_GETFD) & FD_CLOEXEC));
+        QCOMPARE(linerules::keepNetlinkHere(), 0);
+        // A program started: the pipe and the UDP socket are there, the netlink one isn't
+        const auto there = [](int fd) {
+            QProcess p;
+            p.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("[ -e /proc/self/fd/%1 ]").arg(fd)});
+            return p.waitForFinished(10000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+        };
+        QVERIFY(there(pipe[1]));
+        QVERIFY(there(udp));
+        QVERIFY(!there(route));
+        for (const int fd : {route, kept, udp, pipe[0], pipe[1]}) ::close(fd);
     }
 
     void removing()

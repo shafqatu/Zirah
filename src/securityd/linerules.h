@@ -37,11 +37,15 @@
 #include <QRegularExpression>
 #include <QStringList>
 
+#include <cstdlib>
 #include <cstring>
+#include <dirent.h>
+#include <fcntl.h>
 #include <linux/netfilter.h>
 #include <linux/netfilter/nf_tables.h>
 #include <linux/netfilter/nfnetlink.h>
 #include <linux/netlink.h>
+#include <sys/socket.h>
 
 namespace linerules {
 
@@ -483,6 +487,32 @@ inline bool worthALook(const char *data, int len)
         }
     }
     return false;
+}
+
+// This process's netlink sockets kept to it, not given to the programs it
+// starts (libnftables opens its own without SOCK_CLOEXEC, and one of them
+// owns the line's table: a program started with it, tailscale up for up to
+// 15 minutes, say, would hold the table after this service stops, so a new
+// one couldn't take it). How many weren't so before (-1: no list of them)
+inline int keepNetlinkHere()
+{
+    DIR *d = ::opendir("/proc/self/fd");
+    if (!d) return -1;
+    const int listing = ::dirfd(d);
+    int marked = 0;
+    while (const dirent *e = ::readdir(d)) {
+        char *end = nullptr;
+        const long fd = std::strtol(e->d_name, &end, 10);
+        if (end == e->d_name || *end || fd < 0 || fd == listing) continue;
+        int domain = 0;
+        socklen_t n = sizeof domain;
+        if (::getsockopt(int(fd), SOL_SOCKET, SO_DOMAIN, &domain, &n) != 0 || domain != AF_NETLINK) continue;
+        const int flags = ::fcntl(int(fd), F_GETFD);
+        if (flags < 0 || (flags & FD_CLOEXEC)) continue;
+        if (::fcntl(int(fd), F_SETFD, flags | FD_CLOEXEC) == 0) ++marked;
+    }
+    ::closedir(d);
+    return marked;
 }
 
 }   // namespace linerules

@@ -66,9 +66,11 @@ LineNft &lineNft()
             qWarning("zirah-securityd: libnftables hasn't the calls it should: Zirah Remote's line can't be held");
             return false;
         }
-        // (NFT_CTX_DEFAULT: its netlink socket opened now, kept to the end)
+        // (NFT_CTX_DEFAULT: its netlink socket opened now, kept to the end,
+        // and to this service: no program it starts gets it)
         n.ctx = make(0);
         if (!n.ctx) return false;
+        linerules::keepNetlinkHere();
         // (what it says goes to its buffers, read after each run, not to stdout)
         bufferOut(n.ctx);
         bufferErr(n.ctx);
@@ -86,6 +88,8 @@ bool lineNftRun(const QByteArray &script)
     QMutexLocker held(&n.lock);
     const QByteArray all = linerules::takeScript() + script;
     const int rc = n.run(n.ctx, all.constData());
+    // (were its socket opened again, the new one too)
+    linerules::keepNetlinkHere();
     (void)n.output(n.ctx);
     const QByteArray error = QByteArray(n.error(n.ctx)).trimmed();
     if (rc != 0) qWarning("nft (Zirah Remote's line's table) failed: %s", error.constData());
