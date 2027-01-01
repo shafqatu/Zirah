@@ -219,14 +219,18 @@ void Stream::forWork(const media::Message &m)
         const QJsonObject o = QJsonDocument::fromJson(QByteArray(reinterpret_cast<const char *>(b.data()), qsizetype(b.size()))).object();
         const std::string layout = o.value(QLatin1String("layout")).toString().toStdString();
         const std::string variant = o.value(QLatin1String("variant")).toString().toStdString();
+        // (an XKB option the app asks for too, only one the line lets through, desk.rs
+        // XKB_OPTIONS: "numpad:mac", a Mac's keypad, digits with Num Lock off)
+        std::string options = o.value(QLatin1String("options")).toString().toStdString();
+        if (options != "numpad:mac") options.clear();
         if (!xkbName(layout, 32, false) || !xkbName(variant, 48, true)) return;
-        if (layout == m_keys.layout() && variant == m_keys.variant()) {
+        if (layout == m_keys.layout() && variant == m_keys.variant() && options == m_keys.options()) {
             m_link.send(media::kLayoutSet, QJsonDocument(QJsonObject{{QStringLiteral("layout"), QString::fromStdString(layout)},
                                                                                          {QStringLiteral("variant"), QString::fromStdString(variant)},
                                                                                          {QStringLiteral("ok"), true}}).toJson(QJsonDocument::Compact).toStdString());
             return;
         }
-        const bool ok = m_keys.load(layout, variant, "");
+        const bool ok = m_keys.load(layout, variant, options);
         if (ok) m_screen.setKeymap(m_keys.keymapText());
         m_link.send(media::kLayoutSet, QJsonDocument(QJsonObject{{QStringLiteral("layout"), QString::fromStdString(m_keys.layout())},
                                                                  {QStringLiteral("variant"), QString::fromStdString(m_keys.variant())},

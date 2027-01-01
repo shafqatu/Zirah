@@ -1438,7 +1438,11 @@ fn at_work(app: &AppHandle, session: &Arc<Session>, tx: mpsc::Sender<Input>, sen
             if now.is_some() && now != last {
                 let l = now.clone().unwrap();
                 *sent.lock().unwrap() = Some(l.clone());
-                if tx.send(Input::Layout { layout: l.layout, variant: l.variant }).await.is_err() {
+                // (a Mac's keypad always types digits: it has no Num Lock, and the
+                // Zirah's keyboard for this app starts with it off; a Zirah before
+                // 0.9.14 takes the layout without it)
+                let options = if cfg!(target_os = "macos") { "numpad:mac" } else { "" };
+                if tx.send(Input::Layout { layout: l.layout, variant: l.variant, options: options.into() }).await.is_err() {
                     break;
                 }
                 last = now;

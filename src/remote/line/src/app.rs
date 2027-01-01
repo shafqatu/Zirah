@@ -163,8 +163,10 @@ pub enum Input {
     /// Zirah that offers "view": `Session::offers`)
     View { feed: u8, width: u32, height: u32, scale: f64 },
     Clipboard(String),
-    /// Type with this layout (XKB names: "fr" and "mac"), desk "layout"
-    Layout { layout: String, variant: String },
+    /// Type with this layout (XKB names: "fr" and "mac"), desk "layout";
+    /// options: an XKB option it asks for too (desk::XKB_OPTIONS, "numpad:mac"
+    /// from a Mac), or "" (a Zirah before 0.9.14 takes the layout without it)
+    Layout { layout: String, variant: String, options: String },
     /// Text an input method composed here (desk "text"), cut to size by the line
     Text(String),
     /// The Zirah's lock and power menu (desk "power")
@@ -988,8 +990,12 @@ impl Session {
                                 Input::Show(_) => Ok(()),
                                 Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
                                 // (for work: only to a Zirah that said it does it)
-                                Input::Layout { layout, variant } if me.desk.has(desk::LAYOUT) => {
-                                    wire::write_json(&mut *s, kind::LAYOUT, &json!({"layout": layout, "variant": variant})).await
+                                Input::Layout { layout, variant, options } if me.desk.has(desk::LAYOUT) => {
+                                    let mut v = json!({"layout": layout, "variant": variant});
+                                    if !options.is_empty() {
+                                        v["options"] = json!(options);
+                                    }
+                                    wire::write_json(&mut *s, kind::LAYOUT, &v).await
                                 }
                                 Input::Text(t) if me.desk.has(desk::TEXT) => {
                                     let mut r = Ok(());
