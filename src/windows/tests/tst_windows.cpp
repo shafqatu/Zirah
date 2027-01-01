@@ -1,15 +1,84 @@
 // Tests of zirah-windows' text rules: the registry files it changes and
-// Windows' command lines (make tests APP=windows); and crash.h: an app that closed
-// by itself, told from the other endings.
+// Windows' command lines (make tests APP=windows); crash.h: an app that closed
+// by itself, told from the other endings; and the parts of Windows from Microsoft
+// (parts.h, unpack.h), with made-up cabinets. Microsoft's own files, when the build
+// VM has them (never run, only read), in /var/tmp/zirah-windows-tests
+// (ZIRAH_WINDOWS_TESTS= another folder): WindowsXP-KB936929-SP3-x86-ENU.exe, msvbvm60.dl_.
 #include "crash.h"
+#include "parts.h"
 #include "regfile.h"
+#include "unpack.h"
 #include "winrules.h"
 
+#include <QCryptographicHash>
+#include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QtEndian>
 
 using namespace zirahwindows;
+
+namespace
+{
+// A cabinet (Microsoft's .cab) of files kept as they are, in one folder, no checksums
+QByteArray cabinet(const QList<QPair<QByteArray, QByteArray>> &files)
+{
+    const auto le16 = [](QByteArray &b, quint16 v) { char c[2]; qToLittleEndian(v, c); b.append(c, 2); };
+    const auto le32 = [](QByteArray &b, quint32 v) { char c[4]; qToLittleEndian(v, c); b.append(c, 4); };
+    QByteArray entries, data;
+    quint32 at = 0;
+    for (const auto &f : files) {
+        le32(entries, quint32(f.second.size()));
+        le32(entries, at);
+        le16(entries, 0);        // its folder
+        le16(entries, 0x5a21);   // 1 Jan 2025
+        le16(entries, 0);
+        le16(entries, 0x20);     // archive
+        entries += f.first + '\0';
+        at += quint32(f.second.size());
+        data += f.second;
+    }
+    QByteArray blocks;
+    int count = 0;
+    for (qsizetype i = 0; i < data.size() || count == 0; i += 32768, ++count) {
+        const QByteArray piece = data.mid(i, 32768);
+        le32(blocks, 0);
+        le16(blocks, quint16(piece.size()));
+        le16(blocks, quint16(piece.size()));
+        blocks += piece;
+    }
+    const quint32 header = 36, folder = 8, filesAt = header + folder, dataAt = filesAt + quint32(entries.size());
+    QByteArray cab("MSCF");
+    le32(cab, 0);
+    le32(cab, dataAt + quint32(blocks.size()));
+    le32(cab, 0);
+    le32(cab, filesAt);
+    le32(cab, 0);
+    cab += char(3);
+    cab += char(1);
+    le16(cab, 1);
+    le16(cab, quint16(files.size()));
+    le16(cab, 0);
+    le16(cab, 0);
+    le16(cab, 0);
+    le32(cab, dataAt);
+    le16(cab, quint16(count));
+    le16(cab, 0);   // kept as it is
+    return cab + entries + blocks;
+}
+
+QString sha(const QByteArray &b) { return QString::fromLatin1(QCryptographicHash::hash(b, QCryptographicHash::Sha256).toHex()); }
+
+QString realFile(const QString &name)
+{
+    const QString d = qEnvironmentVariable("ZIRAH_WINDOWS_TESTS", QStringLiteral("/var/tmp/zirah-windows-tests"));
+    if (!QDir(d).exists()) return {};
+    QDirIterator it(d, {name}, QDir::Files, QDirIterator::Subdirectories);
+    return it.hasNext() ? it.next() : QString();
+}
+}   // namespace
 
 class TestWindows : public QObject
 {
@@ -180,6 +249,88 @@ private slots:
         v.ended(110, "winedbg", 2000, 2200);
         v.stopping();
         QVERIFY(!v.due(9000, true, &c));
+    }
+
+    // The table: Visual Basic 6's runtime, from Microsoft's own HTTPS server, pinned
+    void partsTable()
+    {
+        const Part p = partFor(QStringLiteral("MSVBVM60.DLL"));
+        QCOMPARE(p.key, QStringLiteral("vb6"));
+        QVERIFY(p.url.startsWith(QLatin1String("https://catalog.s.download.windowsupdate.com/")));
+        QCOMPARE(p.sha256.size(), 64);
+        QCOMPARE(p.dllSha256.size(), 64);
+        QCOMPARE(p.size, qint64(331805736));
+        QCOMPARE(p.dllSize, qint64(1384479));
+        QCOMPARE(p.system, QStringLiteral("syswow64"));
+        QVERIFY(partFor(QStringLiteral("kernel32.dll")).key.isEmpty());
+        QCOMPARE(partNamed(QStringLiteral("vb6")).dll, QStringLiteral("msvbvm60.dll"));
+        // A made-up table, for tests from a build folder
+        QTemporaryDir dir;
+        QFile f(dir.filePath("parts.json"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[{\"key\": \"test\", \"dll\": \"TEST.DLL\", \"title\": \"A test part\", \"url\": \"http://127.0.0.1:8123/t.cab\", \"size\": 10}]");
+        f.close();
+        qputenv("ZIRAH_WINDOWS_PARTS_FILE", f.fileName().toUtf8());
+        QCOMPARE(partFor(QStringLiteral("test.dll")).key, QStringLiteral("test"));
+        QCOMPARE(partNamed(QStringLiteral("test")).system, QStringLiteral("syswow64"));
+        QVERIFY(partNamed(QStringLiteral("vb6")).key.isEmpty());
+        qunsetenv("ZIRAH_WINDOWS_PARTS_FILE");
+    }
+
+    // The library out of a cabinet inside a cabinet, as Microsoft packs it
+    void unpacking()
+    {
+#ifndef ZIRAH_HAVE_ARCHIVE
+        QSKIP("no libarchive");
+#else
+        QByteArray dll("MZ");
+        for (int i = 0; i < 20000; ++i) dll += QByteArray::number(i * 7919);   // more than one block
+        const QByteArray inner = cabinet({{"msvbvm60.dll", dll}});
+        const QByteArray outer = cabinet({{"i386\\readme.txt", "hello"}, {"i386\\msvbvm60.dl_", inner}, {"i386\\other.dl_", "x"}});
+        QTemporaryDir dir;
+        QFile f(dir.filePath("sp.cab"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("MZ" + QByteArray(35328 - 2, '\0') + outer);   // at the end of a program, as the real one is
+        f.close();
+        Part p;
+        p.dll = QStringLiteral("msvbvm60.dll");
+        p.inner = QStringLiteral("i386/msvbvm60.dl_");
+        p.dllSize = dll.size();
+        QCOMPARE(sha(unpackPart(f.fileName(), p)), sha(dll));
+        // Not in it, too big, or not a cabinet at all: nothing
+        Part wrong = p;
+        wrong.inner = QStringLiteral("i386/nothere.dl_");
+        QVERIFY(unpackPart(f.fileName(), wrong).isEmpty());
+        Part small = p;
+        small.dllSize = dll.size() - 1;
+        QVERIFY(unpackPart(f.fileName(), small).isEmpty());
+        QVERIFY(unpackPart(dir.filePath("missing.cab"), p).isEmpty());
+        // A library kept as it is in the file (not a cabinet of its own)
+        QFile g(dir.filePath("plain.cab"));
+        QVERIFY(g.open(QIODevice::WriteOnly));
+        g.write(cabinet({{"i386\\msvbvm60.dl_", dll}}));
+        g.close();
+        QCOMPARE(sha(unpackPart(g.fileName(), p)), sha(dll));
+#endif
+    }
+
+    // Microsoft's real files, when they're here (LZX-compressed, as Microsoft made them)
+    void microsoftsFiles()
+    {
+#ifndef ZIRAH_HAVE_ARCHIVE
+        QSKIP("no libarchive");
+#else
+        const Part vb6 = partNamed(QStringLiteral("vb6"));
+        const QString dl = realFile(QStringLiteral("msvbvm60.dl_"));
+        const QString sp3 = realFile(QStringLiteral("WindowsXP-KB936929-SP3-x86-ENU.exe"));
+        if (dl.isEmpty() && sp3.isEmpty()) QSKIP("Microsoft's files aren't here");
+        if (!dl.isEmpty()) {
+            Part p = vb6;
+            p.inner = vb6.dll;   // the .dl_ is the cabinet the library is in
+            QCOMPARE(sha(unpackPart(dl, p)), vb6.dllSha256);
+        }
+        if (!sp3.isEmpty()) QCOMPARE(sha(unpackPart(sp3, vb6)), vb6.dllSha256);
+#endif
     }
 };
 

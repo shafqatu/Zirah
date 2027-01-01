@@ -70,6 +70,8 @@ profile zirah-seal /usr/libexec/zirah-seal {
   /usr/libexec/zirah-dictionary-fetch px,
   # Control Panel › Wallpaper's online part (src/controlpanel/wallpaperfetch), in its own profile
   /usr/libexec/zirah-wallpaper-fetch px,
+  # Windows apps' online part (src/windows/fetch.cpp), in its own profile
+  /usr/libexec/zirah-windows-fetch px,
   # Problem reports' sender (src/problems), in its own profile
   /usr/libexec/zirah-problems-send px,
   # Zirah Notes' pictures (src/notes/pictures), in their own profile

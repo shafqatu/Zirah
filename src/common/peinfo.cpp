@@ -1675,4 +1675,47 @@ VersionInfo readVersion(const QString &exePath)
         if (x.type == RT_VERSION && x.typeName.isEmpty()) return parseVersion(resourceData(r, pe, x, kMaxVersionBytes));
     return {};
 }
+
+namespace
+{
+Imports importsOf(Reader &r)
+{
+    Imports out;
+    if (!r.ok() || r.read(0, 2) != "MZ") return out;
+    const Pe pe = readPe(r);
+    if (!pe.ok) return out;
+    out.ok = true;
+    out.bits = pe.plus ? 64 : 32;
+    if (pe.ndirs <= 1 || !pe.dirVa[1]) return out;
+    qint64 at = pe.offsetOf(pe.dirVa[1]);
+    // IMAGE_IMPORT_DESCRIPTOR: 20 bytes each, the library's name at +12, ended by one of zeros
+    for (int i = 0; at >= 0 && i < 512; ++i, at += 20) {
+        const QByteArray d = r.read(at, 20);
+        if (d.size() < 20 || d == QByteArray(20, '\0')) break;
+        const qint64 nameAt = pe.offsetOf(le32(d, 12));
+        if (nameAt < 0) continue;
+        QByteArray name = r.read(nameAt, 256);
+        const qsizetype nul = name.indexOf('\0');
+        if (nul <= 0) continue;
+        name.truncate(nul);
+        bool plain = true;
+        for (const char c : std::as_const(name)) plain = plain && uchar(c) > 0x20 && uchar(c) < 0x7f && c != '/' && c != '\\';
+        const QString n = QString::fromLatin1(name);
+        if (plain && !out.dlls.contains(n, Qt::CaseInsensitive)) out.dlls << n;
+    }
+    return out;
+}
+}   // namespace
+
+Imports readImports(const QString &path)
+{
+    Reader r(path);
+    return importsOf(r);
+}
+
+Imports readImports(const QByteArray &data)
+{
+    Reader r(data);
+    return importsOf(r);
+}
 }   // namespace peinfo

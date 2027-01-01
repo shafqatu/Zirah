@@ -1,0 +1,12 @@
+{
+ "%1 couldn’t start": "%1 ei saanud käivituda",
+ "It needs a part of Windows that Zirah doesn’t have: %1.": "See vajab osa Windowsist, mida Zirahil pole: %1.",
+ "Its part wasn’t in Microsoft’s file as it should be, so Zirah didn’t use it.": "Osa polnud Microsofti failis nii, nagu peaks, seega Zirah seda ei kasutanud.",
+ "Microsoft’s website didn’t hand it over. Try again later.": "Microsofti veebisait ei andnud seda välja. Proovige hiljem uuesti.",
+ "Stopped: nothing was kept.": "Peatatud: midagi ei jäetud alles.",
+ "There isn’t room for it: it needs %1 free for a moment.": "Selle jaoks pole ruumi: see vajab hetkeks %1 vaba ruumi.",
+ "Visual Basic 6 runtime": "Visual Basic 6 käituskeskkond",
+ "What came isn’t the file Zirah knows from Microsoft, so Zirah didn’t use it.": "Saabunu pole fail, mida Zirah Microsoftilt teab, seega Zirah seda ei kasutanud.",
+ "Zirah couldn’t reach Microsoft’s website. Connect to the internet and try again.": "Zirah ei jõudnud Microsofti veebisaidini. Looge internetiühendus ja proovige uuesti.",
+ "Zirah couldn’t start fetching it.": "Zirah ei saanud selle hankimist alustada."
+}

@@ -32,6 +32,7 @@
 #include <QImage>
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantMap>
 
 namespace peinfo
@@ -137,4 +138,16 @@ Shortcut readShortcut(const QString &lnkPath);
 
 /** A program's version resource. */
 VersionInfo readVersion(const QString &exePath);
+
+/** The libraries a program (or library) needs before it can start: the names in its
+ *  import table, as written ("MSVBVM60.DLL"), once each. Libraries it loads later
+ *  (delay-loaded, or by LoadLibrary) aren't among them. */
+struct Imports
+{
+    bool ok = false;     // a Windows program or library that could be read
+    int bits = 0;        // 32 or 64
+    QStringList dlls;
+};
+Imports readImports(const QString &path);
+Imports readImports(const QByteArray &data);
 }   // namespace peinfo

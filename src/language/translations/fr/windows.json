@@ -1,0 +1,12 @@
+{
+ "%1 couldn’t start": "%1 n’a pas pu démarrer",
+ "It needs a part of Windows that Zirah doesn’t have: %1.": "Il a besoin d’une partie de Windows que Zirah n’a pas : %1.",
+ "Its part wasn’t in Microsoft’s file as it should be, so Zirah didn’t use it.": "La partie n’était pas dans le fichier de Microsoft comme elle devrait l’être, donc Zirah ne l’a pas utilisée.",
+ "Microsoft’s website didn’t hand it over. Try again later.": "Le site de Microsoft ne l’a pas fournie. Réessayez plus tard.",
+ "Stopped: nothing was kept.": "Arrêté : rien n’a été gardé.",
+ "There isn’t room for it: it needs %1 free for a moment.": "Il n’y a pas assez de place : il faut %1 libres un moment.",
+ "Visual Basic 6 runtime": "Environnement d’exécution Visual Basic 6",
+ "What came isn’t the file Zirah knows from Microsoft, so Zirah didn’t use it.": "Ce qui est arrivé n’est pas le fichier que Zirah connaît de Microsoft, donc Zirah ne l’a pas utilisé.",
+ "Zirah couldn’t reach Microsoft’s website. Connect to the internet and try again.": "Zirah n’a pas pu joindre le site de Microsoft. Connectez-vous à Internet et réessayez.",
+ "Zirah couldn’t start fetching it.": "Zirah n’a pas pu commencer à la télécharger."
+}

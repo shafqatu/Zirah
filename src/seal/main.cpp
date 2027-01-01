@@ -203,6 +203,12 @@ const std::vector<Spec> &specs()
         // screen, the network (the firewall lets it reach zirah.org only), no
         // files of yours: it answers on its standard output
         {"wallpapers", "/usr/libexec/zirah-wallpaper-fetch", false, true, {}},
+        // Windows apps' online part (src/windows/fetch.cpp): the file of Microsoft's a
+        // part of Windows comes in (the Visual Basic 6 runtime), after the person
+        // pressed Get it on its card; no screen, the network (the firewall lets it
+        // reach Microsoft Update's catalog.s.download.windowsupdate.com only), no
+        // files of yours: the bytes go out on its standard output
+        {"windows-parts", "/usr/libexec/zirah-windows-fetch", false, true, {}},
         // Problem reports' sender (src/problems): one report, a status question or
         // a delete to Zirah's report server; no screen, the network (the firewall
         // lets it reach reports.zirah.org only), no files of yours: the report

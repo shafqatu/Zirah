@@ -1241,6 +1241,14 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.name = QStringLiteral("Wallpapers");
         id.icon = QStringLiteral("org.zirah.ControlPanel");
     }
+    // Windows apps (src/windows/fetch.cpp): their online part, which fetches a part of
+    // Windows from Microsoft (the Visual Basic 6 runtime) when someone presses Get it
+    // on its card (Microsoft Update's server only: 040/060-zirah-windows-parts-*.json)
+    if (real == QLatin1String("/usr/libexec/zirah-windows-fetch")) {
+        id.key = QStringLiteral("zirah:windows");
+        id.name = QStringLiteral("Windows apps");
+        id.icon = QStringLiteral("org.zirah.Installer");
+    }
     // Zirah Chat (src/chat): its engine, Delta Chat's core, the only part of Chat
     // that goes online (to the chatmail relays it uses, and a second device nearby)
     if (real == QLatin1String("/usr/libexec/zirah/deltachat-rpc-server")) {

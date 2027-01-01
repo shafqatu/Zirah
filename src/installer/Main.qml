@@ -29,6 +29,7 @@ Window {
                                      : step === "cant" ? cantView.implicitHeight
                                      : step === "virus" || step === "away" ? virusView.implicitHeight
                                      : step === "locked" ? lockedView.implicitHeight
+                                     : step === "part" ? partView.implicitHeight
                                      : step === "busy" ? busyView.implicitHeight : doneView.implicitHeight
     width: 540
     height: contentHeight
@@ -37,7 +38,8 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: step === "package" || step === "store" || step === "cant" || step === "locked" || step === "virus" || step === "away" ? appName
+    title: step === "part" ? qsTr("A part of Windows")
+         : step === "package" || step === "store" || step === "cant" || step === "locked" || step === "virus" || step === "away" ? appName
          : step === "busy" ? (Installer.windowsAction === "once" ? qsTr("Opening %1").arg(appName)
                               : Installer.windowsAction === "keep" ? qsTr("Adding %1").arg(appName) : qsTr("Installing %1").arg(appName))
          : qsTr("Install %1").arg(appName)
@@ -66,6 +68,8 @@ Window {
 
     // Closing while it installs hides the window: Zirah carries on and says when it's ready
     onClosing: (close) => {
+        // A part of Windows' card: Not now (or Stop), and the program doesn't start
+        if (step === "part") { close.accepted = false; Installer.closePart(); return }
         if (step === "busy") {
             close.accepted = false
             if (!Installer.waitingForPassword) { Installer.carryOnHidden(); win.visible = false }
@@ -274,6 +278,15 @@ Window {
             info: win.info
             onCloseRequested: win.close()
             onDownloadsRequested: win.run("downloads")
+        }
+
+        PartView {
+            id: partView
+            visible: win.step === "part"
+            focus: visible
+            width: parent.width
+            info: win.info
+            onCloseRequested: Installer.closePart()
         }
 
         BusyView {
