@@ -172,8 +172,9 @@ const QList<PrefSpec> &prefSpecs()
         // How see-through the top bar, the dock and the All apps grid are:
         // 0 solid to 100 clear, -1 the theme's own (Desktop & Dock › See-through)
         {"look.bar", -1, {}}, {"look.dock", -1, {}}, {"look.grid", -1, {}},
-        // And Frosted's and Glass's windows, with the cards over them: 0 solid
-        // to 100, -1 Zirah's own, 30 (Appearance › See-through windows; Theme.winSee)
+        // And windows, with the cards over them (every look since 0.9.14): 0
+        // solid to 100, -1 the look's own, 30% in Frosted and Glass, Solid in
+        // the others (Appearance › See-through windows; Theme.winSee)
         {"look.window", -1, {}},
         {"region.languages", QString(), {}},                     // "en_GB:de_DE", in order; "" is the computer's
         {"region.formats", QString(), {}},                       // "en_GB.UTF-8"; "" is the computer's
