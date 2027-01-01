@@ -229,6 +229,9 @@ pub struct Session {
     pub off: Vec<String>,
     /// Parts turned off since (TURNED_OFF), for the rest of this connection
     cut: desk::Cut,
+    /// This end's own checks on what it sends and takes (false only for a test
+    /// tool: skip_own_checks)
+    own_checks: std::sync::atomic::AtomicBool,
 }
 
 /// How a line goes (tcp.rs, relay.rs)
@@ -588,7 +591,21 @@ impl Session {
             desk,
             off,
             cut,
+            own_checks: std::sync::atomic::AtomicBool::new(true),
         })
+    }
+
+    /// For test tools only (the whole-line check, the probe): from now on this
+    /// end skips its own checks on what it sends and takes, as a changed app
+    /// would, so a test sees only what the Zirah itself holds back
+    #[doc(hidden)]
+    pub fn skip_own_checks(&self) {
+        self.own_checks.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// One of this end's own checks: `ok`, unless a test tool skips them
+    fn ours(&self, ok: bool) -> bool {
+        ok || !self.own_checks.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// A part for work both ends agreed on and the Zirah hasn't turned off since
@@ -769,6 +786,7 @@ impl Session {
             let etx = etx.clone();
             let conn = self.conn.clone();
             let cut = self.cut.clone();
+            let me = self.clone();
             tokio::spawn(async move {
                 loop {
                     let mut m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -815,7 +833,9 @@ impl Session {
                             None => continue,
                         },
                         kind::STATS => Event::Stats(stats_of(&v)),
-                        kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        // (none taken while copying from the Zirah is off: the review's L6)
+                        kind::CLIPBOARD if me.ours(me.copy_from()) => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::CLIPBOARD => continue,
                         kind::COME_BACK_KEY => {
                             // (the key moved out, its copies wiped)
                             let k = match v.get_mut("key") {
@@ -879,7 +899,7 @@ impl Session {
                             let Ok(d) = d else { break };
                             // The Zirah's sound (sound.rs): straight to the page, never waited for
                             if d.first() == Some(&sound::SOUND) {
-                                if me.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
+                                if me.ours(me.has(desk::SOUND)) && sound::read(sound::SOUND, &d).is_some()
                                     && etx.send(Event::Sound(d.to_vec())).await.is_err() { return; }
                                 continue;
                             }
@@ -938,7 +958,8 @@ impl Session {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
                     let (reading, clips) = (reading.clone(), clips.clone());
-                    let (pictures, print, send) = (me.has(desk::PICTURES) && me.copy_from(), me.has(desk::PRINT), me.has(desk::SEND));
+                    let (pictures, print, send) = (me.ours(me.has(desk::PICTURES) && me.copy_from()), me.ours(me.has(desk::PRINT)), me.ours(me.has(desk::SEND)));
+                    let me = me.clone();
                     tokio::spawn(async move {
                         let Ok((k, len)) = carry::read_head(&mut s).await else { return };
                         let fits = match k {
@@ -969,7 +990,8 @@ impl Session {
                                 }
                             }
                             // A copy made on the Zirah (carry.rs), checked
-                            kind::CLIP if pictures => match carry::read_clip(&body) {
+                            // (and copying from the Zirah still on once it's all here: the review's L6)
+                            kind::CLIP if pictures && me.ours(me.copy_from()) => match carry::read_clip(&body) {
                                 Some((_, carry::TEXT, t)) => { let _ = etx.send(Event::Clipboard(String::from_utf8_lossy(t).into_owned())).await; }
                                 Some((_, _, png)) => { let _ = etx.send(Event::Picture(png.to_vec())).await; }
                                 None => {}
@@ -1056,13 +1078,13 @@ impl Session {
                                     wire::write_json(&mut *s, kind::SHOW, &json!({"feeds": feeds})).await
                                 }
                                 Input::Show(_) => Ok(()),
-                                Input::Clipboard(t) if me.copy_to() => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(t) if me.ours(me.copy_to()) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
                                 Input::Clipboard(_) => Ok(()),
                                 // (for work: only to a Zirah that said it does it)
                                 Input::Layout { layout, variant } if me.desk.has(desk::LAYOUT) => {
                                     wire::write_json(&mut *s, kind::LAYOUT, &json!({"layout": layout, "variant": variant})).await
                                 }
-                                Input::Text(t) if me.has(desk::TEXT) => {
+                                Input::Text(t) if me.ours(me.has(desk::TEXT)) => {
                                     let mut r = Ok(());
                                     for p in desk::pieces(&t) {
                                         r = wire::write(&mut *s, kind::TEXT, p.as_bytes()).await;
@@ -1071,15 +1093,15 @@ impl Session {
                                     r
                                 }
                                 Input::Power if me.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
-                                Input::MicAsk(on) if me.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
-                                Input::Mic(opus) if me.has(desk::MIC) => {
+                                Input::MicAsk(on) if me.ours(me.has(desk::MIC)) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
+                                Input::Mic(opus) if me.ours(me.has(desk::MIC)) => {
                                     // (a datagram: never waited for; one too big is dropped)
                                     if let Some(d) = mic.datagram(sound::MIC, &opus, true, me.conn.max_datagram_size().unwrap_or(1200)) {
                                         let _ = me.conn.send_datagram(d);
                                     }
                                     Ok(())
                                 }
-                                Input::Clip { n, what, data } if me.has(desk::PICTURES) && me.copy_to() => {
+                                Input::Clip { n, what, data } if me.ours(me.has(desk::PICTURES) && me.copy_to()) => {
                                     // (a stream of its own, so the keys after it don't wait for it)
                                     let conn = me.conn.clone();
                                     tokio::spawn(async move {
@@ -1138,7 +1160,7 @@ impl Session {
     ) -> Result<(), String> {
         use std::sync::atomic::Ordering;
         use tokio::io::AsyncReadExt;
-        if !self.has(desk::FILES) {
+        if !self.ours(self.has(desk::FILES)) {
             return Err("off".into());
         }
         let head = serde_json::to_vec(&carry::FileHead { n, name: carry::plain_name(name), size }).map_err(|e| e.to_string())?;
@@ -1166,9 +1188,12 @@ impl Session {
             sent(done);
         }
         s.finish().map_err(|e| e.to_string())?;
-        // Until the Zirah has all of it (or stops it)
-        let _ = s.stopped().await;
-        Ok(())
+        // Until the Zirah has all of it, or stops it (not taken: its word, if
+        // it asked the shell, comes as FileGot)
+        match s.stopped().await {
+            Ok(Some(_)) => Err("refused".into()),
+            _ => Ok(()),
+        }
     }
 }
 

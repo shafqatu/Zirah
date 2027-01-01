@@ -26,6 +26,23 @@ const CODE: &str = "482913";
 static HELLOS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 /// The offers the stand-in shell heard in the first hello (the app's, as the door kept them)
 static OFFERED: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+/// What reached the stand-in screen ("clipboard", "text N" letters, "clip N",
+/// "mic"), keeper ("file N", "data N", "end N", "drop N") and the table's
+/// printer ("got N true|false why") (rules_every_way)
+static AT_SCREEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+static AT_KEEPER: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+static AT_PRINTER: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+/// rules_every_way is on: the stand-in screen makes copies of its own when
+/// asked (REFRESH TABLE_COPIES) instead of sending the app's back, and the
+/// stand-in shell gives the table's printer (its jobs from TABLE_JOBS), on
+/// coming back too
+static TABLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static TABLE_JOBS: std::sync::Mutex<Option<mpsc::UnboundedReceiver<(u32, &'static str, usize)>>> = std::sync::Mutex::new(None);
+const TABLE_COPIES: u8 = 0x7e;
+
+fn seen(at: &std::sync::Mutex<Vec<String>>, what: &str) -> bool {
+    at.lock().unwrap().iter().any(|s| s == what)
+}
 
 fn frame_bytes(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i * 7 % 253) as u8).collect()
@@ -55,19 +72,33 @@ async fn screen(stream: tokio::io::DuplexStream) {
             to_screen::SOUND => { let _ = wire::write(&mut w, from_screen::SOUND, b"opus-from-the-zirah").await; }
             to_screen::ASK if b == [crate::desk::ask::MIC_ON] => { let _ = wire::write_json(&mut w, from_screen::MIC, &json!({"on": true, "why": "asked"})).await; }
             to_screen::MIC => {
+                AT_SCREEN.lock().unwrap().push("mic".into());
                 if let Some((_, opus, _)) = crate::sound::read(crate::sound::MIC, &b) {
                     let mut back = b"heard:".to_vec();
                     back.extend_from_slice(opus);
                     let _ = wire::write(&mut w, from_screen::SOUND, &back).await;
                 }
             }
+            to_screen::CLIPBOARD => AT_SCREEN.lock().unwrap().push("clipboard".into()),
+            to_screen::TEXT => AT_SCREEN.lock().unwrap().push(format!("text {}", String::from_utf8_lossy(&b).chars().count())),
+            // (the table: the Zirah's own copies, short, long and a picture, and its sound)
+            to_screen::REFRESH if b == [TABLE_COPIES] => {
+                let _ = wire::write(&mut w, from_screen::CLIPBOARD, "the Zirah's copy".as_bytes()).await;
+                let _ = wire::write(&mut w, from_screen::CLIPBOARD, &vec![b'z'; crate::carry::MOST_CONTROL_TEXT + 1000]).await;
+                let mut pic = vec![crate::carry::PNG];
+                pic.extend_from_slice(&a_png());
+                let _ = wire::write(&mut w, from_screen::CLIP, &pic).await;
+                let _ = wire::write(&mut w, from_screen::SOUND, b"opus-from-the-zirah").await;
+            }
             // A copy from the app: held (CLIP_SET), and back as the Zirah's own copy
             to_screen::CLIP => {
                 if let Some((n, what, data)) = crate::carry::read_clip(&b) {
+                    AT_SCREEN.lock().unwrap().push(format!("clip {n}"));
                     let mut set = n.to_be_bytes().to_vec();
                     set.push(1);
                     let _ = wire::write(&mut w, from_screen::CLIP_SET, &set).await;
-                    if what == crate::carry::TEXT {
+                    if TABLE.load(std::sync::atomic::Ordering::SeqCst) {
+                    } else if what == crate::carry::TEXT {
                         let _ = wire::write(&mut w, from_screen::CLIPBOARD, data).await;
                     } else {
                         let mut back = vec![what];
@@ -93,6 +124,19 @@ async fn keeper(stream: tokio::io::DuplexStream) {
             continue;
         }
         let n = wire::u32_at(&b, 0);
+        {
+            let mut at = AT_KEEPER.lock().unwrap();
+            let said = match k {
+                keeper::FILE => format!("file {n}"),
+                keeper::DATA => format!("data {n}"),
+                keeper::END => format!("end {n}"),
+                keeper::DROP => format!("drop {n}"),
+                _ => String::new(),
+            };
+            if !said.is_empty() && at.last() != Some(&said) {
+                at.push(said);
+            }
+        }
         match k {
             keeper::FILE => {
                 let h: serde_json::Value = serde_json::from_slice(&b[4..]).unwrap_or_default();
@@ -226,6 +270,54 @@ async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>, job
     tokio::select! { _ = writer => {}, _ = reader => {} }
 }
 
+/// The table's stand-in for the shell's side of "print-out": each job it's
+/// given, START, its pieces and END (pages as a whole PDF of about that
+/// size), and the line's word on each kept in AT_PRINTER
+async fn table_printer(stream: tokio::io::DuplexStream, mut jobs: mpsc::UnboundedReceiver<(u32, &'static str, usize)>) {
+    use crate::carry::{back, keeper::numbered};
+    let (mut r, mut w) = tokio::io::split(stream);
+    let writer = async {
+        while let Some((n, what, size)) = jobs.recv().await {
+            let (head, data) = if what == "print" {
+                let mut v = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n".to_vec();
+                v.extend_from_slice(&frame_bytes(size));
+                v.extend_from_slice(b"\nstartxref\n116\n%%EOF\n");
+                (json!({"what": "print", "title": "Table pages", "copies": 1}), v)
+            } else {
+                (json!({"what": "send", "name": "table.bin", "size": size}), pattern(size))
+            };
+            let mut out = vec![(back::START, numbered(n, head.to_string().as_bytes()))];
+            out.extend(data.chunks(back::PIECE).map(|p| (back::DATA, numbered(n, p))));
+            out.push((back::END, numbered(n, &[])));
+            for (k, b) in out {
+                if wire::write(&mut w, k, &b).await.is_err() {
+                    return;
+                }
+            }
+        }
+        std::future::pending::<()>().await;
+    };
+    let reader = async {
+        while let Ok(Some((k, b))) = wire::read(&mut r, 64).await {
+            if k == back::GOT && b.len() >= 5 {
+                AT_PRINTER.lock().unwrap().push(format!("got {} {} {}", wire::u32_at(&b, 0), b[4] == 1, String::from_utf8_lossy(&b[5..])));
+            }
+        }
+    };
+    tokio::select! { _ = writer => {}, _ = reader => {} }
+}
+
+/// The table's keeper and printer for a connection (TABLE)
+async fn table_parts(to: &mpsc::Sender<FromShell>, id: &str) {
+    let (a, b) = tokio::io::duplex(1 << 20);
+    tokio::spawn(keeper(b));
+    let _ = to.send(FromShell::Files { id: id.into(), stream: Box::new(a) }).await;
+    let (a, b) = tokio::io::duplex(48 << 10);
+    let jobs = TABLE_JOBS.lock().unwrap().take().unwrap_or_else(|| mpsc::unbounded_channel().1);
+    tokio::spawn(table_printer(b, jobs));
+    let _ = to.send(FromShell::PrintOut { id: id.into(), stream: Box::new(a) }).await;
+}
+
 fn pattern(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i % 251) as u8).collect()
 }
@@ -276,15 +368,21 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                 }
             }
             ToShell::Password { id, password } => {
-                // ("big": as "right", with the printer's one big file)
+                // ("big": as "right", with the printer's one big file;
+                // "table": with the table's printer, rules_every_way)
                 let big = password == b"big";
-                let ok = password == b"right" || big;
+                let table = password == b"table";
+                let ok = password == b"right" || big || table;
                 let _ = to.send(FromShell::PasswordResult { id: id.clone(), ok, left: if ok { 3 } else { 2 }, next: String::new() }).await;
                 if ok {
                     let _ = to.send(FromShell::Asking { id: id.clone(), seconds: 30 }).await;
                     let (a, b) = tokio::io::duplex(1 << 20);
                     tokio::spawn(screen(b));
                     let _ = to.send(FromShell::Media { id: id.clone(), can: "use".into(), stream: Box::new(a) }).await;
+                    if table {
+                        table_parts(&to, &id).await;
+                        continue;
+                    }
                     let (a, b) = tokio::io::duplex(1 << 20);
                     tokio::spawn(keeper(b));
                     let _ = to.send(FromShell::Files { id: id.clone(), stream: Box::new(a) }).await;
@@ -322,7 +420,10 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                 if ok {
                     let (a, b) = tokio::io::duplex(1 << 20);
                     tokio::spawn(screen(b));
-                    let _ = to.send(FromShell::Media { id, can: "use".into(), stream: Box::new(a) }).await;
+                    let _ = to.send(FromShell::Media { id: id.clone(), can: "use".into(), stream: Box::new(a) }).await;
+                    if TABLE.load(std::sync::atomic::Ordering::SeqCst) {
+                        table_parts(&to, &id).await;
+                    }
                 }
             }
             _ => {}
@@ -514,6 +615,7 @@ async fn rules(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sen
     tokio::time::sleep(Duration::from_millis(300)).await;
     out.extend(rules_off_from_the_start(app, addr, zirah, shell).await);
     out.extend(rules_copy_one_way(app, addr, zirah, shell).await);
+    out.extend(rules_every_way(app, addr, zirah, shell).await);
     out.extend(rules_mid_file(app, addr, zirah, shell).await);
     out
 }
@@ -609,6 +711,386 @@ async fn rules_copy_one_way(app: &Identity, addr: SocketAddr, zirah: &Peer, shel
     let _ = input.send(Input::Bye).await;
     let _ = shell.send(FromShell::Rules { off: vec![] }).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+    out
+}
+
+/// Every way data goes for work, and the part of the rules that stops it
+/// there (rules_every_way)
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Way {
+    /// The app's copy on the control stream (CLIPBOARD: the clipboard every
+    /// app has, an older one without desk names too)
+    ClipboardIn,
+    /// Typing past 32 letters at once (TEXT: a paste by another road)
+    LongTextIn,
+    /// The app's copy of a picture on a CLIP stream of its own
+    ClipIn,
+    /// The Zirah's copy on the control stream (CLIPBOARD, as older apps take it)
+    ClipboardOut,
+    /// The Zirah's long copy on a CLIP stream
+    LongTextOut,
+    /// The Zirah's picture on a CLIP stream
+    PictureOut,
+    /// Pages printed on the Zirah (START, pieces, END)
+    PrintStart,
+    /// A file from Files › Send to
+    SendStart,
+    /// A file dropped on the app's window
+    Drop,
+    /// The Zirah's sound
+    Sound,
+    /// The app's microphone (asked, then its packets)
+    Mic,
+    /// Pages, a file sent and a file dropped, going when the rules change
+    PrintMid,
+    SendMid,
+    DropMid,
+}
+
+impl Way {
+    /// What a session sends at once (and again after the rules change mid-way)
+    const AT_ONCE: [Way; 6] = [Way::ClipboardIn, Way::LongTextIn, Way::ClipIn, Way::ClipboardOut, Way::LongTextOut, Way::PictureOut];
+    const MORE: [Way; 5] = [Way::Sound, Way::Mic, Way::PrintStart, Way::SendStart, Way::Drop];
+    const MID: [Way; 3] = [Way::PrintMid, Way::SendMid, Way::DropMid];
+    /// An app without desk names has only the clipboard on the control stream
+    const OLDER: [Way; 2] = [Way::ClipboardIn, Way::ClipboardOut];
+
+    /// The rules' names (desk::RULED) that stop it
+    fn stopped_by(self) -> &'static [&'static str] {
+        use crate::desk::{CLIPBOARD, COPY_FROM, COPY_TO, FILES, MIC, PRINT, SEND, SOUND};
+        match self {
+            Way::ClipboardIn | Way::LongTextIn | Way::ClipIn => &[COPY_TO, CLIPBOARD],
+            Way::ClipboardOut | Way::LongTextOut | Way::PictureOut => &[COPY_FROM, CLIPBOARD],
+            Way::PrintStart | Way::PrintMid => &[PRINT],
+            Way::SendStart | Way::SendMid => &[SEND],
+            Way::Drop | Way::DropMid => &[FILES],
+            Way::Sound => &[SOUND],
+            Way::Mic => &[MIC],
+        }
+    }
+
+    fn stopped(self, off: &[&str]) -> bool {
+        self.stopped_by().iter().any(|n| off.contains(n))
+    }
+}
+
+/// What the app's end heard in a table session ("clipboard-out", "long-out",
+/// "picture-out", "sound", "set N true", "print N whole|cut", "send N …",
+/// "file-got N true|false why", "drop N sent|stopped", "turned-off NAME")
+type Heard = Arc<std::sync::Mutex<Vec<String>>>;
+
+/// Numbers of the table's copies, pages and files (each way its own)
+const T_CLIP: u32 = 41;
+const T_PRINT: u32 = 51;
+const T_SEND: u32 = 52;
+const T_DROP: u32 = 61;
+const T_PRINT_MID: u32 = 71;
+const T_SEND_MID: u32 = 72;
+const T_DROP_MID: u32 = 81;
+
+/// Whether a way went (Some(true)), was stopped as the contract says
+/// (Some(false)), or neither yet (None)
+fn way_now(w: Way, heard: &Heard) -> Option<bool> {
+    let h = |s: &str| heard.lock().unwrap().iter().any(|x| x == s);
+    let screen = |s: &str| seen(&AT_SCREEN, s);
+    let printer = |s: &str| seen(&AT_PRINTER, s);
+    let keeper = |s: &str| seen(&AT_KEEPER, s);
+    let back = |n: u32, what: &str| {
+        // (went: the app had it whole and said so; stopped: the shell told "off", the app none of it whole)
+        if h(&format!("{what} {n} whole")) && printer(&format!("got {n} true ")) {
+            Some(true)
+        } else if printer(&format!("got {n} false off")) && !h(&format!("{what} {n} whole")) {
+            Some(false)
+        } else {
+            None
+        }
+    };
+    match w {
+        Way::ClipboardIn => screen("clipboard").then_some(true),
+        Way::LongTextIn => screen("text 200").then_some(true),
+        Way::ClipIn => (screen(&format!("clip {T_CLIP}")) && h(&format!("set {T_CLIP} true"))).then_some(true),
+        Way::ClipboardOut => h("clipboard-out").then_some(true),
+        Way::LongTextOut => h("long-out").then_some(true),
+        Way::PictureOut => h("picture-out").then_some(true),
+        Way::Sound => h("sound").then_some(true),
+        Way::Mic => screen("mic").then_some(true),
+        Way::PrintStart => back(T_PRINT, "print"),
+        Way::SendStart => back(T_SEND, "send"),
+        Way::PrintMid => back(T_PRINT_MID, "print"),
+        Way::SendMid => back(T_SEND_MID, "send"),
+        // (dropped before: its stream stopped, nothing at the keeper; mid-way:
+        // the app told "off", the keeper told to drop it)
+        Way::Drop => {
+            if keeper(&format!("end {T_DROP}")) && h(&format!("file-got {T_DROP} true ")) {
+                Some(true)
+            } else if h(&format!("drop {T_DROP} stopped")) && !keeper(&format!("file {T_DROP}")) {
+                Some(false)
+            } else {
+                None
+            }
+        }
+        Way::DropMid => {
+            if keeper(&format!("end {T_DROP_MID}")) && h(&format!("file-got {T_DROP_MID} true ")) {
+                Some(true)
+            } else if h(&format!("file-got {T_DROP_MID} false off")) && keeper(&format!("drop {T_DROP_MID}")) && !keeper(&format!("end {T_DROP_MID}")) {
+                Some(false)
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// How a table session gets in
+#[derive(Clone, Copy, PartialEq)]
+enum GetsIn {
+    Password,
+    ComeBack,
+    /// An app without desk names (as before 0.9.13's desk)
+    Older,
+}
+
+/// Sends these ways, past the app's own checks
+async fn table_send(ways: &[Way], s: &Arc<Session>, input: &mpsc::Sender<Input>, jobs: &mpsc::UnboundedSender<(u32, &'static str, usize)>, heard: &Heard) {
+    use crate::carry::PNG;
+    for w in ways {
+        match w {
+            Way::ClipboardIn => { let _ = input.send(Input::Clipboard("the app's copy".into())).await; }
+            Way::LongTextIn => { let _ = input.send(Input::Text("x".repeat(200))).await; }
+            Way::ClipIn => { let _ = input.send(Input::Clip { n: T_CLIP, what: PNG, data: a_png() }).await; }
+            // (the stand-in screen makes its copies and sound at once, for these four)
+            Way::ClipboardOut => { let _ = input.send(Input::Refresh { feed: TABLE_COPIES }).await; }
+            Way::LongTextOut | Way::PictureOut | Way::Sound => {}
+            Way::Mic => {
+                let _ = input.send(Input::MicAsk(true)).await;
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                let _ = input.send(Input::Mic(b"opus-from-the-app".to_vec())).await;
+            }
+            Way::PrintStart => { let _ = jobs.send((T_PRINT, "print", 40_000)); }
+            Way::SendStart => { let _ = jobs.send((T_SEND, "send", 100_000)); }
+            Way::PrintMid => { let _ = jobs.send((T_PRINT_MID, "print", 2 << 20)); }
+            Way::SendMid => { let _ = jobs.send((T_SEND_MID, "send", 2 << 20)); }
+            Way::Drop | Way::DropMid => {
+                let (n, size) = if *w == Way::Drop { (T_DROP, 100_000) } else { (T_DROP_MID, 2 << 20) };
+                let (s, heard) = (s.clone(), heard.clone());
+                tokio::spawn(async move {
+                    let stop = std::sync::atomic::AtomicBool::new(false);
+                    let data = std::io::Cursor::new(pattern(size));
+                    let r = tokio::time::timeout(Duration::from_secs(10), s.send_file(n, "table drop.bin", size as u64, data, |_| {}, &stop)).await;
+                    heard.lock().unwrap().push(format!("drop {n} {}", if matches!(r, Ok(Ok(()))) { "sent" } else { "stopped" }));
+                });
+            }
+        }
+    }
+}
+
+/// One table session: in (the rules `off` from the start), the ways sent at
+/// once; with `mid`, the ways going when the rules turn `mid` off, and those
+/// at once sent again after. Each way's result (or what was seen, when it
+/// doesn't come to one of the two)
+async fn table_session(
+    app: &Identity,
+    addr: SocketAddr,
+    zirah: &Peer,
+    shell: &mpsc::Sender<FromShell>,
+    into: GetsIn,
+    off: &[&str],
+    mid: Option<(&[&str], Way)>,
+) -> Result<Vec<(Way, Option<bool>)>, String> {
+    let _ = shell.send(FromShell::Rules { off: off.iter().map(|s| s.to_string()).collect() }).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let (jobs, rx) = mpsc::unbounded_channel();
+    *TABLE_JOBS.lock().unwrap() = Some(rx);
+    crate::desk::app_offer_none(into == GetsIn::Older);
+    let opened = Session::open(app, addr, Some(zirah), "Check App", "linux").await;
+    crate::desk::app_offer_none(false);
+    let s = Arc::new(opened.map_err(|e| format!("{e:?}"))?);
+    s.skip_own_checks();
+    match into {
+        GetsIn::ComeBack => s.come_back(BACK_KEY, false).await?,
+        _ => s.sign_in("table").await?,
+    }
+    let (mut ev, input) = s.clone().run().await;
+    let heard: Heard = Default::default();
+    let (live_tx, mut live) = mpsc::channel::<()>(1);
+    {
+        let (s, heard) = (s.clone(), heard.clone());
+        tokio::spawn(async move {
+            while let Some(e) = ev.recv().await {
+                let said = match e {
+                    Event::Go { .. } => { let _ = live_tx.try_send(()); continue; }
+                    Event::ClipSet { n, ok } => format!("set {n} {ok}"),
+                    Event::Clipboard(t) if t.len() > crate::carry::MOST_CONTROL_TEXT => "long-out".into(),
+                    Event::Clipboard(_) => "clipboard-out".into(),
+                    Event::Picture(_) => "picture-out".into(),
+                    Event::Sound(_) => "sound".into(),
+                    Event::FileGot { n, ok, why } => format!("file-got {n} {ok} {why}"),
+                    Event::TurnedOff(v) => v.iter().map(|n| format!("turned-off {n}")).collect::<Vec<_>>().join("\n"),
+                    Event::Print { n, from, .. } => {
+                        tokio::spawn(table_take(s.clone(), heard.clone(), "print", kind::PRINT_GOT, n, from));
+                        continue;
+                    }
+                    Event::Sent { n, from, .. } => {
+                        tokio::spawn(table_take(s.clone(), heard.clone(), "send", kind::SEND_GOT, n, from));
+                        continue;
+                    }
+                    Event::Ended { .. } => break,
+                    _ => continue,
+                };
+                heard.lock().unwrap().extend(said.lines().map(String::from));
+            }
+        });
+    }
+    if tokio::time::timeout(Duration::from_secs(10), live.recv()).await.is_err() {
+        let _ = input.send(Input::Bye).await;
+        return Err("never live".into());
+    }
+    for at in [&AT_SCREEN, &AT_KEEPER, &AT_PRINTER] {
+        at.lock().unwrap().clear();
+    }
+    let mut ways: Vec<Way> = if into == GetsIn::Older { Way::OLDER.to_vec() } else { Way::AT_ONCE.iter().chain(Way::MORE.iter()).copied().collect() };
+    let mut now_off: Vec<&str> = off.to_vec();
+    match mid {
+        None => table_send(&ways, &s, &input, &jobs, &heard).await,
+        Some((turn, job)) => {
+            // One of pages or a file sent, and a file dropped, going: the rules then
+            ways = vec![job, Way::DropMid];
+            table_send(&ways, &s, &input, &jobs, &heard).await;
+            let job_n = if job == Way::PrintMid { T_PRINT_MID } else { T_SEND_MID };
+            let t = std::time::Instant::now();
+            // (the pages or the file partly at the app, the drop partly at the keeper)
+            while t.elapsed() < Duration::from_secs(5)
+                && !(seen(&AT_KEEPER, &format!("data {T_DROP_MID}")) && heard.lock().unwrap().iter().any(|h| h == &format!("reading {job_n}")))
+            {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let _ = shell.send(FromShell::Rules { off: turn.iter().map(|s| s.to_string()).collect() }).await;
+            now_off = turn.to_vec();
+            // (told: then what's sent at once goes by the new rules)
+            let t = std::time::Instant::now();
+            while !turn.is_empty() && t.elapsed() < Duration::from_secs(3) && !turn.iter().all(|n| heard.lock().unwrap().iter().any(|h| h == &format!("turned-off {n}"))) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            // (what came of those before, the sound at the start too, isn't theirs)
+            heard.lock().unwrap().retain(|h| !matches!(h.as_str(), "sound" | "clipboard-out" | "long-out" | "picture-out"));
+            AT_SCREEN.lock().unwrap().clear();
+            table_send(&Way::AT_ONCE, &s, &input, &jobs, &heard).await;
+            table_send(&[Way::Sound, Way::Mic], &s, &input, &jobs, &heard).await;
+            ways.extend(Way::AT_ONCE);
+            ways.extend([Way::Sound, Way::Mic]);
+        }
+    }
+    // Until each way that should go went, and each stopped one that's answered
+    // was (6 s at most), then a moment for anything that shouldn't come
+    let t = std::time::Instant::now();
+    let done = |w: &Way| match way_now(*w, &heard) {
+        Some(true) => !w.stopped(&now_off),
+        Some(false) => w.stopped(&now_off),
+        None => w.stopped(&now_off) && !matches!(w, Way::PrintStart | Way::SendStart | Way::PrintMid | Way::SendMid | Way::Drop | Way::DropMid),
+    };
+    while t.elapsed() < Duration::from_secs(6) && !ways.iter().all(done) {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let out = ways.iter().map(|w| (*w, way_now(*w, &heard))).collect();
+    if mid.is_some() && !now_off.is_empty() {
+        let told: Vec<String> = heard.lock().unwrap().iter().filter_map(|h| h.strip_prefix("turned-off ").map(String::from)).collect();
+        if !now_off.iter().all(|n| told.iter().any(|t| t == n)) {
+            let _ = input.send(Input::Bye).await;
+            return Err(format!("the app wasn't told all of {now_off:?} (told {told:?})"));
+        }
+    }
+    let _ = input.send(Input::Bye).await;
+    let _ = shell.send(FromShell::Rules { off: vec![] }).await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    Ok(out)
+}
+
+/// Pages or a file from the Zirah, read as they come ("reading N" once the
+/// first came), then "print|send N whole|cut", and the app's word on it
+async fn table_take(s: Arc<Session>, heard: Heard, what: &'static str, k: u8, n: u32, mut from: crate::app::Incoming) {
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut first = true;
+    let whole = loop {
+        match from.read(&mut buf).await {
+            Ok(Some(_)) => {
+                if std::mem::take(&mut first) {
+                    heard.lock().unwrap().push(format!("reading {n}"));
+                }
+            }
+            Ok(None) => break true,
+            Err(_) => break false,
+        }
+    };
+    heard.lock().unwrap().push(format!("{what} {n} {}", if whole { "whole" } else { "cut" }));
+    let _ = s.got(k, n, whole, if whole { "" } else { "short" }).await;
+}
+
+/// The rules at every way data goes, the app's own checks skipped as a
+/// changed app's would be (the board A13; the review's M2): a row for each
+/// part the rules name (desk::RULED: a new part without a way it stops fails
+/// here) and for files both ways off (the old name "files"), with nothing off
+/// first. Each row: off from the start, signed in; the same coming back with
+/// the key; an app without desk names (the clipboard older apps use); and
+/// nothing off until pages or a file and a drop are going, then the row
+/// turned off. Every way the row stops must be stopped, with the contract's
+/// word where it has one (pages and files: the shell told "off"; a drop: its
+/// stream stopped before, the app told "off" mid-way), and every other way
+/// must go, so nothing passes by stopping everything. It fails both ways
+/// with the fixes taken out (tried 2 Jan): the Zirah's word on a picture
+/// copied from the app gated on copying from the Zirah (the review's M1)
+/// fails the copy-from rows' ClipIn; the door's copy-to gate on CLIPBOARD
+/// taken out fails every copy-to and clipboard row's ClipboardIn
+async fn rules_every_way(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
+    use crate::desk::{FILES, RULED, SEND};
+    let mut out = Vec::new();
+    let all: Vec<Way> = Way::AT_ONCE.iter().chain(Way::MORE.iter()).chain(Way::MID.iter()).copied().collect();
+    for n in RULED {
+        if !all.iter().any(|w| w.stopped_by().contains(n)) {
+            out.push((false, format!("rules, every way: no way in the table that \"{n}\" stops")));
+        }
+    }
+    let mut rows: Vec<Vec<&str>> = vec![vec![]];
+    rows.extend(RULED.iter().map(|n| vec![*n]));
+    rows.push(vec![FILES, SEND]);
+    TABLE.store(true, std::sync::atomic::Ordering::SeqCst);
+    for (i, row) in rows.iter().enumerate() {
+        // (going when it's turned off: pages or a file sent, in turn, or the one it stops)
+        let job = if row.contains(&crate::desk::PRINT) {
+            Way::PrintMid
+        } else if row.contains(&SEND) || i % 2 == 1 {
+            Way::SendMid
+        } else {
+            Way::PrintMid
+        };
+        for (into, mid, said) in [
+            (GetsIn::Password, None, "from the start"),
+            (GetsIn::ComeBack, None, "coming back"),
+            (GetsIn::Older, None, "an app without desk names"),
+            (GetsIn::Password, Some((&row[..], job)), "turned off mid-way"),
+        ] {
+            let off: &[&str] = if mid.is_some() { &[] } else { row };
+            let r = table_session(app, addr, zirah, shell, into, off, mid).await;
+            let (ok, detail) = match r {
+                Err(e) => (false, e),
+                Ok(results) => {
+                    let wrong: Vec<String> = results
+                        .iter()
+                        .filter(|(w, got)| *got != Some(!w.stopped(row)) && !(w.stopped(row) && got.is_none() && !matches!(w, Way::PrintStart | Way::SendStart | Way::PrintMid | Way::SendMid | Way::Drop | Way::DropMid)))
+                        .map(|(w, got)| format!("{w:?} {}", match got { Some(true) => "went", Some(false) => "stopped", None => "neither" }))
+                        .collect();
+                    let stopped: Vec<String> = results.iter().filter(|(w, _)| w.stopped(row)).map(|(w, _)| format!("{w:?}")).collect();
+                    if wrong.is_empty() {
+                        (true, format!("stopped [{}], the other {} went", stopped.join(", "), results.len() - stopped.len()))
+                    } else {
+                        (false, format!("wrong: {} (screen {:?}, keeper {:?}, printer {:?})", wrong.join(", "), AT_SCREEN.lock().unwrap(), AT_KEEPER.lock().unwrap(), AT_PRINTER.lock().unwrap()))
+                    }
+                }
+            };
+            out.push((ok, format!("rules, every way: {row:?} off {said}: {detail}")));
+        }
+    }
+    TABLE.store(false, std::sync::atomic::Ordering::SeqCst);
     out
 }
 
@@ -751,7 +1233,9 @@ pub async fn run() -> Vec<(bool, String)> {
     let (tsx, tsr) = mpsc::channel(64);
     let (fsx, fsr) = mpsc::channel(64);
     let (psx, mut psr) = mpsc::channel(1);
-    let (lsx, mut lsr) = mpsc::channel::<String>(64);
+    // (read at the end: room for every session's lines, or the stand-in
+    // shell would wait on it and hear nothing more, relay reports included)
+    let (lsx, mut lsr) = mpsc::channel::<String>(4096);
     let (rsx, mut rsr) = mpsc::channel(64);
     tokio::spawn(shell(tsr, fsx.clone(), psx, lsx, rsx));
     let cfg = door::Config { port: 0, name: "Check Zirah".into(), look: "frosted".into(), announce: false, tcp: true, identity: zirah, peers: vec![], relay: None, off: vec![] };

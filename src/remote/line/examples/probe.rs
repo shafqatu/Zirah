@@ -53,7 +53,9 @@
 //! pages and Send-to files at about that speed (0: at once) and says what
 //! came, PROBE_TAKE=refuse answers each `stopped` (Never chosen while in);
 //! PROBE_FILE=MB drops a file of that size on the window PROBE_FILE_AT s (3)
-//! after GO, at the line's own pace. PROBE_CLIP=TEXT copies TEXT to the
+//! after GO, at the line's own pace. PROBE_RAW=1 skips this end's own checks,
+//! as a changed app's would be: what PROBE_CLIP, PROBE_FILE and the microphone
+//! send goes whatever the Zirah said is off. PROBE_CLIP=TEXT copies TEXT to the
 //! Zirah every 5 s from 4 s after GO (each with its own number on the end);
 //! what the Zirah copies comes out as CLIPBOARD lines.
 use std::io::Read;
@@ -191,6 +193,12 @@ async fn main() {
                 Err(e) => return println!("REFUSED {e:?}"),
             };
             println!("sealed in {} ms over {}: {} {}, rtt {:?}", t0.elapsed().as_millis(), s.path.name(), s.group, s.cipher, s.rtt());
+            // PROBE_RAW=1: this end's own checks skipped, as a changed app's would be
+            // (copies, files and the microphone sent whatever the Zirah said is off)
+            if std::env::var_os("PROBE_RAW").is_some() {
+                s.skip_own_checks();
+                println!("RAW: this end's own checks skipped");
+            }
             s.sign_in(&pw).await.unwrap();
             let (mut ev, input) = s.clone().run().await;
             let end = Instant::now() + Duration::from_secs(secs + 30);

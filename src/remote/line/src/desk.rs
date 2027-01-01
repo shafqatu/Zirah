@@ -167,9 +167,21 @@ pub fn app_never_back(ids: Vec<String>) {
     *NEVER_BACK.lock().unwrap_or_else(|e| e.into_inner()) = ids.into_iter().take(4096).collect();
 }
 
+static OFFER_NONE: AtomicBool = AtomicBool::new(false);
+
+/// For test tools only (the whole-line check): this end offers no part for
+/// work, as an app from before "desk" did, which has the clipboard all the same
+#[doc(hidden)]
+pub fn app_offer_none(on: bool) {
+    OFFER_NONE.store(on, Ordering::Relaxed);
+}
+
 /// What the app's end offers in HELLO to the Zirah with this key id (none
 /// while pairing): app_offer, without print and send for one it takes none from
 pub fn app_offer_to(id: Option<&str>) -> Vec<&'static str> {
+    if OFFER_NONE.load(Ordering::Relaxed) {
+        return Vec::new();
+    }
     let never = id.is_some_and(|id| NEVER_BACK.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|n| n == id));
     app_offer().into_iter().filter(|w| !never || (*w != PRINT && *w != SEND)).collect()
 }
