@@ -13,7 +13,7 @@ Rectangle {
     signal picked()
     readonly property var t: Theme.t
     readonly property var c: Theme.c
-    readonly property color line: t.style === "glass" ? t.cardBorder : c.cardBorder
+    readonly property color line: t.style === "glass" && t.dark ? t.cardBorder : c.cardBorder
     width: parent ? parent.width : 0
     height: column.implicitHeight + 20
     radius: c.itemRadius

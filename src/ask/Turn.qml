@@ -297,7 +297,7 @@ Column {
                 Rectangle {
                     id: calcBox
                     objectName: "workedOut"
-                    readonly property bool lit: Theme.t.night === true || Theme.t.style === "glass"
+                    readonly property bool lit: Theme.t.night === true
                     readonly property color glassTop: Look.mono ? "#E4E5E0" : lit ? "#B7E06A" : "#C7D1A6"
                     readonly property color glassFoot: Look.mono ? "#CFD1CA" : lit ? "#8DC447" : "#A9B784"
                     readonly property color lcdInk: Look.mono ? "#000000" : lit ? "#0F1F07" : "#18220F"

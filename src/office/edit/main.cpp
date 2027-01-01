@@ -105,8 +105,8 @@ std::string compactItems(const std::string &app)
            + app + "\" oor:op=\"fuse\"><value>notebookbar_compact.ui</value></prop></item>\n";
 }
 
-// LibreOffice's icons for the theme: Colibre (light), Colibre Dark (Glass and
-// the dark versions), Sifr (Mono, one bit), written into the person's own
+// LibreOffice's icons for the theme: Colibre (light), Colibre Dark (the dark
+// versions), Sifr (Mono, one bit), written into the person's own
 // settings before LibreOffice starts (Tools › Options can still change them).
 // Their drawn (SVG) sets: LibreOffice enlarges the pictures of the others
 // pixel by pixel on a screen at more than 100 %, so at 150 % or 200 % every
@@ -117,7 +117,7 @@ void setIcons(const std::string &profile)
 {
     const std::string shell = readFile(home() + "/.config/zirah/shell.json");
     const std::string theme = jsonString(shell, "theme");
-    const bool dark = jsonTrue(shell, "dark") || theme == "Glass";
+    const bool dark = jsonTrue(shell, "dark");
     const std::string style = theme == "Mono" ? (dark ? "sifr_dark_svg" : "sifr_svg") : (dark ? "colibre_dark_svg" : "colibre_svg");
     const std::string path = profile + "/user/registrymodifications.xcu";
     struct stat st{};

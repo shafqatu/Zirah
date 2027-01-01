@@ -102,23 +102,25 @@ static style_t light_style(const std::string& name)
     {
         s.name = name;
         s.title_height  = SLIM_ROW;
-        // Charcoal glass (since 2 December 2026; it was white over navy)
-        s.outline_color = hex(0xFFFFFF, 0.22);
-        s.bar = vertical({{0.0, hex(0x323236)}, {1.0, hex(0x242427)}});
-        s.bar_inactive = solid(hex(0x26262A));
-        s.bar_line = hex(0xFFFFFF, 0.10);
-        s.title    = hex(0xF4F4F5);
-        s.title_inactive = hex(0xF4F4F5, 0.5);
-        s.button_shape   = style_t::ROUNDED;
-        s.button_radius  = 5;
+        // Clear window glass, green at its edges (0.9.14; charcoal from
+        // 2 December 2026 until 0.9.13, white over navy before that)
+        s.outline_color = hex(0x0E463A, 0.55);
+        s.bar = vertical({{0.0, hex(0xEEF9F5)}, {1.0, hex(0xDCEFE9)}});
+        s.bar_inactive = solid(hex(0xEAF5F1));
+        s.bar_line = hex(0x46A086, 0.6);
+        s.title    = hex(0x0B2A24);
+        s.title_inactive = hex(0x35504A, 0.7);
+        s.button_shape   = style_t::CIRCLE;
         s.button_size    = 18;
         s.button_gap     = 10;
-        s.button_fill    = vertical({{0.0, hex(0xFFFFFF, 0.42)}, {1.0, hex(0xFFFFFF, 0.12)}});
-        s.button_fill_inactive = solid(hex(0xFFFFFF, 0.12));
+        s.button_fill    = {paint_t::RADIAL,
+            {{0.0, hex(0xFFFFFF)}, {0.55, hex(0xE4F6F0)}, {1.0, hex(0xA0D2C4)}}};
+        s.button_fill_inactive = {paint_t::RADIAL,
+            {{0.0, hex(0xFFFFFF, 0.7)}, {0.55, hex(0xE4F6F0, 0.6)}, {1.0, hex(0xBEDED4, 0.6)}}};
         s.button_border = true;
-        s.button_border_color = hex(0xFFFFFF, 0.28);
-        s.glyph = hex(0xFFFFFF);
-        s.glyph_inactive = hex(0xFFFFFF, 0.5);
+        s.button_border_color = hex(0x186452, 0.5);
+        s.glyph = hex(0x123A32);
+        s.glyph_inactive = hex(0x5E7A73);
     } else if (name == "Gel")
     {
         s.name = name;
@@ -249,16 +251,18 @@ static void apply_night(style_t& s)
 {
     if (s.name == "Glass")
     {
-        s.outline_color = hex(0xFFFFFF, 0.16);
-        s.bar = vertical({{0.0, hex(0x1C1C1F)}, {1.0, hex(0x131315)}});
-        s.bar_inactive = solid(hex(0x141416));
-        s.bar_line = hex(0xFFFFFF, 0.10);
-        s.title    = hex(0xF4F4F5);
-        s.title_inactive = hex(0xF4F4F5, 0.5);
-        s.button_fill = vertical({{0.0, hex(0xFFFFFF, 0.35)}, {1.0, hex(0xFFFFFF, 0.08)}});
+        // The same pane, smoked, its edge a deep sea green
+        s.outline_color = hex(0x00100C, 0.7);
+        s.bar = vertical({{0.0, hex(0x17211F)}, {1.0, hex(0x0E1816)}});
+        s.bar_inactive = solid(hex(0x101A18));
+        s.bar_line = hex(0x64BEA4, 0.35);
+        s.title    = hex(0xEEF7F4);
+        s.title_inactive = hex(0xEEF7F4, 0.5);
+        s.button_fill = {paint_t::RADIAL,
+            {{0.0, hex(0xFFFFFF, 0.55)}, {0.6, hex(0x8CC8B8, 0.25)}, {1.0, hex(0x3C786A, 0.3)}}};
         s.button_fill_inactive = solid(hex(0xFFFFFF, 0.12));
-        s.button_border_color = hex(0xFFFFFF, 0.3);
-        s.glyph = hex(0xFFFFFF);
+        s.button_border_color = hex(0x8CD2BE, 0.6);
+        s.glyph = hex(0xEAF6F2);
         s.glyph_inactive = hex(0xFFFFFF, 0.5);
     } else if (s.name == "Gel")
     {

@@ -2,8 +2,9 @@
 // The calculator's body, keys and LCD in each Zirah look, light and dark: a
 // real object's colours (plastic, brushed metal, gel), taken from the look's
 // own tokens where the look has them (the classic looks, Mono). The LCD
-// keeps its own green in every look: backlit in the dark looks (and Glass),
-// grey in Mono so Mono stays black and white.
+// keeps its own green in every look: backlit in the dark looks, grey in Mono
+// so Mono stays black and white. (Glass was charcoal by day until 0.9.13; it
+// is clear green-edged glass now, smoked at night.)
 
 function mix(a, b, k) {
     const x = Qt.color(a), y = Qt.color(b)
@@ -25,7 +26,7 @@ function palette(t) {
         eq: key(mix(acc, "#FFFFFF", 0.18), acc, mix(acc, "#000000", 0.42), "#FFFFFF")
     }
     else if (s === "frosted" || (s === "glass" && night)) p = {
-        body1: s === "glass" ? "#26272B" : "#2C3444", body2: s === "glass" ? "#141517" : "#1B212C", edge: "#0B0E13", print: "#94A3B8", rim: Qt.rgba(1, 1, 1, 0.14),
+        body1: s === "glass" ? "#1C2624" : "#2C3444", body2: s === "glass" ? "#101816" : "#1B212C", edge: "#0B0E13", print: "#94A3B8", rim: Qt.rgba(1, 1, 1, 0.14),
         digit: key("#4A5568", "#3D4657", "#1A1F28", "#F8FAFC"),
         fn: key("#3B4352", "#313846", "#141820", "#E2E8F0"),
         op: key("#334061", "#2A3552", "#121827", t.accentInk || "#93C5FD"),
@@ -33,14 +34,14 @@ function palette(t) {
         clear: key("#F97316", "#C2410C", "#7C2A08", "#FFFFFF"),
         eq: key("#4F8DF5", "#2563EB", "#173A85", "#FFFFFF")
     }
-    else if (s === "glass") p = {
-        body1: "#36373C", body2: "#1D1E21", edge: "#0A0A0C", print: "#A1A1AA", rim: Qt.rgba(1, 1, 1, 0.16),
-        digit: key("#55565D", "#45464C", "#1B1B1E", "#FAFAFA"),
-        fn: key("#414248", "#36373C", "#151517", "#E4E4E7"),
-        op: key("#3A4252", "#313845", "#14171D", "#7DB4FB"),
-        mem: key("#38393E", "#2E2F33", "#121214", "#D4D4D8"),
-        clear: key("#FB8A3C", "#E0620F", "#8A3A07", "#FFFFFF"),
-        eq: key("#6AAEFF", "#2F7BEA", "#183F7E", "#FFFFFF")
+    else if (s === "glass") p = {   // clear glass, green where it is thick
+        body1: "#F4FBF8", body2: "#D3EAE3", edge: "#7FB5A6", print: "#35504A", rim: "#FFFFFF", gloss: true,
+        digit: key("#FFFFFF", "#EEF7F3", "#B4D3C9", "#0B1A17"),
+        fn: key("#E4F2ED", "#D3E8E1", "#A2C4B9", "#123A32"),
+        op: key("#DCEAF8", "#C9DCF2", "#9FB6D6", acc),
+        mem: key("#D2E6DF", "#C0D9D0", "#93B1A7", "#24453D"),
+        clear: key("#FB923C", "#EA580C", "#B4430B", "#FFFFFF"),
+        eq: key(mix(acc, "#FFFFFF", 0.18), acc, mix(acc, "#000000", 0.42), "#FFFFFF")
     }
     else if (s === "gel" && !night) p = {
         body1: "#FBFCFE", body2: "#D9E1EC", edge: "#9FAEC4", print: "#4B5563", rim: "#FFFFFF", gloss: true,
@@ -86,7 +87,7 @@ function palette(t) {
     p.mono = p.mono === true; p.bevel = p.bevel === true; p.gloss = p.gloss === true
     p.style = s
     p.night = night
-    p.dark = night || s === "glass"
+    p.dark = night
     p.square = s === "unix" || s === "gray" || s === "mono"
     p.lcd = lcdKind(t)
     // the amber of second functions printed above the keys
@@ -96,7 +97,7 @@ function palette(t) {
 
 // The LCD: classic green glass; backlit in the dark looks; Mono's is grey
 function lcdKind(t) {
-    return t.style === "mono" ? "mono" : (t.night === true || t.style === "glass" ? "lit" : "green")
+    return t.style === "mono" ? "mono" : (t.night === true ? "lit" : "green")
 }
 
 // LCD glass colours: [top, bottom, ink]

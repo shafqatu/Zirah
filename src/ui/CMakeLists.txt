@@ -36,6 +36,7 @@ qt_add_qml_module(zirahui
         TitleBar.qml
         WindowBackdrop.qml
         Panel.qml
+        Sheen.qml
         ContextMenu.qml
         ConfirmDialog.qml
         FileIcon.qml

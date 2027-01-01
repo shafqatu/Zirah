@@ -47,7 +47,7 @@ Item {
     // The window behind, dimmed; clicks don't reach it
     Rectangle {
         anchors.fill: parent
-        color: Theme.t.style === "mono" ? Qt.rgba(1, 1, 1, 0.6) : (Theme.dark || Theme.t.style === "glass") ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.32)
+        color: Theme.t.style === "mono" ? Qt.rgba(1, 1, 1, 0.6) : Theme.dark ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.32)
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (w) => w.accepted = true }
     }
     // The card the two panels float on

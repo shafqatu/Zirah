@@ -84,7 +84,7 @@ Column {
     readonly property color miniLine: c.mono ? c.text : dark ? Qt.rgba(1, 1, 1, 0.32) : Qt.rgba(0.06, 0.09, 0.16, 0.22)
     readonly property color miniDock: c.mono ? c.bg : style === "unix" ? "#B4B8C5" : style === "gray" ? "#DDDDDD" : dark ? Qt.rgba(0.15, 0.15, 0.16, 0.85) : Qt.rgba(1, 1, 1, 0.75)
     readonly property var tileWall: c.mono ? [c.bg, c.bg] : style === "unix" ? ["#5A8290", "#4A6F7B"] : style === "gray" ? ["#8A8FD6", "#7277C0"]
-                                   : style === "glass" || dark ? ["#3F3F46", "#1F1F23"] : style === "gel" ? ["#60A5FA", "#1D4ED8"] : ["#C7D7F2", "#93B4EA"]
+                                   : dark ? ["#3F3F46", "#1F1F23"] : style === "gel" ? ["#60A5FA", "#1D4ED8"] : ["#C7D7F2", "#93B4EA"]
 
     // A whole screen drawn small at size s: the top bar, two windows and the
     // dock in proportion. `boost` makes the window's "Aa" readable when tiny.

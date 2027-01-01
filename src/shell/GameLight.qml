@@ -26,8 +26,8 @@ Row {
     }
     readonly property bool low: GameMode.lowPad
     readonly property bool shown: pads.length > 0 || playing
-    readonly property color violet: mono ? (night ? "#FFFFFF" : "#000000") : t.style === "glass" || night ? "#A78BFA" : t.style === "unix" ? "#5B4B8A" : t.style === "gray" ? "#5B3E96" : "#7C3AED"
-    readonly property color amber: mono ? violet : night || t.style === "glass" ? "#FBBF24" : "#B45309"
+    readonly property color violet: mono ? (night ? "#FFFFFF" : "#000000") : night ? "#A78BFA" : t.style === "unix" ? "#5B4B8A" : t.style === "gray" ? "#5B3E96" : "#7C3AED"
+    readonly property color amber: mono ? violet : night ? "#FBBF24" : "#B45309"
     readonly property color ink: t.barText
     // As PhoneLight: in full, also while compact, from what never changes with the bar's level
     readonly property real fullWidth: !shown ? 0 : pad.width + 14

@@ -118,7 +118,7 @@ Sheet {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - meterText.implicitWidth - 8; height: 6
                 radius: sheet.c.square ? 0 : 3
-                color: sheet.t.style === "glass" ? Qt.rgba(1, 1, 1, 0.2) : sheet.c.segBg
+                color: sheet.t.style === "glass" && sheet.t.dark ? Qt.rgba(1, 1, 1, 0.2) : sheet.c.segBg
                 border.width: sheet.c.mono ? 1 : 0; border.color: Theme.t.cText
                 Rectangle {
                     width: parent.width * sheet.rating.fraction; height: parent.height

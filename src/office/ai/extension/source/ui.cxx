@@ -58,7 +58,7 @@ Palette Palette::forDesktop(const Reference<awt::XWindowPeer> &panelPeer)
         } catch (...) {
         }
     }
-    p.dark = j["dark"].truthy() || theme == "Glass";
+    p.dark = j["dark"].truthy();
     if (bg >= 0) p.dark = isDark(bg);
     p.panel = bg >= 0 ? bg : p.dark ? 0x26272B : 0xF4F5F7;
     const sal_Int32 hue = 0x9333EA;

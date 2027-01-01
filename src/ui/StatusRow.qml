@@ -36,7 +36,7 @@ Row {
         }
         if (g.kind === "island") {
             return mono ? "#FFFFFF" : t.style === "gray" ? "#E3E3E3" : t.style === "unix" ? "#A9ADBA"
-                 : t.style === "glass" ? Qt.rgba(1, 1, 1, 0.14) : t.style === "gel" ? "#EEF2F8" : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.06)
+                 : t.style === "glass" && t.dark ? Qt.rgba(1, 1, 1, 0.14) : t.style === "gel" ? "#EEF2F8" : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.06)
         }
         if (mono) return "#FFFFFF"
         if (t.style === "gray") return "#E3E3E3"
@@ -52,7 +52,7 @@ Row {
         }
         if (square) return t.style === "gray" ? "#808080" : "#6E7280"
         if (g.kind === "solid") return "transparent"
-        if (t.style === "glass") return g.kind === "island" ? Qt.rgba(1, 1, 1, 0.3) : Qt.alpha(g.hue, 0.4)
+        if (t.style === "glass" && t.dark) return g.kind === "island" ? Qt.rgba(1, 1, 1, 0.3) : Qt.alpha(g.hue, 0.4)
         if (t.style === "gel") return g.kind === "island" ? "#A9B1BD" : Qt.alpha(g.hue, 0.4)
         return "transparent"
     }

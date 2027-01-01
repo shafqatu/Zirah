@@ -873,11 +873,19 @@ void ShellController::applyThemeToCompositor()
     set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
     // Zirah apps get it too: their sidebars are frosted. Not when their
-    // windows are solid (Appearance › See-through windows at Solid): nothing
-    // would show through, so the blur would be work for nothing.
-    const bool windowsBlur = m_prefs.value("look.window", -1).toInt() != 0;
+    // windows are solid (Appearance › See-through windows at Solid, the own
+    // level of Gel, the classic looks and Mono, or Reduce transparency):
+    // nothing would show through, so the blur would be work for nothing. Nor
+    // in Mono, whose windows open onto its own 1-bit wallpaper (Theme.winClear).
+    const double chosen = m_prefs.value("look.window", -1).toDouble();
+    const bool solidA11y = m_prefs.value("a11y.solid", false).toBool();
+    const bool ownOpen = m_theme == QLatin1String("Frosted") || m_theme == QLatin1String("Glass");
+    const bool windowsBlur = !solidA11y && m_theme != QLatin1String("Mono") && (chosen < 0 ? ownOpen : chosen > 0);
     const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
     set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : windowsBlur ? panels + QStringLiteral(" | app_id contains \"org.zirah.\"") : panels}});
+    // How soft: Glass's clear pane lets the desktop through blurred about
+    // 16 px, the other looks about 28 px (wayfire.ini) (0.9.14)
+    set({{"blur/kawase_offset", m_theme == QLatin1String("Glass") ? QStringLiteral("1.0") : QStringLiteral("1.7")}});
     set({{"animate/duration", m_reduceMotion ? "0ms" : "220ms"}, {"animate/fade_duration", m_reduceMotion ? "0ms" : "180ms"}});
 }
 

@@ -21,7 +21,7 @@ Rectangle {
     opacity: enabled ? 1 : 0.45
     // Chosen: a wash of the accent (in Mono the card's own paper with a thick ring, so in Mono's
     // dark look the picture and its name stay white on black), so the picture still shows
-    readonly property color wash: c.mono ? c.card : Qt.rgba(c.accent.r, c.accent.g, c.accent.b, t.style === "glass" ? 0.22 : 0.12)
+    readonly property color wash: c.mono ? c.card : Qt.rgba(c.accent.r, c.accent.g, c.accent.b, t.style === "glass" && t.dark ? 0.22 : 0.12)
     color: on ? wash : (area.containsMouse && enabled ? c.sBg : c.card)
     border.width: on ? (c.mono ? 3 : 2) : 1
     border.color: on ? c.accent : c.divider

@@ -21,13 +21,15 @@ var ZirahLook = (() => {
   };
   const themes = {
     "Frosted": frosted,
+    // Clear window glass, green at its edges (0.9.14; charcoal until 0.9.13)
     "Glass": {
-      ...frosted, text: "#FFFFFF", muted: "rgba(255,255,255,0.8)", accent: "#60A5FA",
-      popSolid: "#26262A", popBorder: "1px solid rgba(255,255,255,0.22)",
-      popShadow: "inset 0 1px 0 rgba(255,255,255,0.5), 0 18px 50px rgba(0,0,0,0.45)",
-      sBg: "rgba(255,255,255,0.14)", sText: "#FFFFFF", sBorder: "1px solid rgba(255,255,255,0.35)",
+      ...frosted, text: "#0B1A17", muted: "#35504A", accent: "#2563EB",
+      popSolid: "#F4FBF8", popBorder: "1px solid rgba(40,130,108,0.45)", popRadius: 12,
+      popShadow: "inset 0 1px 0 rgba(255,255,255,0.75), 0 16px 40px rgba(20,70,60,0.18)",
+      sBg: "radial-gradient(circle at 50% 30%, #FFFFFF, rgba(228,246,240,0.95) 55%, rgba(160,210,196,0.95))",
+      sText: "#123A32", sBorder: "1px solid rgba(24,100,82,0.5)",
       pBg: "linear-gradient(180deg, #3B82F6 0%, #1D4ED8 50%, #1E40AF 51%, #1E3A8A 100%)",
-      pBorder: "1px solid rgba(255,255,255,0.35)", pShadow: "inset 0 1px 0 rgba(255,255,255,0.4)",
+      pBorder: "1px solid rgba(20,60,120,0.5)", pShadow: "inset 0 1px 0 rgba(255,255,255,0.4)",
       selBg: "rgba(255,255,255,0.22)", selText: "#FFFFFF", winRadius: 8, chromeText: "#F8FAFC"
     },
     "Gel": {
@@ -89,26 +91,26 @@ var ZirahLook = (() => {
   function tokens(look) {
     const l = clean(look);
     const t = themes[l.theme];
-    const glass = l.theme === "Glass", mono = l.theme === "Mono";
+    const mono = l.theme === "Mono";
     const square = t.winRadius === 0;
-    let accent = glass ? "#60A5FA" : mono ? "#000000" : t.accent;
+    let accent = mono ? "#000000" : t.accent;
     if (l.theme === "Frosted" && l.accent) accent = l.accent;
     return {
-      theme: l.theme, dark: glass, mono,
+      theme: l.theme, dark: false, mono,
       font: l.uiFont ? `'${l.uiFont}', ${t.font}` : t.font,
       monoFont: "'JetBrains Mono', 'DejaVu Sans Mono', monospace",
       scale: scales[l.textSize], motion: !l.reduceMotion,
       text: t.text, muted: t.muted, accent,
       popBg: t.popSolid, popBorder: t.popBorder, popRadius: t.popRadius, popShadow: t.popShadow,
-      line: glass ? "rgba(255,255,255,0.2)" : "rgba(15,23,42,0.12)",
-      codeBg: glass ? "rgba(255,255,255,0.12)" : mono ? "#E5E5E5" : "rgba(15,23,42,0.06)",
+      line: "rgba(15,23,42,0.12)",
+      codeBg: mono ? "#E5E5E5" : "rgba(15,23,42,0.06)",
       ir: square ? 0 : 7,
       sBg: t.sBg, sText: t.sText, sBorder: t.sBorder, sShadow: t.sShadow,
       pBg: t.pBg || accent, pText: t.pText, pBorder: t.pBorder, pRadius: t.pRadius, pShadow: t.pShadow,
       // Frosted's selection follows its accent (Theme.qml: the accent at 12 %)
       selBg: t.selBg || rgba(accent, 0.12), selText: t.selBg ? t.selText : t.text,
       chromeText: t.chromeText,
-      warn: mono ? "#000000" : glass ? "#FBBF24" : "#B45309"
+      warn: mono ? "#000000" : "#B45309"
     };
   }
 

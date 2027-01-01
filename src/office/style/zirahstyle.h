@@ -8,7 +8,7 @@
 // when the style starts; a theme changed later shows from the app's next start.
 //
 //   Frosted       light slate, white fields, the blue accent, Inter, soft corners
-//   Glass         charcoal (dark), light text, blue accent, soft corners
+//   Glass         clear glass, pale green, the blue accent, soft corners
 //   Gel           pale blue-grey, glossy blue selection, rounder buttons
 //   Unix Classic  Motif's blue-grey, square, bevelled, IBM Plex Sans
 //   Gray Classic  late-90s grey, square, bevelled, the violet selection, Chivo

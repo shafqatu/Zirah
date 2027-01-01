@@ -80,10 +80,22 @@ Row {
                 GradientStop { position: 1; color: face.vertical ? b.fill[b.fill.length - 1] : face.flat }
             }
             clip: true
-            // Diagonal and radial fills (Gray Classic boxes, Gel gumdrops)
+            // Diagonal and radial fills (Gray Classic boxes, Gel gumdrops, Glass's
+            // beads). A round button's fill is a circle of its own: clip cuts
+            // only to the square around the face, not to its radius
             Shape {
                 anchors.fill: parent
-                visible: b.fill.length > 1 && (b.t.wbKind === "diagonal" || b.t.wbKind === "radial")
+                visible: b.fill.length > 1 && (b.t.wbKind === "diagonal" || b.t.wbKind === "radial") && b.t.wbShape === "circle"
+                antialiasing: true
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillGradient: b.t.wbKind === "radial" ? radial : linear
+                    PathAngleArc { centerX: b.s / 2; centerY: b.s / 2; radiusX: b.s / 2; radiusY: b.s / 2; startAngle: 0; sweepAngle: 360 }
+                }
+            }
+            Shape {
+                anchors.fill: parent
+                visible: b.fill.length > 1 && (b.t.wbKind === "diagonal" || b.t.wbKind === "radial") && b.t.wbShape !== "circle"
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: b.t.wbKind === "radial" ? radial : linear

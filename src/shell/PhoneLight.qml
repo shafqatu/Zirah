@@ -21,7 +21,7 @@ Row {
     readonly property var main: here.length ? here[0] : (phones.length ? phones[0] : null)
     readonly property int count: PhoneLink.cards.filter(c => c.kind === "text" || c.kind === "note" || c.kind === "missed").length
     readonly property bool shown: main !== null
-    readonly property color teal: mono ? (night ? "#FFFFFF" : "#000000") : t.style === "glass" || night ? "#2DD4BF" : t.style === "unix" ? "#2F6B62" : t.style === "gray" ? "#008080" : "#0D9488"
+    readonly property color teal: mono ? (night ? "#FFFFFF" : "#000000") : night ? "#2DD4BF" : t.style === "unix" ? "#2F6B62" : t.style === "gray" ? "#008080" : "#0D9488"
     readonly property color ink: t.barText
     // In full, also while compact: the bar fits its items by it, and mustn't feed that
     // back on itself, so it's made of what never changes with the bar's level

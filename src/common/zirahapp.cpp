@@ -298,10 +298,13 @@ void registerAppTypes(QQmlApplicationEngine &engine)
         // windows; prefs "look.window", 0..100, -1 Zirah's own): every app's Theme
         // follows it here, not in each app's Main.qml. Reduce transparency makes
         // the level Basic, where nothing is see-through anyway.
+        // Since 0.9.14 every look opens (Gel's gel, the classic looks' slats,
+        // Mono's dither) whatever the level, so Reduce transparency sets it to Solid.
         auto see = [appearance, theme] {
             bool ok = false;
             const double v = appearance->prefs().value(QStringLiteral("look.window")).toDouble(&ok);
-            theme->setProperty("winSee", ok && v >= 0 ? qMin(v, 100.0) / 100.0 : -1.0);
+            const bool solid = appearance->prefs().value(QStringLiteral("a11y.solid")).toBool();
+            theme->setProperty("winSee", solid ? 0.0 : ok && v >= 0 ? qMin(v, 100.0) / 100.0 : -1.0);
         };
         see();
         QObject::connect(appearance, &Appearance::changed, theme, see);

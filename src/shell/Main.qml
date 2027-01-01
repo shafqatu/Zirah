@@ -31,8 +31,9 @@ Item {
     Binding { target: Theme; property: "barSee"; value: seeFor("look.bar") }
     Binding { target: Theme; property: "dockSee"; value: seeFor("look.dock") }
     Binding { target: Theme; property: "gridSee"; value: seeFor("look.grid") }
-    // Appearance › See-through windows (0.9.7): the shell's cards follow it (Glass.qml)
-    Binding { target: Theme; property: "winSee"; value: seeFor("look.window") }
+    // Appearance › See-through windows (0.9.7): the shell's cards follow it
+    // (Glass.qml); Reduce transparency makes windows solid in every look (0.9.14)
+    Binding { target: Theme; property: "winSee"; value: Shell.prefs["a11y.solid"] === true ? 0 : seeFor("look.window") }
 
     Instantiator {
         model: Qt.application.screens

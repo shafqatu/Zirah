@@ -18,7 +18,7 @@ QtObject {
     readonly property bool gray: style === "gray"
     readonly property bool classic: unix || gray
     readonly property bool square: mono || classic
-    readonly property bool glass: style === "glass"
+    readonly property bool glass: style === "glass" && dark   // the dark glass: Glass Midnight (Glass was charcoal by day until 0.9.13)
     readonly property bool gel: style === "gel"
     readonly property bool night: Theme.night
     readonly property bool dark: t.dark === true

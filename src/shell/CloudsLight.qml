@@ -37,9 +37,9 @@ Row {
     readonly property color hue: needsYou ? "#D97706" : "#2563EB"
     readonly property color fill: mono ? (night ? "#FFFFFF" : "#000000")
                                 : t.style === "unix" ? Qt.darker(hue, 1.3) : t.style === "gray" ? Qt.darker(hue, 1.15)
-                                : Qt.rgba(hue.r, hue.g, hue.b, night || t.style === "glass" ? 0.42 : 0.16)
+                                : Qt.rgba(hue.r, hue.g, hue.b, night ? 0.42 : 0.16)
     readonly property color ink: mono ? (night ? "#000000" : "#FFFFFF") : square ? "#FFFFFF"
-                               : (night || t.style === "glass" ? "#FFFFFF" : Qt.darker(hue, 1.6))
+                               : (night ? "#FFFFFF" : Qt.darker(hue, 1.6))
 
     Item {
         id: cap

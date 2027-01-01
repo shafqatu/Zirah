@@ -88,7 +88,7 @@ function tile(id, t) {
         const unix = t.style === "unix"
         return { bg: mix(h, unix ? "#C3C7D2" : "#EEEEEE", 0.7), ink: mix(h, "#000000", 0.35), border: unix ? "#5E6373" : "#888888", r: 0, grad: false }
     }
-    if (t.style === "glass" || dark(t))
+    if (dark(t))
         return { bg: mix(h, "#FFFFFF", 0.12), bg2: mix(h, "#000000", 0.35), ink: "#FFFFFF", border: A("#FFFFFF", 0.35), r: 6, grad: true }
     if (t.style === "gel")
         return { bg: mix(h, "#FFFFFF", 0.45), bg2: mix(h, "#000000", 0.2), ink: "#FFFFFF", border: mix(h, "#000000", 0.35), r: 7, grad: true }
