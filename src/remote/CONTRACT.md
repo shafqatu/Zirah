@@ -268,6 +268,25 @@ closed.
   first, then pair it again"; the status says `knock` `lost`, never the
   secret). A secret that can't be made (no randomness, a full disk): the
   app is given none.
+- **Going back to 0.9.13, and forward again**: 0.9.13's security service
+  keeps each pairing as saved and changes it in place (what an app may do,
+  when it was used), so `"knock": "own"` stays; one it pairs again is a new
+  pairing, `old`. It never touches the secrets' files. Its line reads a
+  pairing with `"knock"` like any other, but knows the public knock alone:
+  an app holding its own gets no answer from a 0.9.13 Zirah, directly or
+  through the relay (which it gives the public relay key alone), until the
+  Zirah goes forward again; nothing is lost meanwhile. Forward again, each
+  pairing knocks as it did, with the same secret; one forgotten on 0.9.13
+  has its secret wiped when the service starts; one paired again there
+  with the same app keys is given the secret kept for those keys (that
+  app's own), the old way until it holds it. On the app, zirahs.json
+  saved by an app of 0.1.1 or older loses the secrets (it drops what it
+  doesn't know), so each is kept in knocks.json as well, with its Zirah
+  and when it was paired: taken back from there for that same pairing,
+  never for one paired again. The relay keys are made from the secrets
+  each time, never kept. Tests: tst_remotesecond knockAcross0913 (0.9.13's
+  own code, tests/knock0913.h) and the app's store tests (0.1.1's store,
+  copied).
 - **What's left** (accepted): a first packet recorded on the way can be
   sent again once the line has forgotten it (after a restart of the line,
   an hour, or 30 minutes under a flood of new first packets: "The knock"
