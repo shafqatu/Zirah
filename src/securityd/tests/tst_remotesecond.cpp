@@ -1007,6 +1007,49 @@ private slots:
         QVERIFY(r.whereSaved().isEmpty());
     }
 
+    // state.json's "remote" as 0.9.13 keeps it, key for key: 0.9.13 going
+    // back keeps each one 0.9.14 saves. Where a relay is (an administrator's
+    // answer, a guess, of both kinds too) is in its own file, relay-where.json
+    // (whereSaved), never in state.json, as "relayWhere" or in "relay"
+    void stateAsIn0913()
+    {
+        const QString home = QStringLiteral("wifi:home");
+        const auto as0913 = [](const QJsonObject &state) {
+            QCOMPARE(remote0913::loadAndSave(state), state);
+            QCOMPARE(state.keys(), (QStringList{"apps", "comeBack", "desktop", "endAfter", "held", "login", "relay", "second", "trusted"}));
+            const QStringList relayKeys = state.value(QLatin1String("relay")).toObject().keys();
+            for (const QString &k : relayKeys) QVERIFY2(k == QLatin1String("host") || k == QLatin1String("port") || k == QLatin1String("key"), qPrintable(k));
+            const QByteArray text = QJsonDocument(state).toJson(QJsonDocument::Compact);
+            for (const char *word : {"relayWhere", "guessed", "mixed", "\"where\":\"office\"", "\"where\":\"internet\""})
+                QVERIFY2(!text.contains(word), word);
+        };
+        // An administrator's answer
+        RemoteAccess r;
+        QSignalSpy lookUp(&r, &RemoteAccess::lookUp);
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
+        r.lookedUp(lookUp.takeLast().at(0).toULongLong(), {QHostAddress(QStringLiteral("10.0.0.5"))}, QString());
+        QCOMPARE(r.whereSaved().value(QLatin1String("where")).toString(), QStringLiteral("office"));
+        as0913(r.saved());
+        // A guess, of both kinds: set by name in 0.9.13, its first lookup here
+        RemoteAccess guess;
+        QSignalSpy guessLookUp(&guess, &RemoteAccess::lookUp);
+        guess.load(remote0913::loadAndSave(r.saved()));
+        guess.relayTick(home);
+        QVERIFY(!guessLookUp.isEmpty());
+        guess.lookedUp(guessLookUp.takeLast().at(0).toULongLong(),
+                       {QHostAddress(QStringLiteral("10.0.0.5")), QHostAddress(QStringLiteral("203.0.113.5"))}, QString());
+        QVERIFY(guess.relay().guessed);
+        QVERIFY(guess.relay().mixed);
+        QCOMPARE(guess.whereSaved().value(QLatin1String("mixed")).toBool(), true);
+        as0913(guess.saved());
+        // By numbers, and none
+        QVERIFY(r.setRelay(QJsonObject{{"host", "203.0.113.5"}, {"port", 4433}, {"key", kRelayKey}}, m_uid).isEmpty());
+        as0913(r.saved());
+        QVERIFY(r.setRelay(QJsonObject(), m_uid).isEmpty());
+        as0913(r.saved());
+    }
+
     // The fence's TCP door: the relay's own addresses at port 443, and only
     // there (the line tries TCP on 443 alone, whatever the relay's UDP port);
     // never another address, and this computer's own left out
@@ -1777,21 +1820,32 @@ private slots:
             }
             return {fd, a.nl_pid};
         };
-        // (ports are each protocol's own: a route socket's may be the same
-        // number, so it's asked with no netfilter socket open)
+        // Ports are each protocol's own: a process's first route socket and
+        // its first netfilter one both get its pid. So only netfilter ones
+        // count, whatever their numbers, and what this process had open
+        // before (another test's, the firewall's library's) is left as it is
+        const auto sorted = [] { QList<quint32> p = linerules::ownNetfilterPorts(); std::sort(p.begin(), p.end()); return p; };
+        const QList<quint32> before = sorted();
+        QVERIFY(!before.contains(0));
         const auto [route, routePort] = bound(NETLINK_ROUTE);
-        QVERIFY(route >= 0 && routePort != 0);
-        QVERIFY(linerules::ownNetfilterPorts().isEmpty());
+        const auto [route2, route2Port] = bound(NETLINK_ROUTE);
+        QVERIFY(route >= 0 && routePort != 0 && route2 >= 0 && route2Port != 0 && route2Port != routePort);
+        QCOMPARE(sorted(), before);
         const auto [filter, filterPort] = bound(NETLINK_NETFILTER);
         if (filter < 0) {
             ::close(route);
+            ::close(route2);
             QSKIP("no netfilter netlink here");
         }
-        const QList<quint32> own = linerules::ownNetfilterPorts();
-        QCOMPARE(own, QList<quint32>{filterPort});
+        QVERIFY(!before.contains(filterPort));
+        QList<quint32> with = before;
+        with.append(filterPort);
+        std::sort(with.begin(), with.end());
+        QCOMPARE(sorted(), with);
         ::close(filter);
-        QVERIFY(linerules::ownNetfilterPorts().isEmpty());
+        QCOMPARE(sorted(), before);
         ::close(route);
+        ::close(route2);
     }
 
     // Gone scopes in remote_line, as nft -j lists them (by number: it can't
