@@ -1145,24 +1145,42 @@ private slots:
         QVERIFY(second != first);
         QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("old"));
         QCOMPARE(door().value(QLatin1String("own")).toBool(), false);
-        // Its file gone (or broken) once held: a new one the next time the door
-        // asks, said in the log, and still its own (never back to the old way)
+        // Its file gone once held: none made (a new one would shut its app out
+        // for good: review L2), said in the log once, and still its own (never
+        // back to the old way): no answer until it's forgotten and paired again
         QVERIFY(r.knockHeld(m_uid, ed));
         QFile::remove(knockFile(ed));
         QVERIFY(!r.knockHeld(m_uid, ed));
         QCOMPARE(door().value(QLatin1String("own")).toBool(), true);
-        QVERIFY(logged.last().at(1).toString().contains(QLatin1String("Laptop's knock secret was lost on this computer; pair it again")));
-        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().size(), 64);
-        QVERIFY(door().value(QLatin1String("knockSecret")).toString().toLatin1() != second);
-        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("own"));
+        QVERIFY(!door().contains(QLatin1String("knockSecret")));
+        QVERIFY(!QFile::exists(knockFile(ed)));
+        QVERIFY(logged.last().at(1).toString().contains(QLatin1String("Laptop's knock secret was lost on this computer; to connect it again, forget it on this Zirah first, then pair it again")));
+        qsizetype said = logged.size();
+        door();
+        door();
+        QCOMPARE(logged.size(), said);
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("lost"));
+        // There but unreadable (broken here): none given, the file kept as it
+        // is, said once; readable again, given again
         {
             QFile broken(knockFile(ed));
             QVERIFY(broken.open(QIODevice::WriteOnly));
             broken.write(QByteArray(64, 'Z'));
         }
-        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().size(), 64);
-        QVERIFY(QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(QString::fromLatin1(fileText(ed))).hasMatch());
+        QVERIFY(!door().contains(QLatin1String("knockSecret")));
+        QCOMPARE(fileText(ed), QByteArray(64, 'Z'));
         QCOMPARE(door().value(QLatin1String("own")).toBool(), true);
+        QCOMPARE(logged.size(), said + 1);
+        QVERIFY(logged.last().at(1).toString().contains(QLatin1String("Laptop's knock secret can't be read on this computer, so it gets no answer; the file is kept as it is")));
+        door();
+        QCOMPARE(logged.size(), said + 1);
+        {
+            QFile fixed(knockFile(ed));
+            QVERIFY(fixed.open(QIODevice::WriteOnly));
+            fixed.write(second);
+        }
+        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().toLatin1(), second);
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("own"));
         // Forgotten: wiped and gone
         QVERIFY(r.forgetApp(ed));
         QVERIFY(!QFile::exists(knockFile(ed)));
@@ -1174,6 +1192,18 @@ private slots:
         const QJsonObject d = before.doorApps(m_uid).at(0).toObject();
         QCOMPARE(d.value(QLatin1String("knockSecret")).toString().toLatin1(), fileText(other));
         QCOMPARE(d.value(QLatin1String("own")).toBool(), false);
+        // Its file there but unreadable: kept, never made again; it knocks the old way meanwhile
+        {
+            QFile broken(knockFile(other));
+            QVERIFY(broken.open(QIODevice::WriteOnly));
+            broken.write("short");
+        }
+        QSignalSpy beforeSaid(&before, &RemoteAccess::logged);
+        QVERIFY(!before.doorApps(m_uid).at(0).toObject().contains(QLatin1String("knockSecret")));
+        QCOMPARE(fileText(other), QByteArray("short"));
+        QCOMPARE(before.doorApps(m_uid).at(0).toObject().value(QLatin1String("own")).toBool(), false);
+        QCOMPARE(beforeSaid.size(), 1);
+        QVERIFY(beforeSaid.last().at(1).toString().contains(QLatin1String("Old laptop's knock secret can't be read on this computer; the file is kept as it is, and Old laptop still knocks the old way")));
         // Unused for 6 months: forgotten, and its secret with it
         remotetests::setClock(kStart + 184LL * 24 * 3600);
         before.tick();

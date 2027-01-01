@@ -25,6 +25,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstring>
 
 namespace {
@@ -474,7 +475,7 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             {"on", m_desktop.on}, {"until", m_desktop.until}, {"hours", m_desktop.hours}, {"where", m_desktop.where},
             {"here", reachable(m_desktop, networkId)}, {"owner", userName(m_desktop.owner)}, {"ownerUid", qint64(m_desktop.owner)},
             {"can", dc.value(QLatin1String("can")).toString(QStringLiteral("use"))},
-            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter},
+            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(m_desktop.owner, appsOf(m_desktop.owner))}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter},
             {"pairing", QJsonObject{{"open", m_pairUntil > now()}, {"until", m_pairUntil}, {"may", m_pairMay}}},
             {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()},
             {"away", m_door.value(QLatin1String("away")).toArray()},
@@ -791,16 +792,24 @@ void RemoteAccess::forgetUnused(qint64 t)
 
 // ---- Zirah Remote ------------------------------------------------------------------
 
-QJsonArray RemoteAccess::publicApps(const QJsonArray &apps)
+QJsonArray RemoteAccess::publicApps(uint uid, const QJsonArray &apps)
 {
-    // For Control Panel: who, not their ML-DSA keys (long, and only the door needs them)
+    // For Control Panel: who, not their ML-DSA keys (long, and only the door
+    // needs them), nor their knock secrets: only how they knock ("lost": one
+    // whose app holds its own, its secret not here to read, gets no answer)
     QJsonArray out;
     for (const QJsonValue &v : apps) {
         const QJsonObject a = v.toObject();
+        QString knock = knockOf(a);
+        if (knock == QLatin1String("own")) {
+            QByteArray hex = readKnock(uid, a.value(QLatin1String("ed25519")).toString());
+            if (hex.isEmpty()) knock = QStringLiteral("lost");
+            wipeBytes(hex);
+        }
         out.append(QJsonObject{{"key", a.value(QLatin1String("ed25519"))}, {"name", a.value(QLatin1String("name"))},
                                {"system", a.value(QLatin1String("system"))}, {"may", a.value(QLatin1String("may"))},
                                {"since", a.value(QLatin1String("since"))}, {"used", a.value(QLatin1String("used"))},
-                               {"knock", knockOf(a)}});
+                               {"knock", knock}});
     }
     return out;
 }
@@ -942,6 +951,13 @@ QByteArray RemoteAccess::readKnock(uint uid, const QString &ed25519)
     return hex;
 }
 
+bool RemoteAccess::knockMissing(uint uid, const QString &ed25519)
+{
+    if (!edKey(ed25519)) return false;
+    struct stat st;
+    return ::lstat(QFile::encodeName(knockFile(uid, ed25519)).constData(), &st) != 0 && errno == ENOENT;
+}
+
 bool RemoteAccess::makeKnock(uint uid, const QString &ed25519)
 {
     if (!edKey(ed25519)) return false;
@@ -994,16 +1010,31 @@ QJsonArray RemoteAccess::doorApps(uint uid)
         QJsonObject a = apps.at(i).toObject();
         const QString ed = a.value(QLatin1String("ed25519")).toString();
         QByteArray hex = readKnock(uid, ed);
-        // A pairing from before 0.9.14 (none yet): a new one, and it knocks the
-        // old way until its app holds it. One whose app held it, its file gone
-        // or broken: a new one too, but it stays its own (never back to the
-        // old way): its app, with the one before, gets no answer until it's
-        // paired again
-        if (hex.isEmpty() && makeKnock(uid, ed)) {
-            hex = readKnock(uid, ed);
-            if (knockOf(a) == QLatin1String("own"))
-                emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: %1's knock secret was lost on this computer; pair it again to connect")
-                                                          .arg(a.value(QLatin1String("name")).toString()));
+        const QString said = QString::number(uid) + u'/' + ed;
+        // A pairing from before 0.9.14 (no file yet): a new one, and it knocks
+        // the old way until its app holds it. Never a new one for a file that's
+        // there but can't be read (it may read the next time, and its app may
+        // hold it), nor for one whose app holds it (a new one would shut that
+        // app out for good): none is given, the file is kept, and the log says
+        // so once. One whose app holds it gets no answer without it (never
+        // back to the old way) until it's forgotten and paired again
+        if (hex.isEmpty()) {
+            const bool own = knockOf(a) == QLatin1String("own");
+            const bool missing = knockMissing(uid, ed);
+            if (!own && missing && makeKnock(uid, ed)) {
+                hex = readKnock(uid, ed);
+            } else if (const QString once = said + (own && missing ? QStringLiteral("/lost") : QStringLiteral("/unread")); !m_knockSaid.contains(once)) {
+                m_knockSaid.insert(once);
+                const QString name = a.value(QLatin1String("name")).toString();
+                emit logged(QStringLiteral("remote"),
+                            own && missing ? QStringLiteral("Zirah Remote: %1's knock secret was lost on this computer; to connect it again, forget it on this Zirah first, then pair it again").arg(name)
+                            : own ? QStringLiteral("Zirah Remote: %1's knock secret can't be read on this computer, so it gets no answer; the file is kept as it is. If it stays so, forget it on this Zirah first, then pair it again").arg(name)
+                                  : QStringLiteral("Zirah Remote: %1's knock secret can't be read on this computer; the file is kept as it is, and %1 still knocks the old way").arg(name));
+            }
+        }
+        if (!hex.isEmpty()) {
+            m_knockSaid.remove(said + QStringLiteral("/lost"));
+            m_knockSaid.remove(said + QStringLiteral("/unread"));
         }
         QJsonObject d = a;
         d.remove(QStringLiteral("knock"));

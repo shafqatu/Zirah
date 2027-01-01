@@ -116,6 +116,7 @@
  "%1 free of %2": "د %2 نه %1 خالي",
  "%1 free, %2 non-free": "%1 وړيا، %2 غېر وړيا",
  "%1 from %2 · since %3": "%1 د %2 نه · د %3 بجو نه",
+ "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 هېڅ ځواب نه ترلاسه کوي: د دروازې ټکولو راز يې نور په دې Zirah کې نشته. لومړی يې دلته هېر کړئ، بيا يې بيا پېئر کړئ",
  "%1 has more in it than a VPN’s files.": "په %1 کښې د VPN د فائلونو نه زيات څۀ شته.",
  "%1 in Drivers": "%1 په ډرائيورونو کښې",
  "%1 in Files": "%1 په فائلونو کښې",

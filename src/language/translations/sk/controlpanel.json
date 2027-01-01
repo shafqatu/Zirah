@@ -117,6 +117,7 @@
  "%1 free of %2": "%1 voľných z %2",
  "%1 free, %2 non-free": "Voľné: %1, neslobodné: %2",
  "%1 from %2 · since %3": "%1 z %2 · od %3",
+ "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 nedostáva odpoveď: jeho tajomstvo na klopanie už na tomto Zirahu nie je. Najprv ho tu zabudnite, potom ho znova spárujte",
  "%1 has more in it than a VPN’s files.": "Priečinok %1 obsahuje viac než len súbory VPN.",
  "%1 in Drivers": "%1 v Ovládačoch",
  "%1 in Files": "%1 v Súboroch",

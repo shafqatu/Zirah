@@ -116,6 +116,7 @@
  "%1 free of %2": "%2 میں سے %1 خالی",
  "%1 free, %2 non-free": "%1 اوپن سورس، %2 بند سورس",
  "%1 from %2 · since %3": "%1، %2 سے · %3 بجے سے",
+ "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 کو کوئی جواب نہیں ملتا: اس کی دستک کا راز اب اس Zirah پر نہیں ہے۔ پہلے اسے یہاں بھول جائیں، پھر اس کی دوبارہ جوڑی بنائیں",
  "%1 has more in it than a VPN’s files.": "%1 میں VPN کی فائلوں سے زیادہ کچھ ہے۔",
  "%1 in Drivers": "ڈرائیورز میں %1",
  "%1 in Files": "فائلیں ایپ میں %1",

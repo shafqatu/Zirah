@@ -7,6 +7,7 @@
 #include <QList>
 #include <QHash>
 #include <QMap>
+#include <QSet>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -246,7 +247,7 @@ private:
     QString fingerprint() const;
     static Part partFrom(const QJsonObject &choices, uint uid, const QString &networkId);
     static QString describe(const Part &p, const QString &networkName);
-    static QJsonArray publicApps(const QJsonArray &apps);
+    static QJsonArray publicApps(uint uid, const QJsonArray &apps);
     void forgetUnused(qint64 t);
 
     QJsonArray appsOf(uint uid) const { return m_apps.value(QString::number(uid)).toArray(); }
@@ -255,6 +256,7 @@ private:
     static QString knockFile(uint uid, const QString &ed25519);
     static QString knockOf(const QJsonObject &app);
     static QByteArray readKnock(uint uid, const QString &ed25519);   // its 64 hex digits, or nothing (the caller wipes it)
+    static bool knockMissing(uint uid, const QString &ed25519);      // no file at all (not one that can't be read)
     static bool makeKnock(uint uid, const QString &ed25519);
     static void wipeKnock(uint uid, const QString &ed25519);
     void pruneKnocks();
@@ -281,6 +283,7 @@ private:
     qint64 m_pairUntil = 0;       // pairing is open until then (not saved: ends with the service)
     QString m_pairMay;
     QJsonObject m_door;           // the shell's door now (not saved)
+    QSet<QString> m_knockSaid;    // "uid/ed25519/lost" or "…/unread": a secret the log said it lacks, once (not saved)
     QJsonObject m_held;           // {login, desktop}: what was on when travelling began
     QJsonObject m_trusted;        // network id → its name
     int m_comeBack = kComeBackDefault;   // seconds a dropped Zirah Remote session is kept

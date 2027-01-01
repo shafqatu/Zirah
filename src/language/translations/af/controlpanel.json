@@ -115,6 +115,7 @@
  "%1 free of %2": "%1 vry van %2",
  "%1 free, %2 non-free": "%1 vry, %2 nie-vry",
  "%1 from %2 · since %3": "%1 vanaf %2 · sedert %3",
+ "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 kry geen antwoord nie: sy klopgeheim is nie meer op hierdie Zirah nie. Vergeet dit eers hier, en koppel dit dan weer saam",
  "%1 has more in it than a VPN’s files.": "%1 het meer in as net ’n VPN se lêers.",
  "%1 in Drivers": "%1 in Drywers",
  "%1 in Files": "%1 in Lêers",

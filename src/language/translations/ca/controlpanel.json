@@ -115,6 +115,7 @@
  "%1 free of %2": "%1 lliures de %2",
  "%1 free, %2 non-free": "%1 lliures, %2 no lliures",
  "%1 from %2 · since %3": "%1 des de %2 · des de %3",
+ "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 no rep cap resposta: el seu secret per trucar ja no és en aquest Zirah. Oblideu-lo aquí primer i després torneu-lo a aparellar",
  "%1 has more in it than a VPN’s files.": "%1 té més coses que els fitxers d’una VPN.",
  "%1 in Drivers": "%1 a Controladors",
  "%1 in Files": "%1 a Fitxers",

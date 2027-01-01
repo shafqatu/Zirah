@@ -113,6 +113,7 @@
  "%1 free of %2": "%1 ang libre sa %2",
  "%1 free, %2 non-free": "%1 libre, %2 non-free",
  "%1 from %2 · since %3": "%1 mula sa %2 · mula %3",
+ "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "Walang natatanggap na sagot ang %1: wala na sa Zirah na ito ang lihim nito sa pagkatok. Kalimutan muna ito rito, saka ito i-pair muli",
  "%1 has more in it than a VPN’s files.": "May higit pa ang %1 kaysa sa mga file ng isang VPN.",
  "%1 in Drivers": "%1 sa Drivers",
  "%1 in Files": "%1 sa Mga File",

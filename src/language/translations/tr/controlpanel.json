@@ -111,6 +111,7 @@
  "%1 free of %2": "%2 içinde %1 boş",
  "%1 free, %2 non-free": "%1 özgür, %2 özgür olmayan",
  "%1 from %2 · since %3": "%1, %2 adresinden · %3 tarihinden beri",
+ "%1 gets no answer: its knock secret is gone from this Zirah. Forget it here first, then pair it again": "%1 yanıt alamıyor: kapı çalma sırrı artık bu Zirah’ta değil. Önce onu burada unutun, sonra yeniden eşleştirin",
  "%1 has more in it than a VPN’s files.": "%1 içinde VPN dosyalarından fazlası var.",
  "%1 in Drivers": "%1, Sürücüler’de",
  "%1 in Files": "Dosyalar’da %1",
