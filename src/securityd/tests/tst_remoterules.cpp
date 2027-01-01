@@ -744,7 +744,8 @@ private slots:
             else QTest::qWait(10);
         }
         const QString msg = QJsonDocument::fromJson(first.mid(5)).object().value(QLatin1String("msg")).toString();
-        QVERIFY2(msg.contains(QLatin1String(" dropped - ")) && msg.contains(QLatin1String("3 older lines were dropped")), qPrintable(msg));
+        // (MSGID "dropped", then the origin element saying whose line it is: the review's L1)
+        QVERIFY2(msg.contains(QLatin1String(" zirah-remote - dropped [origin ")) && msg.contains(QLatin1String("3 older lines were dropped")), qPrintable(msg));
         QVERIFY(msg.startsWith(QLatin1String("<84>1 ")));
         ::close(feed);
         ::close(listener);

@@ -46,8 +46,8 @@ private slots:
         QVERIFY(!remoteparts::copyOff(from, true) && remoteparts::copyOff(from, false));
         QVERIFY(remoteparts::copyOff(both, true) && remoteparts::copyOff(both, false));
         QVERIFY(!remoteparts::copyOff({QStringLiteral("files"), QStringLiteral("send")}, true));
-        // One way, then both: only the other way is new
-        QCOMPARE(remoteparts::newlyOff(to, both), (QStringList{QStringLiteral("copy-from"), QStringLiteral("clipboard")}));
+        // One way, then both: only the other way is new, and the clipboard (as named, then the ways)
+        QCOMPARE(remoteparts::newlyOff(to, both), (QStringList{QStringLiteral("clipboard"), QStringLiteral("copy-from")}));
         // Both, then one way on again: nothing new is off
         QVERIFY(remoteparts::newlyOff(both, to).isEmpty());
         QVERIFY(remoteparts::newlyOff(both, from).isEmpty());
