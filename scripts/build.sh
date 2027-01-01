@@ -313,6 +313,18 @@ fi
 if ls "$ROOT/out/prebuilt/"zirah-places_*_all.deb > /dev/null 2>&1; then
   PREBUILT_ARGS="$PREBUILT_ARGS --package=zirah-places"
 fi
+# tldr's pages for the Terminal (tldr-pages, CC BY 4.0, pinned release and
+# SHA-256: scripts/build-tldr.sh, about 9 MB in the sealed image), made here
+# the first time. Without them tldr says it has no pages; this never fails
+# the build.
+if ! ls "$ROOT/out/prebuilt/"zirah-tldr-pages_*_all.deb > /dev/null 2>&1; then
+  echo "No tldr pages in out/prebuilt/ yet: making them (scripts/build-tldr.sh)" >&2
+  "$ROOT/scripts/build-tldr.sh" >&2 \
+    || echo "WARNING: tldr's pages didn't build: tldr says it has no pages (try scripts/build-tldr.sh)" >&2
+fi
+if ls "$ROOT/out/prebuilt/"zirah-tldr-pages_*_all.deb > /dev/null 2>&1; then
+  PREBUILT_ARGS="$PREBUILT_ARGS --package=zirah-tldr-pages"
+fi
 # Zirah Dictionary's Urdu, Pashto and English (Wiktionary and OPED in dictd's
 # format, scripts/build-dictionary-ur-ps.sh, about 5.9 MB in the image; OK'd
 # 13 December 2026), made here the first time. Without it the Dictionary has

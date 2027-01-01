@@ -1,0 +1,13 @@
+# Zirah's settings for tldr (tealdeer): the pages that came with Zirah
+# (zirah-tldr-pages, English and Zirah's languages), never fetched: they come
+# with Zirah's updates. The Terminal's tldr uses this unless you have
+# ~/.config/tealdeer/config.toml. Its colours are the terminal's normal ones.
+[updates]
+auto_update = false
+
+[directories]
+cache_dir = "/usr/share/zirah/tldr/cache"
+
+[display]
+use_pager = false
+compact = false

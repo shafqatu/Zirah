@@ -3,7 +3,9 @@
 # From Zirah 0.9.7 Beta, by release-audit --write-baseline: read it through before committing.
 # A line that isn't here fails the release check.
 # 0.9.11: pppd, ntfs-3g, ssh-keysign and mount.cifs left (not setuid since 853dc593, 0.9.8).
+# 0.9.14: plocate (setgid plocate: reads the file-name index, shows each person only what they may read).
 2755 root _ssh /usr/bin/ssh-agent
+2755 root plocate /usr/bin/plocate
 2755 root shadow /usr/bin/chage
 2755 root shadow /usr/bin/expiry
 2755 root shadow /usr/sbin/unix_chkpwd
