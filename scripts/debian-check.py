@@ -493,6 +493,8 @@ for k in "$m"/lib/modules/*/; do
     f=$(find "$k" -name 'nft_socket.ko*' -print -quit)
     [ -n "$f" ] || { printf 'nft_socket missing\n'; continue; }
     case $f in *.xz) open="xz -dc";; *.zst) open="zstd -dc";; *.gz) open="gzip -dc";; *) open=cat;; esac
+    # (without its unpacker the module can't be looked into: said so, never "no-cgroupv2")
+    command -v "${open%% *}" > /dev/null || { printf 'nft_socket unread %s\n' "${open%% *}"; continue; }
     if $open "$f" | LC_ALL=C grep -ac 'nft_sock_get_eval_cgroupv2' > /dev/null; then printf 'nft_socket cgroupv2\n'; else printf 'nft_socket no-cgroupv2\n'; fi
 done
 """
@@ -562,8 +564,8 @@ def image_contents(target, version):
 
 
 def kernel_parts(text):
-    """{kernel: "cgroupv2" | "built-in" | "no-cgroupv2" | "missing"}: nft_socket in each
-    kernel of the image, from READ_STATUS's last part"""
+    """{kernel: "cgroupv2" | "built-in" | "no-cgroupv2" | "missing" | "unread xz"}: nft_socket
+    in each kernel of the image, from READ_STATUS's last part"""
     out, kernel = {}, None
     for row in text.splitlines():
         what, _, value = row.partition(" ")
@@ -579,7 +581,11 @@ def firewall_report(r, paint):
     match's cgroupv2 part): without it the firewall doesn't load at all"""
     if not r.get("firewall"):
         return []
-    bad = {k: v for k, v in r["firewall"].items() if v not in ("cgroupv2", "built-in")}
+    unread = {k: v.partition(" ")[2] for k, v in r["firewall"].items() if v.startswith("unread")}
+    bad = {k: v for k, v in r["firewall"].items() if v not in ("cgroupv2", "built-in") and k not in unread}
+    if unread and not bad:
+        return ["", paint("1;33", "The firewall's kernel part wasn't looked at"),
+                *[f"  Linux {k}'s nft_socket needs {v or 'its unpacker'} to be read, and this machine has none." for k, v in sorted(unread.items())]]
     if not bad:
         return ["", f"The firewall's kernel part is there: nft_socket with its cgroupv2 match in {some(sorted(r['firewall']))}."]
     why = {"missing": "has no nft_socket", "no-cgroupv2": "has nft_socket without its cgroupv2 match (CONFIG_SOCK_CGROUP_DATA)"}
