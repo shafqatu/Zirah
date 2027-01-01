@@ -32,6 +32,8 @@ Where things come from:
   names and the functions in the file itself, read from the image too. Go's own
   list of holes says which functions each one is in, so holes in parts of a
   library that aren't in the program are left out.
+- What the firewall needs from each chip's kernel: nft_socket with its cgroupv2
+  match, read from the image too (without it nftables.conf doesn't load).
 Nothing about this computer or Zirah is sent: it only fetches public files.
 """
 import concurrent.futures as cf
@@ -478,8 +480,24 @@ for words in "$m"/share/doc/zirah/*-licences.txt; do
     tr '\0' '\n' < "$m/libexec/zirah/$program" |
         LC_ALL=C sed -nE 's/^([a-z][A-Za-z0-9._/~-]*\.[][A-Za-z0-9_(*).,/{}-]+)$/function \1/p' | sort -u
 done
+# What the firewall needs from the kernel (mkosi.extra/etc/nftables.conf): the
+# socket match with its cgroupv2 part (Zirah Remote's line is held to its scope
+# by it). Without it nftables.conf doesn't load at all, the inbound wall
+# included. The part is there only when the kernel has CONFIG_SOCK_CGROUP_DATA,
+# and then the module has its function
+printf '\n%s\n' "$FIREWALL"
+for k in "$m"/lib/modules/*/; do
+    [ -d "$k/kernel" ] || continue
+    printf 'kernel %s\n' "$(basename "$k")"
+    if grep -qs '/nft_socket\.ko' "$k/modules.builtin"; then printf 'nft_socket built-in\n'; continue; fi
+    f=$(find "$k" -name 'nft_socket.ko*' -print -quit)
+    [ -n "$f" ] || { printf 'nft_socket missing\n'; continue; }
+    case $f in *.xz) open="xz -dc";; *.zst) open="zstd -dc";; *.gz) open="gzip -dc";; *) open=cat;; esac
+    if $open "$f" | LC_ALL=C grep -ac 'nft_sock_get_eval_cgroupv2' > /dev/null; then printf 'nft_socket cgroupv2\n'; else printf 'nft_socket no-cgroupv2\n'; fi
+done
 """
 BUILT_IN = "######## built into"
+FIREWALL = "######## the firewall needs"
 
 
 def own_fixes(target, version):
@@ -506,7 +524,7 @@ def image_contents(target, version):
     if kept.exists():
         data = json.loads(kept.read_text())
         if stamp in (None, data["image"]):   # (a version can be built again before it's published)
-            if "programs" in data or not stamp:
+            if ("programs" in data and "firewall" in data) or not stamp:
                 return data
             known = data
     limactl = shutil.which("limactl")
@@ -516,11 +534,13 @@ def image_contents(target, version):
     if not running:
         raise Trouble(f"What's in Zirah {version} isn't noted down yet, and reading its image needs the build VM: "
                       "make vm-start, then make debian-check once.")
-    r = subprocess.run([limactl, "shell", "--workdir", "/", VM, "--", "sudo", "env", f"BUILT_IN={BUILT_IN}", "bash", "-c", READ_STATUS, "read-status", str(image)],
+    r = subprocess.run([limactl, "shell", "--workdir", "/", VM, "--", "sudo", "env", f"BUILT_IN={BUILT_IN}", f"FIREWALL={FIREWALL}",
+                        "bash", "-c", READ_STATUS, "read-status", str(image)],
                        capture_output=True, text=True, timeout=180)
     if r.returncode:
         raise Trouble(f"Couldn't read {image.relative_to(ROOT)} in the build VM: {r.stderr.strip()[-300:]}")
-    status, *built = r.stdout.split(f"\n{BUILT_IN} ")
+    text, _, firewall = r.stdout.partition(f"\n{FIREWALL}\n")
+    status, *built = text.split(f"\n{BUILT_IN} ")
     packages, programs = [], {}
     for block in status.split("\n\n"):
         f = dict(re.findall(r"^(Package|Status|Version|Source|Depends|Pre-Depends): (.+)$", block, re.M))
@@ -535,9 +555,37 @@ def image_contents(target, version):
         programs[name] = {kind + "s": [r.partition(" ")[2] for r in rows if r.startswith(kind + " ")] for kind in ("package", "function")}
         if not programs[name]["packages"] or len(programs[name]["functions"]) < 100:
             raise Trouble(f"What's built into {name} couldn't be read from {image.relative_to(ROOT)}.")
-    data = {"image": stamp, "packages": packages, "programs": programs, "own_fixes": own_fixes(target, version)}
+    data = {"image": stamp, "packages": packages, "programs": programs, "own_fixes": own_fixes(target, version),
+            "firewall": kernel_parts(firewall)}
     write(kept, json.dumps(data))
     return data
+
+
+def kernel_parts(text):
+    """{kernel: "cgroupv2" | "built-in" | "no-cgroupv2" | "missing"}: nft_socket in each
+    kernel of the image, from READ_STATUS's last part"""
+    out, kernel = {}, None
+    for row in text.splitlines():
+        what, _, value = row.partition(" ")
+        if what == "kernel":
+            kernel = value
+        elif what == "nft_socket" and kernel:
+            out[kernel] = value
+    return out
+
+
+def firewall_report(r, paint):
+    """A line on what nftables.conf needs from each chip's kernel (the socket
+    match's cgroupv2 part): without it the firewall doesn't load at all"""
+    if not r.get("firewall"):
+        return []
+    bad = {k: v for k, v in r["firewall"].items() if v not in ("cgroupv2", "built-in")}
+    if not bad:
+        return ["", f"The firewall's kernel part is there: nft_socket with its cgroupv2 match in {some(sorted(r['firewall']))}."]
+    why = {"missing": "has no nft_socket", "no-cgroupv2": "has nft_socket without its cgroupv2 match (CONFIG_SOCK_CGROUP_DATA)"}
+    return ["", paint("1;31", "The firewall won't load"),
+            *[f"  Linux {k} {why.get(v, 'has no nft_socket')}: nftables.conf's remote_line rule needs it, and without it "
+              "nothing in nftables.conf loads, the inbound wall included." for k, v in sorted(bad.items())]]
 
 
 def built_in(target, version, data, lists):
@@ -695,7 +743,7 @@ def check(version=None):
         result = {"versions": {a: v for a, _, v in targets}, "security_list": dates["trixie-security"].isoformat(),
                   "checked": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "packages": {}, "fixes": {},
                   "unlisted": [], "elsewhere": [], "addons": [], "notes": [n for n in (dsa_note, holes_note, used_note) if n],
-                  "by_hand": [h.result() for h in hand], "holes": {}, "programs": []}
+                  "by_hand": [h.result() for h in hand], "holes": {}, "programs": [], "firewall": {}}
         for target in targets:
             arch, folder, v = target
             contents = images[target].result()
@@ -705,6 +753,11 @@ def check(version=None):
                 result["notes"].append(f"What's built into Zirah's own programs isn't noted for {v} ({arch}), so that wasn't looked at" +
                                        (": make vm-start, then this again." if (ROOT / "out" / folder / f"zirah_{v}.raw").exists() else "."))
             result["programs"] = sorted(set(result["programs"]) | set(programs))
+            if "firewall" in contents:
+                result["firewall"].update({f"{k} ({arch})": v for k, v in contents["firewall"].items()} or {f"? ({arch})": "missing"})
+            else:
+                result["notes"].append(f"What the firewall needs from the kernel isn't noted for {v} ({arch}), so that wasn't looked at" +
+                                       (": make vm-start, then this again." if (ROOT / "out" / folder / f"zirah_{v}.raw").exists() else "."))
             addons, unlisted = addon_packages(folder, v)
             result["packages"][arch] = len(image)
             result["addons"] = sorted(set(result["addons"]) | set(addons))
@@ -832,6 +885,7 @@ def report(r, colour=False):
     else:
         out += ["", "The next image build takes these by itself; people get them when that version is published."]
     out += holes_report(r, paint)
+    out += firewall_report(r, paint)
     newer = [h for h in r["by_hand"] if h[2] and compare(h[3], h[2]) > 0]
     failed = [h for h in r["by_hand"] if not h[2]]
     out += ["", paint("1", "Set by hand (Debian doesn't update these)")]
