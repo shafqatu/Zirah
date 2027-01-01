@@ -303,6 +303,8 @@ qt_add_qml_module(zirah-control-panel
         sharing.cpp sharing.h
         # Casting's switch and choices (cast.json), the screens and casts from the Cast service
         castsettings.cpp castsettings.h
+        # Remote access's "On" in the sidebar and at Home, asked without waiting
+        remotemark.cpp remotemark.h
         webapps.cpp webapps.h
         # Your browser (Browser page): browsers.h's registry, as the QML singleton Browsers
         ${CMAKE_SOURCE_DIR}/common/browsers.cpp ${CMAKE_SOURCE_DIR}/common/browsers.h
