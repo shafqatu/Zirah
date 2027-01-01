@@ -273,9 +273,13 @@ async fn main() {
                             let input = input.clone();
                             tokio::spawn(async move {
                                 tokio::time::sleep(Duration::from_secs(6)).await;
-                                // (a PNG's head, 64×48, and bytes: what the shell looks at)
-                                let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x40\0\0\0\x30\x08\x06\0\0\0".to_vec();
-                                png.extend(std::iter::repeat_n(0u8, 2000));
+                                // (a real PNG, 64×48 of one blue: the Zirah reads each one
+                                // and writes it again, so a made-up one gets ok=false)
+                                let png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x40\x00\x00\x00\x30\x08\x06\x00\x00\x00\xa1\x4b\x7c\x1f\
+\x00\x00\x00\x53IDAT\x78\xda\xed\xd0\x31\x01\x00\x00\x04\x00\x30\x71\xa4\x93\x53\x2b\x7a\xb0\x63\x05\x16\x59\x3d\x9f\x85\
+\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\
+\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x70\xcf\x02\xa0\xc1\x5d\xa5\x22\x74\xa8\x76\
+\x00\x00\x00\x00IEND\xae\x42\x60\x82".to_vec();
                                 for n in 1u32.. {
                                     if input.send(Input::Clip { n, what: 2, data: png.clone() }).await.is_err() {
                                         return;
