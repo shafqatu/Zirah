@@ -916,6 +916,16 @@ The Zirah follows the delay (`line/src/rate.rs`):
 - Above 12% loss in 5 s (with 100 fragments or more, while sending) it
   slows by 8%, at most every 0.5 s.
 
+Not every loss is the network's. The door's UDP socket and each of the
+app's ask for 4 MiB to receive and to send (from 0.9.14, as the relay
+already did; one that already has as much keeps it), so that packets that
+come while the program waits for the processor aren't dropped by the
+system: Linux's 208 KiB held only about a hundred of them (2 Jan 2027, a
+loaded test machine: RcvbufErrors). Linux gives at most
+`net.core.rmem_max` / `wmem_max`, which Zirah raises to 4 MiB
+(`/usr/lib/sysctl.d/60-zirah-remote.conf`; it reserves nothing). What the
+system gave is said once, on stderr (on Linux at the journal's debug level).
+
 A new speed reaches the encoder when it moved by 4% or more. The software
 encoder takes it at once. NVIDIA's (NVENC, with the NVIDIA add-on, 0.9.14)
 takes it only with a key frame, and the chip's (VA-API) has to be made

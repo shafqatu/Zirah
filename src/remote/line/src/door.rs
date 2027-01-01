@@ -234,6 +234,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     let knock_keys = Arc::new(RwLock::new(vec![knock::paired_key(&cfg.identity.ed25519)]));
     let server = seal::server_config(&cfg.identity, apps.clone())?;
     let socket = bind_both(cfg.port).map_err(|e| format!("can't take UDP port {}: {e}", cfg.port))?;
+    crate::roomy(&socket);
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(|e| e.to_string())?;
     // (first packets already taken, over UDP or TCP: never taken again)

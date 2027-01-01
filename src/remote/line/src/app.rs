@@ -377,6 +377,8 @@ fn stats_of(v: &serde_json::Value) -> serde_json::Value {
 async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key, via: &Via) -> Result<(quinn::Endpoint, Arc<knock::Knock>), Refused> {
     let bind: SocketAddr = if addr.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
     let socket = std::net::UdpSocket::bind(bind).map_err(failed)?;
+    // (the pictures come in here: room for them while the app waits, as the door)
+    crate::roomy(&socket);
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(failed)?;
     let knocked = via.knocked(inner, knock_key);
