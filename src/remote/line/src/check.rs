@@ -512,8 +512,53 @@ async fn rules(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sen
     let _ = input.send(Input::Bye).await;
     let _ = shell.send(FromShell::Rules { off: vec![] }).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+    out.extend(rules_off_from_the_start(app, addr, zirah, shell).await);
     out.extend(rules_copy_one_way(app, addr, zirah, shell).await);
     out.extend(rules_mid_file(app, addr, zirah, shell).await);
+    out
+}
+
+/// The clipboard off by the rules from the start: HELLO_BACK says so, and
+/// after GO the app hears nothing more of it (the Zirah says it again then,
+/// for what was turned off before it let the app in; the app knew already,
+/// so its page shows no second "turned off")
+async fn rules_off_from_the_start(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    let _ = shell.send(FromShell::Rules { off: vec!["clipboard".into()] }).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let session = match Session::open(app, addr, Some(zirah), "Check App", "linux").await {
+        Ok(s) => Arc::new(s),
+        Err(e) => {
+            out.push((false, format!("rules from the start: reaching it: {e:?}")));
+            return out;
+        }
+    };
+    let _ = session.sign_in("right").await;
+    let (mut ev, input) = session.clone().run().await;
+    let (mut went, mut turned) = (false, Vec::new());
+    let mut until = tokio::time::Instant::now() + Duration::from_secs(10);
+    while let Ok(Some(e)) = tokio::time::timeout_at(until, ev.recv()).await {
+        match e {
+            Event::Go { .. } if !went => {
+                went = true;
+                // (what the Zirah sends right after GO comes well within this)
+                until = tokio::time::Instant::now() + Duration::from_millis(1500);
+            }
+            Event::TurnedOff(off) => turned.push(off),
+            Event::Ended { why } => {
+                out.push((false, format!("rules from the start: ended: {why}")));
+                break;
+            }
+            _ => {}
+        }
+    }
+    out.push((
+        went && turned.is_empty() && session.off == ["clipboard"] && !session.clipboard() && session.turned_off() == ["clipboard"],
+        format!("rules: the clipboard off from the start: named in the answer, and no TURNED_OFF for it after GO (heard {turned:?}; off {:?})", session.off),
+    ));
+    let _ = input.send(Input::Bye).await;
+    let _ = shell.send(FromShell::Rules { off: vec![] }).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
     out
 }
 

@@ -554,8 +554,13 @@ impl Session {
         let offers = wire::offered(&back.offers);
         // ("host:port", a name or an address: nothing else is kept)
         let relay = relay_reach(&back.relay);
-        let desk = Agreed::of(&back.desk, &desk::app_offer());
+        let desk = Agreed::of(&back.desk, &offer);
         let off = desk::ruled(&back.off);
+        // (what HELLO_BACK said is off is known already: a Zirah's TURNED_OFF
+        // right after GO that says it again, for what its rules had off from
+        // the start, tells the page nothing new)
+        let cut = desk::Cut::default();
+        cut.add(&off);
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -580,7 +585,7 @@ impl Session {
             relay,
             desk,
             off,
-            cut: desk::Cut::default(),
+            cut,
         })
     }
 
