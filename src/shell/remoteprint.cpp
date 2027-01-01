@@ -141,6 +141,15 @@ public:
         m_stop = true;
         m_cv.notify_one();
     }
+    // Both parts turned off by the rules, the connection still there: one
+    // sent whole still waits for the app's word (and one said "off" for a
+    // late one), so the company's log hears if it got there; then it ends
+    void stopAfterWords()
+    {
+        std::lock_guard<std::mutex> g(m_m);
+        m_closing = true;
+        m_cv.notify_one();
+    }
     // The Zirah's rules turned printing (or Send to) off: what's waiting of
     // it never goes, and the one going stops between its pieces, or while it
     // waits on the line (each "off")
@@ -210,6 +219,7 @@ private:
     std::condition_variable m_cv;
     std::deque<Item> m_queue;
     bool m_stop = false;
+    bool m_closing = false;   // stopAfterWords()
     std::atomic<bool> m_noPrint{false}, m_noSend{false};
     std::atomic<int> m_going{-1};   // what's going: 1 pages, 0 a file, -1 nothing
     uint32_t m_next = 0;
@@ -227,6 +237,7 @@ void Courier::run()
             // (meanwhile, a word on one said "off" after it all went is read as it comes)
             while (!m_stop && m_queue.empty()) {
                 if (m_afterOff.empty()) {
+                    if (m_closing) break;
                     m_cv.wait(g);
                 } else if (m_cv.wait_for(g, std::chrono::seconds(1)) == std::cv_status::timeout) {
                     g.unlock();
@@ -236,7 +247,7 @@ void Courier::run()
                     g.lock();
                 }
             }
-            if (m_stop) break;
+            if (m_stop || m_queue.empty()) break;
             it = m_queue.front();
             m_queue.pop_front();
         }
@@ -434,6 +445,8 @@ void Courier::carry(Item &it)
         if (word(n, &ok, &why)) {
             // (its part turned off as it finished: the app may have had all of it)
             if (!ok && why == "off") m_afterOff.add(n, r, nowMs());
+            // (…or all of it was there already, and the app's word came after the off)
+            r.afterOff = ok && isOff(it.print);
             return finish(ok, QString::fromStdString(why));
         }
         // (all of it went before the part was turned off: the app's word decides)
@@ -833,7 +846,13 @@ void RemotePrint::done(const QString &id, const Result &r)
         emit arrivedAfterOff(id, r.print, r.bytes, r.pages);
         return;
     }
-    if (r.why != QLatin1String("cancelled") && r.why != QLatin1String("gone")) emit went(id, r.print, r.ok, r.bytes, r.pages);
+    if (r.afterOff) {
+        qInfo("zirah-shell: remote desktop: %s the other computer whole before its part was turned off (%lld bytes)",
+              r.print ? "pages reached" : "a file reached", r.bytes);
+        emit arrivedAfterOff(id, r.print, r.bytes, r.pages);
+    } else if (r.why != QLatin1String("cancelled") && r.why != QLatin1String("gone")) {
+        emit went(id, r.print, r.ok, r.bytes, r.pages);
+    }
     auto it = m_conns.find(id);
     const QString computer = RemoteFiles::plainComputer(it == m_conns.end() ? QString() : it->computer);
     NotificationServer *n = NotificationServer::instance();
@@ -940,7 +959,10 @@ void RemotePrint::limit(const QString &id, bool print, bool send)
     auto it = m_conns.find(id);
     if (it == m_conns.end()) return;
     if ((!print || !it->print) && (!send || !it->send)) {
-        ended(id);
+        // (what's waiting never goes; one sent whole waits on for the app's word)
+        if (it->print) it->courier->turnOff(true);
+        if (it->send) it->courier->turnOff(false);
+        ended(id, false);
         return;
     }
     if (it->print && !print) {
@@ -967,11 +989,19 @@ void RemotePrint::limit(const QString &id, bool print, bool send)
 
 void RemotePrint::ended(const QString &id)
 {
+    ended(id, true);
+}
+
+void RemotePrint::ended(const QString &id, bool now)
+{
     auto it = m_conns.find(id);
     if (it == m_conns.end()) return;
     Conn c = *it;
     m_conns.erase(it);
-    c.courier->stop();
+    if (now)
+        c.courier->stop();
+    else
+        c.courier->stopAfterWords();
     // (its printer goes with the helper's connection)
     if (c.helperRead) {
         c.helperRead->setEnabled(false);

@@ -70,6 +70,7 @@ public:
         qint64 bytes = 0;
         quint64 batch = 0;
         int pages = -1;   // a print's pages, as its PDF says them (-1: it doesn't say plainly)
+        bool afterOff = false;   // ok, and the app's word came after its part was turned off
     };
 
 signals:
@@ -81,6 +82,8 @@ signals:
 
 private:
     explicit RemotePrint(QObject *parent);
+    // now false: the rules turned both parts off, the connection goes on
+    void ended(const QString &id, bool now);
     struct Batch {
         int total = 0, done = 0, failed = 0;
         qint64 bytes = 0;
