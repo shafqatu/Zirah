@@ -170,13 +170,17 @@ bool Engine::ours()
 {
     if (!calledFromDBus()) return true;
     m_quit.start();
-    const uint pid = connection().interface()->servicePid(message().service());
 #ifdef ZIRAH_TRAVEL_ANY_CALLER
     return true;
 #endif
-    for (const char *p : {"/usr/bin/zirah-travel", "/usr/bin/zirah-control-panel"})
-        if (zirah_trust::runs(pid_t(pid), p) && zirah_trust::distrust(pid_t(pid), p).empty()) return true;
-    if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return true;
+    // One answer from the bus for every check below; a caller it can't name
+    // (gone already) is nobody, refused, never a pid 0 to look at
+    const zirah::BusCaller caller = zirah::busCaller(connection(), message());
+    if (caller.known()) {
+        for (const char *p : {"/usr/bin/zirah-travel", "/usr/bin/zirah-control-panel"})
+            if (zirah_trust::runs(pid_t(caller.pid), p) && zirah_trust::distrust(pid_t(caller.pid), p).empty()) return true;
+        if (zirah::callerIsProtected(caller, zirah_trust::protected_program::shell)) return true;
+    }
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's own windows may do this."));
     return false;
 }
