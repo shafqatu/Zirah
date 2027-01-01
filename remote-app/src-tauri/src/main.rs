@@ -510,14 +510,21 @@ async fn pair_wait(st: State<'_, App>) -> Result<serde_json::Value, Failure> {
     };
     let done = tokio::time::timeout(Duration::from_secs(60), session.pair_done()).await;
     let (relay, address, path) = (session.relay.clone(), session.address.to_string(), session.path.name());
-    drop(session);
     match done {
         Err(_) => Err(words::pairing("turned-away")),
         Ok(Err(e)) => Err(words::pairing(&e)),
         Ok(Ok(zirah)) => {
+            let knock = !zirah.peer.knock.is_empty();
             let saved = st.store.add(zirah).map_err(|e| Failure::new("save", "Paired, but it couldn’t be kept", e))?;
             // (its relay, if it has one, for when it can't be reached directly)
             st.store.seen(&saved.id(), Some(&address), "", "", relay.as_deref(), path);
+            // Its knock secret, kept with it now: the Zirah hears so on the
+            // pairing connection, and takes only that from this app from now
+            // on (CONTRACT.md "A knock of its own"); a word lost, and its
+            // first knock with it says so
+            if knock {
+                let _ = session.knock_got().await;
+            }
             Ok(saved.view())
         }
     }
@@ -840,6 +847,18 @@ pub(crate) fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
     InvokeResponseBody::Raw(b)
 }
 
+/// A knock secret the Zirah gave at sign-in (this app knocked the old way, as
+/// one paired before 0.1.1): kept with the saved Zirah of this connection, then
+/// said, so the Zirah takes only that from this app from now on (CONTRACT.md
+/// "A knock of its own"). Not kept (forgotten meanwhile, can't be written):
+/// not said, and it comes again next time
+async fn keep_knock(st: &App, generation: u64, session: &Session, secret: line::keys::KnockSecret) {
+    let Some(id) = st.live.lock().await.as_ref().filter(|l| l.generation == generation).map(|l| l.zirah.clone()) else { return };
+    if matches!(st.store.keep_knock(&id, &secret), Ok(true)) {
+        let _ = session.knock_got().await;
+    }
+}
+
 /// The line's events to the page, as they come
 async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<InvokeResponseBody>, session: Arc<Session>, generation: u64) {
     let st = app.state::<App>();
@@ -990,6 +1009,10 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 json_msg(json!({"type": "comeBackKey", "seconds": seconds}))
             }
             Event::ComeBack { ok, why } => json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why})),
+            Event::Knock { secret } => {
+                keep_knock(&st, generation, &session, secret).await;
+                continue;
+            }
             // The Zirah's limit for a session (its owner's "End sessions after"): when, on this computer's clock
             Event::Ends { seconds } => {
                 let at = if seconds > 0 { unix_ms(SystemTime::now() + Duration::from_secs(seconds as u64)) } else { 0 };
@@ -1259,6 +1282,7 @@ async fn come_back_with(app: AppHandle, generation: u64) {
             match tokio::time::timeout(Duration::from_millis(500).min(left), rx.recv()).await {
                 Ok(Some(Event::ComeBack { ok, why })) => break Ok((ok, why)),
                 Ok(Some(Event::Ended { why })) => break Err(why),
+                Ok(Some(Event::Knock { secret })) => keep_knock(&st, generation, &session, secret).await,
                 Ok(Some(_)) => {}
                 Ok(None) => break Err("lost".into()),
                 Err(_) => {

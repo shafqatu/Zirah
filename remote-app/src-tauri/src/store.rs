@@ -5,7 +5,9 @@
 //!   identity.json  this computer's keys (Ed25519 + ML-DSA-65), made once
 //!   zirahs.json    the Zirahs paired with it: their public keys (pinned at
 //!                  pairing), name, look, where they were last reached, the
-//!                  relay each says it has and the way the last line went
+//!                  relay each says it has and the way the last line went,
+//!                  and each pairing's knock secret (CONTRACT.md "A knock of
+//!                  its own"), so it's kept as identity.json is
 //!   settings.json  the look the window is in
 use line::app::Zirah;
 use line::keys::{print_of, Identity};
@@ -165,6 +167,15 @@ impl Store {
         }
     }
 
+    /// The knock secret this Zirah gave (KNOCK), kept with its pairing; Ok(false)
+    /// when it isn't saved here (forgotten meanwhile): then it isn't said to be kept
+    pub fn keep_knock(&self, id: &str, secret: &line::keys::KnockSecret) -> Result<bool, String> {
+        let mut all = self.zirahs();
+        let Some(s) = all.iter_mut().find(|s| s.id() == id) else { return Ok(false) };
+        s.zirah.peer.knock = secret.clone();
+        self.save_zirahs(&all).map(|_| true)
+    }
+
     pub fn forget(&self, id: &str) -> Result<(), String> {
         let mut all = self.zirahs();
         all.retain(|s| s.id() != id);
@@ -282,6 +293,39 @@ mod tests {
         assert_eq!(back.view()["print"], print_of(&z.ed25519, &z.mldsa_public));
         store.forget(&saved.id()).unwrap();
         assert!(store.zirahs().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_knock_secret_is_kept_with_its_pairing() {
+        let dir = scratch("knock");
+        let store = Store::new(dir.clone());
+        let z = Identity::generate().unwrap();
+        let mut zirah = Zirah {
+            peer: Peer { ed25519: hex(&z.ed25519), mldsa: hex(&z.mldsa_public), name: "Office".into(), system: "zirah".into(), ..Default::default() },
+            look: "Glass".into(),
+            addresses: vec!["10.0.0.5:4741".into()],
+            may: "use".into(),
+        };
+        // Given at pairing: kept with it; given later (at a sign-in): kept the same
+        zirah.peer.knock = line::keys::KnockSecret("ab".repeat(32));
+        let saved = store.add(zirah).unwrap();
+        assert_eq!(store.zirahs()[0].zirah.peer.knock.0, "ab".repeat(32));
+        assert!(store.keep_knock(&saved.id(), &line::keys::KnockSecret("cd".repeat(32))).unwrap());
+        store.seen(&saved.id(), Some("10.0.0.6:4741"), "Office", "Glass", None, "udp");
+        assert_eq!(store.zirahs()[0].zirah.peer.knock.0, "cd".repeat(32));
+        // Only in zirahs.json, readable by its owner alone; never in what the page is shown
+        let text = std::fs::read_to_string(dir.join("zirahs.json")).unwrap();
+        assert!(text.contains(&"cd".repeat(32)));
+        assert!(!store.zirahs()[0].view().to_string().contains(&"cd".repeat(32)));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(dir.join("zirahs.json")).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        // A Zirah forgotten meanwhile: not kept, and not said to be
+        store.forget(&saved.id()).unwrap();
+        assert!(!store.keep_knock(&saved.id(), &line::keys::KnockSecret("ef".repeat(32))).unwrap());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
