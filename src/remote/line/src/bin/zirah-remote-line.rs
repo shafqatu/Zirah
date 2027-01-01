@@ -182,12 +182,17 @@ fn told_to_go() -> mpsc::Receiver<&'static str> {
 /// other "off"; None for a wait that was cut short
 #[cfg(target_os = "linux")]
 fn sent_by(set: &libc::sigset_t) -> Option<&'static str> {
+    // (the kernel's SI_USER, a kill(): Debian's libc crate hasn't its name)
+    const SI_USER: libc::c_int = 0;
     let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
     if unsafe { libc::sigwaitinfo(set, &mut info) } != libc::SIGTERM {
         return None;
     }
-    // (the parent now: once the shell is gone, the line's parent is another)
-    Some(if unsafe { info.si_pid() } == unsafe { libc::getppid() } { "service-away" } else { "off" })
+    // (the parent now: once the shell is gone, the line's parent is another;
+    // and by kill(), whose sender the kernel writes: rt_sigqueueinfo lets
+    // anyone say any sender, with a code of its own)
+    let from_parent = info.si_code == SI_USER && unsafe { info.si_pid() } == unsafe { libc::getppid() };
+    Some(if from_parent { "service-away" } else { "off" })
 }
 #[cfg(not(target_os = "linux"))]
 fn sent_by(set: &libc::sigset_t) -> Option<&'static str> {
@@ -389,9 +394,19 @@ fn split(p: &[u8]) -> (&str, &[u8]) {
 mod tests {
     use super::sent_by;
 
+    #[derive(Clone, Copy, PartialEq)]
+    enum Sender {
+        /// the parent, by kill()
+        Parent,
+        /// the child itself, by kill()
+        Itself,
+        /// the parent, by rt_sigqueueinfo, saying it's the parent
+        ParentQueued,
+    }
+
     /// In a child of its own (SIGTERM blocked there), whose SIGTERM it
     /// heard: 0 "service-away", 1 "off", 2 anything else
-    fn child_hears(from_parent: bool) -> i32 {
+    fn child_hears(from: Sender) -> i32 {
         unsafe {
             let mut set: libc::sigset_t = std::mem::zeroed();
             libc::sigemptyset(&mut set);
@@ -401,7 +416,7 @@ mod tests {
             assert!(pid >= 0);
             if pid == 0 {
                 // (the child: only calls that are safe after fork)
-                if !from_parent {
+                if from == Sender::Itself {
                     libc::kill(libc::getpid(), libc::SIGTERM);
                 }
                 let code = match sent_by(&set) {
@@ -412,8 +427,19 @@ mod tests {
                 libc::_exit(code);
             }
             libc::pthread_sigmask(libc::SIG_UNBLOCK, &set, std::ptr::null_mut());
-            if from_parent {
+            if from == Sender::Parent {
                 libc::kill(pid, libc::SIGTERM);
+            }
+            if from == Sender::ParentQueued {
+                // (the kernel's siginfo: signo, errno, code, then on 64 bits
+                // after 4 bytes more, the sender's pid and uid; SI_QUEUE is -1)
+                let mut info = [0 as libc::c_int; 32];
+                let at = if cfg!(target_pointer_width = "64") { 4 } else { 3 };
+                info[0] = libc::SIGTERM;
+                info[2] = -1;
+                info[at] = libc::getpid();
+                info[at + 1] = libc::getuid() as libc::c_int;
+                assert_eq!(libc::syscall(libc::SYS_rt_sigqueueinfo, pid, libc::SIGTERM, info.as_ptr()), 0);
             }
             let mut status = 0;
             libc::waitpid(pid, &mut status, 0);
@@ -426,9 +452,13 @@ mod tests {
     fn only_the_shells_sigterm_is_service_away() {
         // The shell, its parent, letting it go while the security service
         // starts again: the apps that offer it are told so, and come back
-        assert_eq!(child_hears(true), 0);
+        assert_eq!(child_hears(Sender::Parent), 0);
         // Anyone else's (here its own; a kill by hand, the kernel's when the
         // shell goes): "off", as a SIGTERM always was
-        assert_eq!(child_hears(false), 1);
+        assert_eq!(child_hears(Sender::Itself), 1);
+        // One that only says it's the parent's (rt_sigqueueinfo, which
+        // another program of the person's could send, saying the shell's
+        // pid): "off" too, even from the parent itself
+        assert_eq!(child_hears(Sender::ParentQueued), 1);
     }
 }

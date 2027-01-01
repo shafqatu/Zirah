@@ -871,7 +871,9 @@ back 13.6 s after the line was).
   sessions whose apps hold a key, and those kept already for theirs to come
   back, and stops the line with SIGTERM: a
   thread of the line's own hears it (`sigwait`; it's blocked in all the
-  others), the line tells each app `END {"why": "service-away"}` if its HELLO offered
+  others), and only one its parent sent by `kill()` (the kernel's sender,
+  `SI_USER`: one sent by `rt_sigqueueinfo` can say any sender) is this
+  cause; any other SIGTERM is `off`, as it always was. The line tells each app `END {"why": "service-away"}` if its HELLO offered
   `service-away`, or closes its connection at once with no word (code 0,
   no reason) if it didn't, gives them 2 s to read it, and goes (the shell
   kills it and its scope if it's still there after 3 s). From the
