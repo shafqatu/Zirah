@@ -17,7 +17,7 @@ target_compile_options(zirah-diary-core PRIVATE -Wall -Wextra)
 # the shell told apart by the kernel (src/capture/trust.cpp)
 add_executable(zirah-diaryd service/main.cpp service/service.cpp service/service.h service/opens.cpp service/opens.h service/who.cpp service/who.h
                ${CMAKE_SOURCE_DIR}/securityd/identity.cpp ${CMAKE_SOURCE_DIR}/securityd/identity.h
-               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp)
+               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.cpp)
 set_target_properties(zirah-diaryd PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-diaryd PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-diaryd PRIVATE zirah-diary-core Qt6::DBus)

@@ -39,7 +39,7 @@ set(EARBUDS_SERVICE
 )
 qt_add_executable(zirah-earbuds service/main.cpp ${EARBUDS_SERVICE}
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
-    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
+    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
 )
 target_include_directories(zirah-earbuds PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/service ${CMAKE_SOURCE_DIR}/capture)
 target_link_libraries(zirah-earbuds PRIVATE zirah-earbuds-core Qt6::Core Qt6::DBus)

@@ -50,7 +50,7 @@ qt_add_executable(zirah-phone-bridge
     bridge/bluez.cpp bridge/bluez.h
     bridge/obex.cpp bridge/obex.h
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
-    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
+    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
 )
 target_include_directories(zirah-phone-bridge PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bridge ${CMAKE_SOURCE_DIR}/capture)
 target_link_libraries(zirah-phone-bridge PRIVATE zirah-phone-core Qt6::DBus)

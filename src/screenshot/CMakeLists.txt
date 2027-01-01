@@ -49,6 +49,8 @@ qt_add_executable(zirah-screenshot
     wayfire.cpp wayfire.h
     callers.cpp callers.h
     ${CMAKE_SOURCE_DIR}/portal/appinfo.cpp ${CMAKE_SOURCE_DIR}/portal/appinfo.h
+    # who asked (callers.cpp, appinfo.cpp; protectedcaller.cpp below builds on it)
+    ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
     ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     ${CMAKE_SOURCE_DIR}/common/opener.cpp ${CMAKE_SOURCE_DIR}/common/opener.h

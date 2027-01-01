@@ -22,7 +22,7 @@ qt_add_library(zirah-nearby-engine STATIC
     service.cpp service.h
     linkdoor.cpp linkdoor.h
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
-    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
+    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
 )
 # Share by link: the phone's page (link/), with Zirah Scan's copy of TweetNaCl and the mark
 set_source_files_properties(${CMAKE_SOURCE_DIR}/scan/phone/nacl-fast.min.js PROPERTIES QT_RESOURCE_ALIAS nacl-fast.min.js)

@@ -1,8 +1,11 @@
 // Who asked (src/common/buscaller.h), on a dbus-daemon of the test's own. A
 // caller that sent its call and left the bus at once can't be looked up any
 // more: it must be nobody (uid uint(-1), pid 0, known() false), never root
-// and never pid 0 taken as a process. A caller that is still there is itself.
+// and never pid 0 taken as a process. A caller that is still there is itself,
+// and stillThere() says so until its process ends. Neither is the
+// kernel-protected shell (src/common/protectedcaller.h).
 #include "../../common/buscaller.h"
+#include "../../common/protectedcaller.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -12,6 +15,7 @@
 #include <QTest>
 #include <QThread>
 
+#include <sys/syscall.h>
 #include <unistd.h>
 
 namespace
@@ -30,12 +34,14 @@ class Asked : public QObject
     int slowMs = 0;   // before it looks: the asker is surely gone by then
     int calls = 0;
     zirah::BusCaller who;
+    bool stillAtCall = false;   // who.stillThere() while the call was being answered
 
   public slots:
     Q_SCRIPTABLE void Ask(const QDBusMessage &msg)
     {
         if (slowMs > 0) QThread::msleep(ulong(slowMs));
         who = zirah::busCaller(m_bus, msg);
+        stillAtCall = who.stillThere();
         ++calls;
     }
 
@@ -91,8 +97,19 @@ class BusCallerTest : public QObject
         QVERIFY(m_asked->who.known());
         QCOMPARE(m_asked->who.uid, uint(::getuid()));
         QCOMPARE(m_asked->who.pid, uint(::getpid()));
-        // (dbus-daemon 1.15 and later hand out a pidfd too: of this very process)
-        if (m_asked->who.fd() >= 0) qInfo("the bus handed a pidfd out too");
+        // dbus-daemon 1.15 and later hand out a pidfd too, of this very process
+        // (Zirah's, 1.16: stillThere() and the widgets' keys count on it)
+        QVERIFY2(m_asked->who.fd() >= 0, "the bus handed out no pidfd");
+        QVERIFY(m_asked->stillAtCall);
+        QVERIFY(m_asked->who.stillThere());
+        // This program isn't the kernel-protected shell or lock screen
+        QVERIFY(!zirah::callerIsProtected(m_asked->who, zirah_trust::protected_program::shell));
+        QVERIFY(!zirah::callerIsProtected(m_asked->who, zirah_trust::protected_program::lock));
+        // A copy holds the pidfd by itself (services hand the answer on: diary, versions)
+        zirah::BusCaller copy = m_asked->who;
+        m_asked->who = {};
+        QVERIFY(copy.fd() >= 0);
+        QVERIFY(copy.stillThere());
         p.waitForFinished();
         QDBusConnection::disconnectFromBus(QStringLiteral("live"));
     }
@@ -115,6 +132,11 @@ class BusCallerTest : public QObject
         QVERIFY(m_asked->who.known());
         QCOMPARE(m_asked->who.uid, uint(::getuid()));
         QCOMPARE(m_asked->who.pid, uint(pid));
+        // There while it waited for the answer; once it ended (and QProcess
+        // took its exit), what /proc/<pid> says is no longer its
+        QVERIFY(m_asked->stillAtCall);
+        QVERIFY(!m_asked->who.stillThere());
+        QVERIFY(m_asked->who.known());   // (who it was stays known)
     }
 
     // A connection of this program sends its call with no answer wanted and leaves at once
@@ -140,6 +162,9 @@ class BusCallerTest : public QObject
         QCOMPARE(m_asked->who.uid, uint(-1));
         QCOMPARE(m_asked->who.pid, 0u);
         QCOMPARE(m_asked->who.fd(), -1);
+        QVERIFY(!m_asked->stillAtCall);
+        QVERIFY(!m_asked->who.stillThere());
+        QVERIFY(!zirah::callerIsProtected(m_asked->who, zirah_trust::protected_program::shell));
     }
 
     // Another program sends its call with no answer wanted and ends at once
@@ -173,6 +198,32 @@ class BusCallerTest : public QObject
         QVERIFY(!none.known());
         QCOMPARE(none.uid, uint(-1));
         QCOMPARE(none.pid, 0u);
+        QVERIFY(!none.stillThere());
+        // Nobody is never the protected shell, whatever the call
+        QVERIFY(!zirah::callerIsProtected(none, zirah_trust::protected_program::shell));
+        QVERIFY(!zirah::callerIsProtected(QDBusConnection(QStringLiteral("server")), QDBusMessage(), zirah_trust::protected_program::shell));
+    }
+
+    // stillThere() is the pidfd's word, never the pid's alone
+    void stillThere()
+    {
+        // Known, but no pidfd: can't be told, so no
+        zirah::BusCaller c;
+        c.uid = uint(::getuid());
+        c.pid = uint(::getpid());
+        QVERIFY(c.known());
+        QVERIFY(!c.stillThere());
+        // This process's own pidfd: yes for its pid, no for any other
+        const int fd = int(::syscall(SYS_pidfd_open, ::getpid(), 0));
+        if (fd < 0) QSKIP("no pidfd_open here");
+        c.pidfd = QDBusUnixFileDescriptor(fd);   // (a copy of it)
+        ::close(fd);
+        QVERIFY(c.stillThere());
+        c.pid = uint(::getppid());
+        QVERIFY(!c.stillThere());
+        // A pidfd but nobody: no
+        c.pid = 0;
+        QVERIFY(!c.stillThere());
     }
 };
 
