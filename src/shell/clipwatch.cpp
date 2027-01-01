@@ -75,8 +75,8 @@ ClipboardWatch::ClipboardWatch(QObject *parent) : QObject(parent)
 ClipboardWatch::~ClipboardWatch()
 {
     if (s_instance == this) s_instance = nullptr;
+    delete m_readNotifier;   // before its fd is closed, as in endRead()
     if (m_readFd >= 0) ::close(m_readFd);
-    delete m_readNotifier;
     delete m_notifier;
     for (auto *o : m_offers.keys()) zwlr_data_control_offer_v1_destroy(o);
     if (m_source) zwlr_data_control_source_v1_destroy(m_source);
@@ -205,16 +205,7 @@ void ClipboardWatch::onSelection(zwlr_data_control_offer_v1 *offer)
 // A read of an older copy that is still going is dropped, and that offer with it
 void ClipboardWatch::stopReading(zwlr_data_control_offer_v1 *keep)
 {
-    if (m_readFd >= 0) {
-        ::close(m_readFd);
-        m_readFd = -1;
-    }
-    if (m_readNotifier) {
-        m_readNotifier->setEnabled(false);
-        m_readNotifier->disconnect(this);
-        m_readNotifier->deleteLater();
-        m_readNotifier = nullptr;
-    }
+    endRead();
     m_toRead.clear();
     m_read.clear();
     m_chunk.clear();
@@ -234,16 +225,30 @@ void ClipboardWatch::readOffer(zwlr_data_control_offer_v1 *offer, const QStringL
     if (mimes.contains(QStringLiteral("text/uri-list"))) want.append(QStringLiteral("text/uri-list"));
     if (mimes.contains(QStringLiteral("image/png"))) want.append(QStringLiteral("image/png"));
     if (want.isEmpty()) return;
-    if (m_readFd >= 0) {
-        ::close(m_readFd);
-        m_readFd = -1;
-        delete m_readNotifier;
-        m_readNotifier = nullptr;
-    }
+    endRead();
     m_reading = offer;
     m_toRead = want;
     m_read.clear();
     readNext();
+}
+
+// The pipe's notifier stops watching before its fd is closed. The other way
+// round, Qt polls a closed fd ("QSocketNotifier: Invalid socket N and type
+// 'Read', disabling..."), and the next pipe can get the same number while the
+// old notifier, only deleted later, still watches it and calls its reader.
+// deleteLater: this may run inside that notifier's own activated()
+void ClipboardWatch::endRead()
+{
+    if (m_readNotifier) {
+        m_readNotifier->setEnabled(false);
+        m_readNotifier->disconnect(this);
+        m_readNotifier->deleteLater();
+        m_readNotifier = nullptr;
+    }
+    if (m_readFd >= 0) {
+        ::close(m_readFd);
+        m_readFd = -1;
+    }
 }
 
 void ClipboardWatch::readNext()
@@ -277,14 +282,13 @@ void ClipboardWatch::readNext()
     m_chunk.clear();
     m_limit = mime.startsWith(QLatin1String("image/")) ? kPictureLimit : kTextLimit;
     const int generation = m_generation;
-    m_readNotifier = new QSocketNotifier(m_readFd, QSocketNotifier::Read, this);
-    // An app that never answers: give up after five seconds
-    QTimer::singleShot(5000, m_readNotifier, [this, generation] {
-        if (generation != m_generation || m_readFd < 0) return;
-        ::close(m_readFd);
-        m_readFd = -1;
-        m_readNotifier->deleteLater();
-        m_readNotifier = nullptr;
+    QSocketNotifier *const notifier = new QSocketNotifier(m_readFd, QSocketNotifier::Read, this);
+    m_readNotifier = notifier;
+    // An app that never answers: give up after five seconds. Only on this
+    // pipe's own notifier: a later one of the same copy is another read
+    QTimer::singleShot(5000, notifier, [this, generation, notifier] {
+        if (generation != m_generation || m_readNotifier != notifier) return;
+        endRead();
         m_toRead.clear();
         m_reading = nullptr;
     });
@@ -303,10 +307,7 @@ void ClipboardWatch::readNext()
             break;
         }
         if (!done) return;
-        ::close(m_readFd);
-        m_readFd = -1;
-        m_readNotifier->deleteLater();
-        m_readNotifier = nullptr;
+        endRead();
         if (generation != m_generation) return;   // a newer copy came meanwhile
         if (!m_chunk.isEmpty()) m_read.insert(mime, m_chunk);
         m_chunk.clear();
