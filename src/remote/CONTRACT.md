@@ -1526,9 +1526,13 @@ and tells the shell each one's word once.
 no network, no home, /run/zirah-remote-print the only place it writes;
 capabilities CAP_CHOWN and CAP_SYS_PTRACE only: the kernel lets a process
 read another's /proc only with all of that one's capabilities, or this one,
-so looking at a root backend and at PID 1's namespaces takes it; its own
-AppArmor profile, `zirah-remote-printer`, lets it read only those two, never
-trace or read their memory) takes only the protected shell
+so looking at a root backend takes it; its own AppArmor profile,
+`zirah-remote-printer`, lets it read the backend's alone, never trace it or
+read its memory, and not once the backend has its go and is in the job's
+profile; the computer's own namespaces it knows by PID 1's root mount,
+which the backend's mount table must have (anyone may read one; nothing else
+in it counts, so mounts anyone makes change nothing), and its own user
+namespace) takes only the protected shell
 (src/capture/trust.hpp, its saved group). Shell → helper `on {"name",
 "computer"}` (once); helper → shell `ready {"queue"}` or `no {"why"}`, then
 `job {}` with each job's connection; shell → helper `off {}`, or its
@@ -1545,8 +1549,10 @@ changes a printer that's there, and takes away only one whose address is its
 own. It hands on only connections from cupsd's backend: root's (lp can make
 none: a program of lp's, a filter, a driver or the backend after it's
 broken into, never brings it a job), that very file
-(`/usr/lib/cups/backend/zirah-remote`, not one put in its place), not traced,
-in its AppArmor profile, still the process it looked at (its pidfd), bringing
+(`/usr/lib/cups/backend/zirah-remote`, not one put in its place), in the
+computer's namespaces (it sees PID 1's very root mount, as "/"), not
+traced, in its AppArmor profile, still the process it looked at (its pidfd),
+bringing
 a job (its first packet, peeked) that cupsd is printing on that printer for
 that person, each job once. Before each job it looks at the printer again
 (Get-Printer-Attributes: device-uri, printer-op-policy,
@@ -1567,9 +1573,13 @@ person; as root it connects to the printer's socket (its other end must be
 root) and waits for the helper's `G` (30 s at most): the helper has looked at
 it. Then, before it reads any of the job, it becomes lp for good
 (only lp's group; all three uids and gids; setting root back must fail), not
-dumpable, opens the job's file, and walls itself in: Landlock (no files at
-all; a kernel without Landlock prints nothing), seccomp (reading, writing,
-waiting; nothing else) and its AppArmor profile. Backend →
+dumpable, changes to the job's AppArmor profile `zirah-remote-print-job`
+(the backend's without root's rights, and no process may read its /proc:
+every person's helper has one label, which reads backends before their go,
+and could otherwise reopen another's stdin through /proc/<pid>/fd/0; a
+backend that can't change prints nothing), opens the job's file, and walls
+itself in: Landlock (no files at all; a kernel without Landlock prints
+nothing) and seccomp (reading, writing, waiting; nothing else). Backend →
 shell `J` `{"job", "user", "title", "copies"}`, `D` and up to 64 KiB of the
 PDF each, `E`; shell → backend `R` `{"ok", "why"}`, the job done or aborted.
 The shell checks the user is its own and that it starts as a PDF, says

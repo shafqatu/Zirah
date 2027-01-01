@@ -23,3 +23,7 @@ deny capability net_admin,
 /usr/lib/cups/backend/zirah-remote Px,
 signal (send) set=(term, kill, hup) peer=zirah-remote-print,
 unix peer=(label=zirah-remote-print),
+# (and in the job's profile, once its printer's helper has said go; one rule
+# each: a unix rule's label takes no {,-job})
+signal (send) set=(term, kill, hup) peer=zirah-remote-print-job,
+unix peer=(label=zirah-remote-print-job),

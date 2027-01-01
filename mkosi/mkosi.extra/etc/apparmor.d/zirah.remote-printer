@@ -5,8 +5,10 @@
 # over IPP on cupsd's own socket, and its socket for cupsd's backend in
 # /run/zirah-remote-print, which it hands to the shell job by job. It looks at
 # the shell (its status) and at each backend that connects (its program,
-# namespaces, environment, AppArmor label) and at PID 1's namespaces, and
-# touches no process: no ptrace but reading, no process's memory.
+# namespaces, environment, AppArmor label), and knows the computer's own
+# namespaces by PID 1's root mount, which the backend's mount table must
+# have (anyone may read one), and its own user namespace. It touches no
+# process: no ptrace but reading the backend's, no process's memory.
 # Its unit's walls say the rest: CAP_CHOWN and CAP_SYS_PTRACE alone, no
 # network, no home, no devices.
 # --tidy (at start and after each connection) is the same program.
@@ -24,12 +26,13 @@ profile zirah-remote-printer /usr/libexec/zirah/zirah-remote-printer flags=(atta
 
   # Its printer's socket goes to lp
   capability chown,
-  # Reading a root process's /proc (the backend's, PID 1's namespaces): the
-  # kernel lets a process read another's only with all of that one's
-  # capabilities, or this one; only to read (below). AppArmor tells peers by
-  # label, not by pid, so "unconfined" (PID 1's) covers every unconfined
-  # process: taken over, this helper could read their status and environment,
-  # with no network and no bus to send them anywhere (the review's residual)
+  # Reading the backend's /proc while it's root (its program, user namespace,
+  # environment): the kernel lets a process read another's only with all of
+  # that one's capabilities, or this one; only to read, and only the
+  # backend's label (below). Nothing of any other process's takes it: the
+  # shell's status and every process's mount table are anyone's to read.
+  # (Once the backend has its go it's in zirah-remote-print-job, which lets no
+  # process read it: every person's helper has this one label.)
   capability sys_ptrace,
 
   # The shell's connection (systemd's), its printer's socket (made here) and cupsd's
@@ -53,11 +56,11 @@ profile zirah-remote-printer /usr/libexec/zirah/zirah-remote-printer flags=(atta
   /usr/share/zirah/remote/zirah-remote.ppd r,
 
   # Who connected (src/capture/trust.cpp): the shell's status, the backend's
-  # program, namespaces, environment and label, PID 1's namespaces; /usr's
-  # layers to know the backend's file
+  # program, user namespace (and its own), environment and label, the
+  # backend's and PID 1's mount tables (PID 1's root mount in the backend's);
+  # /usr's layers to know the backend's file
   @{PROC}/@{pid}/status r,
   @{PROC}/@{pid}/environ r,
-  @{PROC}/@{pid}/ns/mnt r,
   @{PROC}/@{pid}/ns/user r,
   @{PROC}/@{pid}/attr/current r,
   @{PROC}/@{pid}/attr/apparmor/current r,
@@ -69,7 +72,6 @@ profile zirah-remote-printer /usr/libexec/zirah/zirah-remote-printer flags=(atta
   /usr/lib/os-release r,
   /usr/lib/extension-release.d/{,*} r,
   ptrace (read) peer=zirah-remote-print,
-  ptrace (read) peer=unconfined,
   deny ptrace (trace),
   deny @{PROC}/*/mem rw,
 

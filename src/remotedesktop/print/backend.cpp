@@ -19,10 +19,14 @@
 //     (who can't make a connection as root); it waits there, as root and
 //     nothing read yet, until the helper has looked at it ('G')
 //   - then it's lp for good (its groups, group and user, all three ids), not
-//     dumpable, and walled in before it reads any of the job: no files at all
-//     (Landlock), no new sockets, programs or anything but reading, writing
-//     and waiting (seccomp), no new rights (no_new_privs); and its own
-//     AppArmor profile all along (zirah-remote-print)
+//     dumpable, in the job's own AppArmor profile (zirah-remote-print-job,
+//     which no zirah-remote-printer may read: every person's helper has the
+//     same label, and another's could otherwise reopen this one's stdin, the
+//     job, through /proc/<pid>/fd/0), and walled in before it reads any of
+//     the job: no files at all (Landlock), no new sockets, programs or
+//     anything but reading, writing and waiting (seccomp), no new rights
+//     (no_new_privs). Until then its own profile, zirah-remote-print, which
+//     the helper reads
 //
 // To the shell, one packet each (SOCK_SEQPACKET): 'J' and JSON {"job",
 // "user", "title", "copies"}, then 'D' and up to 64 KiB of the PDF, then
@@ -215,6 +219,41 @@ bool becomeLp(uid_t uid, gid_t gid)
     return setresuid(0, 0, 0) != 0 && setresgid(0, 0, 0) != 0;
 }
 
+// The job's own AppArmor profile from here on (zirah-remote-print-job): one
+// no zirah-remote-printer may read, as it could the backend's (to look at it
+// before its go). Only from zirah-remote-print, the profile the helper saw;
+// with AppArmor off (the helper then looked at no label) nothing to change.
+// Before no_new_privs, which would refuse the change
+bool jobProfile()
+{
+    const auto label = [] {
+        for (const char *at : {"/proc/self/attr/apparmor/current", "/proc/self/attr/current"}) {
+            const int fd = open(at, O_RDONLY | O_CLOEXEC);
+            if (fd < 0) continue;
+            char b[256];
+            const ssize_t n = read(fd, b, sizeof b - 1);
+            close(fd);
+            if (n <= 0) continue;
+            std::string l(b, size_t(n));
+            while (!l.empty() && (l.back() == '\n' || l.back() == '\0')) l.pop_back();
+            return l;
+        }
+        return std::string();
+    };
+    const std::string was = label();
+    if (was.rfind("zirah-remote-print ", 0) != 0) return was.empty() || was == "unconfined";
+    static const char kChange[] = "changeprofile zirah-remote-print-job";
+    bool changed = false;
+    for (const char *at : {"/proc/self/attr/apparmor/current", "/proc/self/attr/current"}) {
+        const int fd = open(at, O_WRONLY | O_CLOEXEC);
+        if (fd < 0) continue;
+        changed = write(fd, kChange, sizeof kChange - 1) == ssize_t(sizeof kChange - 1);
+        close(fd);
+        break;
+    }
+    return changed && label().rfind("zirah-remote-print-job ", 0) == 0;
+}
+
 // The helper's go ('G'): it looked at this process and it's cupsd's backend
 bool helperSaysGo(int sock)
 {
@@ -340,8 +379,8 @@ int main(int argc, char **argv)
         return kFailed;
     }
 
-    // From here on lp, and walled in, before anything of the job is read
-    if (!becomeLp(lpUid, lpGid)) {
+    // From here on lp, in the job's profile, and walled in, before anything of the job is read
+    if (!becomeLp(lpUid, lpGid) || !jobProfile()) {
         tell("ERROR", "Zirah Remote's printer couldn't wall itself in");
         return kFailed;
     }
