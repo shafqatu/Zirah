@@ -23,7 +23,8 @@ target_link_libraries(zirah-lend-plan PUBLIC Qt6::Core Qt6::Network PRIVATE ${LE
 add_executable(zirah-lendd service/main.cpp service/lendd.cpp service/lendd.h service/system.cpp service/system.h
                service/record.cpp service/record.h
                # Only the kernel-protected shell lends, only the protected lock unlocks (src/capture/trust.hpp)
-               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
+               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
+               ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
 target_compile_options(zirah-lendd PRIVATE -Wall -Wextra)
 target_link_libraries(zirah-lendd PRIVATE zirah-lend-plan Qt6::Core Qt6::DBus PkgConfig::LEND_SYSTEMD ${LEND_CRYPT_LIBRARY})
 install(TARGETS zirah-lendd RUNTIME DESTINATION libexec/zirah)

@@ -1,6 +1,7 @@
 #include "service.h"
 #include "appactivation.h"
 #include "app.h"
+#include "buscaller.h"
 #include "engine.h"
 #include "httputil.h"
 #include "opener.h"
@@ -46,8 +47,8 @@ void tellWorkflows(const QString &path)
     if (!i) return;
     const QDBusReply<QString> owner = i->serviceOwner(QStringLiteral("org.zirah.WorkflowsAgent"));
     if (!owner.isValid() || owner.value().isEmpty()) return;
-    const QDBusReply<uint> pid = i->servicePid(owner.value());
-    if (!pid.isValid() || !pid.value() || exeOf(pid.value()) != QLatin1String("/usr/libexec/zirah-workflows-agent")) return;
+    const zirah::BusCaller agent = zirah::busCallerOf(bus, owner.value());
+    if (!agent.known() || exeOf(agent.pid) != QLatin1String("/usr/libexec/zirah-workflows-agent")) return;
     QDBusMessage m = QDBusMessage::createTargetedSignal(owner.value(), kPath, QStringLiteral("org.zirah.Downloads"), QStringLiteral("Finished"));
     m << path;
     bus.send(m);
@@ -373,8 +374,7 @@ void Service::onClosed(uint id, uint)
 uint Service::callerPid() const
 {
     if (!calledFromDBus()) return 0;
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    return pid.isValid() ? pid.value() : 0;
+    return zirah::busCaller(connection(), message()).pid;   // 0 when the bus can't say
 }
 
 bool Service::callerIsFirefoxBridge() const
