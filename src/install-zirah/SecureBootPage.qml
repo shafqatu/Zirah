@@ -49,7 +49,7 @@ Item {
 
             Row {
                 width: parent.width
-                height: 254
+                height: Math.max(254, codeCard.height)
                 spacing: 20
                 // The computer's screen at the next start
                 Item {
@@ -122,10 +122,13 @@ Item {
                 }
                 // The code
                 Deep {
+                    id: codeCard
                     width: parent.width - 404 - 20
-                    height: 254
+                    // (taller when its words need it: German in a 960-wide window)
+                    height: Math.max(254, codeCol.y + codeCol.implicitHeight + 12 + 11 + Math.max(55, codeFoot.height + 14))
                     hue: Look.installHue
                     Column {
+                        id: codeCol
                         x: 20; y: 18
                         width: parent.width - 40
                         spacing: 10
@@ -153,9 +156,10 @@ Item {
                             font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                         }
                     }
-                    Rectangle { x: 20; y: parent.height - 66; width: parent.width - 40; height: 1; color: page.deep.track }
+                    Rectangle { x: 20; y: codeFoot.y - 11; width: parent.width - 40; height: 1; color: page.deep.track }
                     Row {
-                        x: 20; y: parent.height - 55
+                        id: codeFoot
+                        x: 20; y: parent.height - Math.max(55, height + 14)
                         width: parent.width - 40
                         spacing: 8
                         PathIcon { y: 1; size: 16; lineWidth: 2.2; path: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"; color: page.deep.text }

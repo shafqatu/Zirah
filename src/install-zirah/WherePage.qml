@@ -470,7 +470,8 @@ Item {
                 id: share
                 big: true
                 width: parent.width
-                height: 208
+                // (taller when a side's words under the disk take two lines, as in Arabic)
+                height: Math.max(208, 155 + Math.max(winLegend.implicitHeight, zirahLegend.implicitHeight) + 16)
                 // Shares of the disk: what's before Windows, Windows used, Windows' free room, start-up, Zirah, what's after
                 readonly property real pre: page.winStart / page.size
                 readonly property real wu: page.winUsed / page.size
@@ -560,19 +561,25 @@ Item {
                     }
                 }
                 Rectangle { x: 18; y: 145; width: parent.width - 36; height: 1; color: page.k.line }
+                // Each side's words in its own half, never over the other's
                 Column {
+                    id: winLegend
                     x: 18; y: 155
+                    width: (parent.width - 36 - 16) / 2
                     spacing: 2
                     Row {
                         spacing: 7
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: Look.square ? 0 : 2; color: Look.dsk.winUsed; border.width: Look.mono ? 1 : 0; border.color: Look.ink }
                         Text { text: qsTr("Windows keeps %1").arg(Setup.gb(page.winKeeps)); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                     }
-                    Text { text: qsTr("%1 of it used. Its own start-up part stays as it is.").arg(Setup.gb(page.winUsed)); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                           text: qsTr("%1 of it used. Its own start-up part stays as it is.").arg(Setup.gb(page.winUsed)); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 Column {
+                    id: zirahLegend
                     anchors.right: parent.right; anchors.rightMargin: 18
                     y: 155
+                    width: (parent.width - 36 - 16) / 2
                     spacing: 2
                     Row {
                         anchors.right: parent.right
@@ -582,6 +589,8 @@ Item {
                     }
                     Text {
                         anchors.right: parent.right
+                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
                         text: page.bootPart > 0 ? qsTr("Plus a 1 GB start-up part of its own, by the handle.") : qsTr("Its start files go beside Windows’ own.")
                         color: page.k.muted
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
