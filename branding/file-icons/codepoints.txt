@@ -1,0 +1,277 @@
+# Which character shows which sign (scripts/file-icons.py). The characters
+# are the ones eza 0.21 uses for its icons (read from its own table), and
+# lsd's and lf's for links; what eza shows each for is after the #.
+# A character once; a sign may have many.
+
+0E21E code               # .rvm, .rvmrc, gem, gemfile, gemspec, guardfile, …
+0E256 code               # class, jad, jar, java, war
+0E271 disc               # dmg, image, img, iso, qcow, qcow2, …
+0E275 magnet             # torrent
+0E28B ebook              # ebook, epub, mobi
+0E5FA folder-package     # .npm, node_modules, npm_cache
+0E5FB folder-git         # .git
+0E5FC folder-config      # .config, config, cron.d, cron.daily, cron.hourly, cron.minutely, …
+0E5FD folder-git         # .github
+0E5FF folder-link        # a link to a folder (eza)
+0E600 style              # styl, stylus
+0E603 style              # sass, scss
+0E606 code               # .python_history, constraints.txt, MANIFEST, MANIFEST.in, py, pyc, …
+0E60B data               # avro, json, json5, jsonc, properties, webmanifest
+0E60F template           # hbs, mustache
+0E610 build              # gulpfile.coffee, gulpfile.js, gulpfile.ls
+0E611 build              # gruntfile.coffee, gruntfile.js, gruntfile.ls
+0E615 config             # .clang-format, .clang-tidy, .htaccess, .htpasswd, .inputrc, .luacheckrc, …
+0E618 template           # ejs
+0E61C template           # twig
+0E61D code               # c++, cc, cp, cpp, cxx, h++, …
+0E61E code               # c, h, inl, m
+0E620 code               # lua, luac, luau
+0E623 picture            # favicon.ico
+0E624 code               # jl
+0E628 code               # cts, mts, ts, tsconfig.json
+0E62C lambda             # elm
+0E62D lambda             # eex, ex, exs, leex, mix.lock
+0E62F code               # cr
+0E630 lambda             # purs
+0E631 config             # pp
+0E632 lambda             # .emacs, el, elc
+0E633 document           # org
+0E634 code               # kt, kts
+0E637 code               # asm, s
+0E64B code               # cu
+0E650 container          # compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, Dockerfile, dockerfile, …
+0E652 editor             # .editorconfig, editorconfig
+0E655 lint               # .eslintignore, .eslintrc.cjs, .eslintrc.js, .eslintrc.json, .eslintrc.yaml, .eslintrc.yml
+0E65E code               # go, go.mod, go.sum, go.work
+0E65F game               # gd, godot, tres, tscn
+0E660 build              # build.gradle.kts, gradle, gradle.properties, gradlew, gradlew.bat, settings.gradle.kts
+0E662 graph              # gql, graphql
+0E664 template           # haml
+0E66E build              # Jenkinsfile
+0E673 build              # GNUmakefile, Makefile, makefile, Makefile.ac, Makefile.am, Makefile.in, …
+0E674 build              # pom.xml
+0E677 code               # nim, nimble, nims
+0E67A lambda             # .ocamlinit, .opam, dune, ml, mli, mll, …
+0E67E code               # pl, plx, pm, pod, t
+0E682 chip               # platformio.ini
+0E68A code               # r, rdata, rds
+0E68B code               # .rustfmt.toml, Cargo.lock, Cargo.toml, release.toml, rlib, rmeta, …
+0E697 markup             # svelte
+0E69B document           # bib, bst, cls, latex, ltx, sty, …
+0E6A7 package            # .yarnrc, yarn.lock
+0E6A8 data               # yaml, yml
+0E6A9 code               # build.zig.zon, zig
+0E6AC code               # v
+0E6AF lambda             # .fennelrc, fennelrc, fnl
+0E6B1 lambda             # rkt, scm, sld, ss
+0E6B2 data               # toml
+0E6B4 lint               # .prettierignore, .prettierrc
+0E70C build              # sln
+0E70E phone              # android, apk
+0E715 package            # .condarc, conda
+0E718 code               # .node_repl_history, node
+0E71E package            # .npmignore, .npmrc, npm-shrinkwrap.json, npmrc, package-lock.json, package.json
+0E721 game               # unity, unity3d
+0E737 code               # scala
+0E73B template           # erb, rubydoc, slim
+0E73D code               # composer.json, composer.lock, phar, php, php.ini
+0E749 style              # css
+0E74E code               # cjs, js, jsconfig.json, mjs
+0E755 code               # swift
+0E758 style              # less
+0E764 editor             # .atom
+0E768 lambda             # clj
+0E76A lambda             # cljs
+0E76D database           # rdb
+0E76F package            # bun.lockb
+0E775 code               # groovy, gvy
+0E777 lambda             # cabal, hs, lhs
+0E77B cloud              # heroku.yml, Procfile
+0E77D package            # deb
+0E794 build              # cmake, CMakeLists.txt
+0E798 code               # dart
+0E7A7 lambda             # fs, fsi, fsproj, fsx
+0E7AA editor             # sublime-build, sublime-keymap, sublime-menu, sublime-options, sublime-package, sublime-project, …
+0E7AF code               # d, di
+0E7B1 lambda             # erl, hrl
+0E7B4 vector             # ai
+0E7B5 editor             # .idea, iml
+0E7B8 layers             # psb, psd
+0E7BA markup             # jsx, tsx
+0E7BB package            # rpm
+0E7C4 database           # db3, s3db, sl3, sqlite, sqlite3
+0E7C5 editor             # .gvimrc, .ideavimrc, .viminfo, .vimrc, _gvimrc, _vimrc, …
+0E80F notebook           # ipynb
+0E81E editor             # vi
+0E838 editor             # .nanorc
+0E847 document           # norg
+0E8D1 code               # vala
+0EAB0 calendar           # ical, icalendar, ics, ifb
+0EABE chip               # brd, gbl, gbo, gbp, gbr, gbs, …
+0EAE6 plugin             # xpi
+0EAE8 program            # app, bin, elf, hi, o
+0EAFA certificate        # cert, crt
+0EB11 key                # key, p12, pem, pfx
+0EB29 package            # pkg
+0EB2C program            # out
+0EB9C library            # dll, lbr, lib
+0EBA2 service            # service
+0EBBA diagram            # drawio
+0EBC4 program            # bat, com, exe
+0EBC7 shell              # ps1, psd1, psm1
+0EBC8 shell-config       # tmux, tmux.conf, tmux.conf.local
+0EBD1 app-entry          # desktop
+0EBE5 config             # .exercism
+0EDCA people             # AUTHORS, AUTHORS.txt
+0EE72 palette            # index.theme
+0F001 audio              # aac, aif, aifc, aiff, alac, ape, …
+0F003 email              # eml
+0F016 file               # a file without an ending (eza)
+0F023 lock               # .parentlock, group, gshadow, lck, LOCK, lock, …
+0F02D licence            # COPYING, COPYRIGHT, LICENCE, LICENCE.md, LICENCE.txt, license, …
+0F031 font               # bdf, eot, flc, flf, fnt, fon, …
+0F03D video              # 3g2, 3gp, 3gp2, 3gpp, 3gpp2, avi, …
+0F076 magnet             # magnet
+0F09E news               # rss
+0F0AC build              # Earthfile
+0F0AD build              # configure, dune-project, justfile, Justfile
+0F0F4 code               # coffee
+0F108 folder-desktop     # Desktop
+0F115 folder             # a folder (eza)
+0F121 template           # asp
+0F127 link-broken        # a broken link (lf)
+0F129 info               # info, nfo
+0F13B web                # htm, html, shtml, xhtml
+0F15B file               # a file eza doesn't know (eza)
+0F15C text               # rst, rtf, txt
+0F179 config             # ._DS_Store, .CFUserTextEncoding, .DS_Store, apple, applescript, bundle, …
+0F17A package            # cab, cmd, msi, windows
+0F17C library            # a, ko, so
+0F18D log                # log, LOG
+0F1B6 game               # acf
+0F1C0 database           # db, dconf, dump, ldb, mdb, odb, …
+0F1C1 pdf                # pdf
+0F1C2 document           # djv, djvu, doc, docm, docx, gdoc
+0F1C3 spreadsheet        # csv, gsheet, tsv, xlr, xls, xlsm, …
+0F1C4 slides             # gslides, pps, ppsx, ppt, pptx
+0F1C5 picture            # arw, avif, bmp, cbr, cbz, cr2, …
+0F1D3 git                # .git-blame-ignore-revs, .gitattributes, .gitconfig, .gitignore, .gitignore_global, .gitmodules, …
+0F1F8 trash              # .Trash
+0F1FA template           # cshtml, razor
+0F23E safe               # kdb, kdbx
+0F296 git                # .gitlab-ci.yml
+0F298 document           # gform
+0F2D0 window             # ui
+0F303 build              # .SRCINFO, PKGBUILD
+0F30D build              # ebuild
+0F313 build              # flake.lock, nix
+0F336 cube               # fcbak, fcmacro, fcmat, fcparam, fcscript, fcstd, …
+0F338 layers             # xcf
+0F33C video              # kdenlive, kdenlive-layoutsrc, kdenliverc, kdenlivetitle
+0F33D layers             # kpp, kra, kritadisplayrc, kritarc, krz
+0F34B chip               # ino
+0F34C chip               # fp-info-cache, fp-lib-table, kicad_dru, kicad_mod, kicad_pcb, kicad_prl, …
+0F34E cube               # scad
+0F351 cube               # PrusaSlicer.ini, PrusaSlicerGcodeViewer.ini
+0F355 window             # bspwmrc
+0F359 window             # hypridle.conf, hyprland.conf, hyprlock.conf, hyprpaper.conf
+0F35A window             # i3blocks.conf, i3status.conf
+0F35B window             # jwmrc
+0F35E window             # xmobarrc, xmobarrc.hs, xmonad.hs
+0F362 window             # .gtkrc-2.0, gresource, gtkrc
+0F363 window             # lxde-rc.xml
+0F364 window             # lxqt.conf
+0F367 window             # weston.ini
+0F36E config             # mpv.conf
+0F370 email              # msf
+0F373 window             # cantorrc, kalgebrarc, kdeglobals
+0F375 window             # qml, qrc, qss, qt5ct.conf, qt6ct.conf, QtProject.conf
+0F378 spreadsheet        # fods, ods
+0F379 vector             # fodg, odg
+0F37A slides             # fodp, odp
+0F37B formula            # odf
+0F37C document           # fodt, odt
+0F37F document           # typ
+0F410 archive            # 7z, ar, arj, br, bz, bz2, …
+0F43A clock              # localtime, timezone
+0F440 diff               # diff, patch
+0F462 env                # .envrc, env
+0F481 link               # a link (lsd, lf)
+0F482 folder-link        # a link to a folder (lsd)
+0F489 shell              # a.out, awk, bash, bats, csh, fish, …
+0F48A markdown           # jmd, markdown, md, mkd, rdoc, rmd
+0F49B cache              # cache
+0F4AE people             # CODE_OF_CONDUCT, CODE_OF_CONDUCT.md
+F00A2 code               # hc
+F00AB cube               # blend
+F00BA readme             # README, readme, README.md
+F0172 lambda             # lisp
+F019A text               # cow
+F01A7 cube               # 3mf, fbx, obj, ply, stl, wrl, …
+F01DA download           # crdownload, download, fdmdownload, part
+F01F0 folder-mail        # Mail
+F024C folder-people      # Contacts
+F024D folder-downloads   # Downloads
+F024F folder-pictures    # Pictures
+F027C update             # renovate.json
+F0306 key                # id_dsa, id_ecdsa, id_ecdsa_sk, id_ed25519, id_ed25519_sk, id_rsa
+F031B code               # cs, csproj, csx
+F035B chip               # sv, svh, vhdl
+F0483 shield             # SECURITY, SECURITY.md
+F04C6 lint               # .codespellrc
+F0559 vector             # eps, ps, svg
+F0565 checksum           # md5, sha1, sha224, sha256, sha384, sha512
+F057C config             # vlcrc
+F05C0 markup             # opml, xml, xul
+F05CA translation        # mo, po, pot, qm
+F0673 window             # xaml
+F069D folder-star        # Favorites
+F06A9 robot              # robots.txt
+F06D3 code               # tbc, tcl
+F06E2 git                # .pre-commit-config.yaml
+F072B build              # webpack.config.js
+F0774 build              # ninja
+F07E1 game               # nsp, xci
+F0844 markup             # vue
+F08AC folder-key         # .ssh, pam.d, ssh, sudoers.d
+F08C0 key                # authorized_keys, known_hosts
+F08F2 audio              # mid
+F099D signature          # age, asc, gpg
+F09A5 code               # gleam
+F0A16 subtitles          # ass, lrc, sbt, srt, ssa, sub
+F0A1B video              # tape, vhs
+F0A1E plugin             # vsix
+F0AF4 cube               # gcode
+F0B45 chip               # sch, schdoc
+F0BC4 key                # kbx
+F0CB9 playlist           # cue, m3u, m3u8, pls
+F0DD6 key                # pub
+F0EEB cube               # 123dx, 3dm, brep, catpart, catproduct, dwg, …
+F0F70 audio              # sf2, sfz
+F0FCE folder-videos      # Movies
+F1049 graph              # dot, gv
+F1062 cloud              # tf, tfstate, tfvars
+F10B5 folder-home        # home
+F1106 config             # .nuxtrc
+F1116 package            # Brewfile, Brewfile.lock.json
+F1183 shell-config       # .aliases, .bash_aliases, .bash_history, .bash_logout, .bash_profile, .bashrc, …
+F11F6 cloud              # .gcloudignore
+F121A code               # f, f90, for
+F12A7 chip               # hex
+F1359 folder-music       # Music
+F1393 game               # gba, z64
+F147B code               # sal, sr
+F179E folder-hidden      # hidden
+F19C3 signature          # sig, signature
+100000 folder-documents  # Documents (Zirah's eza theme)
+100001 folder-templates  # Templates (Zirah's eza theme)
+100002 folder-public     # Public (Zirah's eza theme)
+100003 folder-code       # Projects, src (Zirah's eza theme)
+100004 folder-bin        # bin (Zirah's eza theme)
+100005 folder-cache      # .cache (Zirah's eza theme)
+100006 folder-screenshots  # Screenshots (Zirah's eza theme)
+100007 folder-build      # dist (Zirah's eza theme; not build, often a script)
+100008 folder-test       # tests (Zirah's eza theme; not test, often a program)
+100009 folder-fonts      # fonts, .fonts (Zirah's eza theme)
+10000A folder-apps       # applications (Zirah's eza theme)
+10000B folder-backups    # Backups (Zirah's eza theme)
