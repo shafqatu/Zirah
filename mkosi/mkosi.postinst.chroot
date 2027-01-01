@@ -39,6 +39,9 @@ update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /
 # in PATH and has nothing else, so no command of /usr/bin is covered.
 ln -sf /usr/bin/fdfind /usr/local/bin/fd
 ln -sf /usr/bin/batcat /usr/local/bin/bat
+# The editor stays nano: micro (Handy extras) puts itself forward as `editor`
+# at the same priority and would win (git, crontab -e, visudo, sensible-editor)
+[ -x /bin/nano ] && update-alternatives --set editor /bin/nano
 # fzf's keys (Ctrl+R, Ctrl+T, Alt+C, **<Tab>) and zoxide's z and zi, as their
 # own commands write them, read by Zirah's zsh and bash settings; made here so
 # they match the programs' versions and no shell runs them at every start

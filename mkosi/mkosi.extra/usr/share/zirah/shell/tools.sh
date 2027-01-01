@@ -45,8 +45,11 @@ fi
 : "${FZF_DEFAULT_COMMAND:=fd --type f --hidden --follow --exclude .git}"
 : "${FZF_CTRL_T_COMMAND:=$FZF_DEFAULT_COMMAND}"
 : "${FZF_ALT_C_COMMAND:=fd --type d --hidden --follow --exclude .git}"
-: "${FZF_CTRL_T_OPTS:=--preview 'batcat --color=always --style=numbers --line-range=:200 -- {} 2>/dev/null'}"
-: "${FZF_ALT_C_OPTS:=--preview 'eza --tree --level=2 --color=always --icons=never -- {} 2>/dev/null'}"
+# (set with if, not ${…:=…}: the } of fzf's {} would end the ${ early)
+[ -n "${FZF_CTRL_T_OPTS-}" ] ||
+    FZF_CTRL_T_OPTS="--preview 'batcat --color=always --style=numbers --line-range=:200 -- {} 2>/dev/null'"
+[ -n "${FZF_ALT_C_OPTS-}" ] ||
+    FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons=never -- {} 2>/dev/null'"
 export FZF_DEFAULT_COMMAND FZF_CTRL_T_COMMAND FZF_ALT_C_COMMAND FZF_CTRL_T_OPTS FZF_ALT_C_OPTS
 _fzf_compgen_path() { fd --hidden --follow --exclude .git . "$1"; }
 _fzf_compgen_dir() { fd --type d --hidden --follow --exclude .git . "$1"; }
