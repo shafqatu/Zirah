@@ -282,56 +282,73 @@ Item {
             radius: Look.ir + 2
             color: Look.card
             border.width: 1; border.color: Look.cardBorder
-            Column {
-                x: 14; y: 12; width: parent.width - 28
-                spacing: 4
-                Text { text: qsTr("WHAT IT CAN USE"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8; bottomPadding: 4 }
-                Repeater {
-                    model: [
-                        ["windows", "window", qsTr("Windows on your screen"), qsTr("Like any app’s")],
-                        ["sound", "sound", qsTr("Sound"), qsTr("The top bar shows the microphone")],
-                        ["gpu", "chip", qsTr("Graphics acceleration"), qsTr("For 3D, CAD and video apps")],
-                        ["network", "globe", qsTr("Going online"), qsTr("Through the app firewall")],
-                        ["usb", "usb", qsTr("USB and serial devices"), qsTr("Off: it can’t see what you plug in")],
-                        ["x11", "layers", qsTr("Apps that need X11"), qsTr("KiCad, Vivado, older Quartus")],
-                        ["licence", "key", qsTr("This computer’s network ID"), qsTr("For licences tied to this computer")],
-                        ["admin", "shield", qsTr("Admin inside the box"), qsTr("sudo works inside the box only")]
-                    ]
-                    delegate: Item {
-                        required property var modelData
-                        width: parent.width; height: 34
-                        Rectangle {
-                            width: 26; height: 26; radius: Look.square ? 0 : 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Look.iconBg; border.width: Look.mono ? 1 : 0; border.color: Look.ink
-                            PathIcon { anchors.centerIn: parent; path: Look.icons[modelData[1]]; size: 15; lineWidth: 2.2; color: Theme.c.text }
-                        }
-                        Column {
-                            x: 36; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 36 - 52
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData[2]; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium }
-                            Text {
-                                width: parent.width; elide: Text.ElideRight
-                                text: modelData[0] === "usb" && page.uses.usb
-                                      ? (page.hw.computer ? qsTr("Probes, cables and serial ports")
-                                                          : page.hw.strict ? qsTr("Turns it on for this computer (an administrator)") : qsTr("Turns it on for this computer"))
-                                    : modelData[0] === "x11" && !Boxes.x11Available ? qsTr("Not in this copy of Zirah")
-                                    : modelData[0] === "x11" && page.uses.x11
-                                      ? (page.uses.windows ? qsTr("Their own X server, in this box only") : qsTr("Needs Windows on your screen"))
-                                    : modelData[0] === "licence" && page.uses.licence
-                                      ? (page.uses.network ? qsTr("%1 · %2 inside it").arg(page.licenceId.mac).arg(page.licenceId.hostname) : qsTr("Needs Going online"))
-                                    : modelData[3]
-                                color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
+            // (its rows scroll inside it in a window too short for them all: a small
+            // screen at 150 %, 960 × 566 between the top bar and the bottom)
+            Flickable {
+                id: usesFlick
+                x: 14; y: 12; width: parent.width - 28; height: parent.height - 18
+                contentWidth: width
+                contentHeight: usesCol.implicitHeight
+                clip: contentHeight > height + 0.5
+                interactive: contentHeight > height + 0.5
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: usesCol
+                    width: usesFlick.width
+                    spacing: 4
+                    Text { text: qsTr("WHAT IT CAN USE"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8; bottomPadding: 4 }
+                    Repeater {
+                        model: [
+                            ["windows", "window", qsTr("Windows on your screen"), qsTr("Like any app’s")],
+                            ["sound", "sound", qsTr("Sound"), qsTr("The top bar shows the microphone")],
+                            ["gpu", "chip", qsTr("Graphics acceleration"), qsTr("For 3D, CAD and video apps")],
+                            ["network", "globe", qsTr("Going online"), qsTr("Through the app firewall")],
+                            ["usb", "usb", qsTr("USB and serial devices"), qsTr("Off: it can’t see what you plug in")],
+                            ["x11", "layers", qsTr("Apps that need X11"), qsTr("KiCad, Vivado, older Quartus")],
+                            ["licence", "key", qsTr("This computer’s network ID"), qsTr("For licences tied to this computer")],
+                            ["admin", "shield", qsTr("Admin inside the box"), qsTr("sudo works inside the box only")]
+                        ]
+                        delegate: Item {
+                            required property var modelData
+                            width: parent.width; height: 34
+                            Rectangle {
+                                width: 26; height: 26; radius: Look.square ? 0 : 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: Look.iconBg; border.width: Look.mono ? 1 : 0; border.color: Look.ink
+                                PathIcon { anchors.centerIn: parent; path: Look.icons[modelData[1]]; size: 15; lineWidth: 2.2; color: Theme.c.text }
                             }
-                        }
-                        Toggle {
-                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                            enabled: (modelData[0] !== "licence" || (page.licenceId.mac || "") !== "") && (modelData[0] !== "x11" || Boxes.x11Available)
-                            checked: page.uses[modelData[0]]
-                            onToggled: (on) => { const u = Object.assign({}, page.uses); u[modelData[0]] = on; page.uses = u }
+                            Column {
+                                x: 36; anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 36 - 52
+                                Text { width: parent.width; elide: Text.ElideRight; text: modelData[2]; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium }
+                                Text {
+                                    width: parent.width; elide: Text.ElideRight
+                                    text: modelData[0] === "usb" && page.uses.usb
+                                          ? (page.hw.computer ? qsTr("Probes, cables and serial ports")
+                                                              : page.hw.strict ? qsTr("Turns it on for this computer (an administrator)") : qsTr("Turns it on for this computer"))
+                                        : modelData[0] === "x11" && !Boxes.x11Available ? qsTr("Not in this copy of Zirah")
+                                        : modelData[0] === "x11" && page.uses.x11
+                                          ? (page.uses.windows ? qsTr("Their own X server, in this box only") : qsTr("Needs Windows on your screen"))
+                                        : modelData[0] === "licence" && page.uses.licence
+                                          ? (page.uses.network ? qsTr("%1 · %2 inside it").arg(page.licenceId.mac).arg(page.licenceId.hostname) : qsTr("Needs Going online"))
+                                        : modelData[3]
+                                    color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
+                                }
+                            }
+                            Toggle {
+                                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                enabled: (modelData[0] !== "licence" || (page.licenceId.mac || "") !== "") && (modelData[0] !== "x11" || Boxes.x11Available)
+                                checked: page.uses[modelData[0]]
+                                onToggled: (on) => { const u = Object.assign({}, page.uses); u[modelData[0]] = on; page.uses = u }
+                            }
                         }
                     }
                 }
+            }
+            ScrollBar {
+                flickable: usesFlick
+                anchors.right: parent.right; anchors.rightMargin: 1
+                anchors.top: usesFlick.top; anchors.bottom: usesFlick.bottom
             }
         }
 

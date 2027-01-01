@@ -76,9 +76,12 @@ Item {
                     width: parent.width - 132 - 262 - 44
                     spacing: 5
                     Row {
+                        // (within its column: longer words are cut short, not over Memory beside it)
+                        width: parent.width
                         spacing: 8
-                        Text { text: qsTr("Processor"); color: page.deep.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                        Text { id: cpuHead; text: qsTr("Processor"); color: page.deep.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                         Text {
+                            width: Math.max(0, Math.min(implicitWidth, parent.width - cpuHead.width - 8)); elide: Text.ElideRight
                             text: qsTr("%1% of %2 cores, last minute").arg(Math.round(page.totals.cpu || 0)).arg(page.totals.cores || 1)
                             color: page.deep.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                         }
