@@ -314,17 +314,19 @@ void Service::storeUpdates(uint uid)
 
 // ---- Who asks ----------------------------------------------------------------------
 
-bool Service::caller(uint *uid, uint *pid)
+bool Service::caller(uint *uid, zirah::BusCaller *out)
 {
-    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
-    const QDBusReply<uint> number = connection().interface()->servicePid(message().service());
-    *uid = who.isValid() ? who.value() : uint(-1);
-    if (pid) *pid = number.isValid() ? number.value() : 0;
+    // Its user and process in one answer from the bus: uid(-1) and pid 0 when
+    // it can't say (the caller left already), and nobody is refused
+    const zirah::BusCaller who = zirah::busCaller(connection(), message());
+    *uid = who.uid;
+    if (out) *out = who;
     // A program in walls has its own view of who's who on this computer (a
-    // user namespace): apps in lockers can't read the diary, not even their own
+    // user namespace): apps in lockers can't read the diary, not even their own.
+    // What /proc says is the caller's only while its pidfd says the pid is still its own.
     static const QString ours = link(QStringLiteral("/proc/1/ns/user"));
-    const bool here = number.isValid() && !ours.isEmpty() && link(QStringLiteral("/proc/%1/ns/user").arg(number.value())) == ours;
-    if (who.isValid() && here && isPerson(*uid)) return true;
+    const bool here = who.known() && !ours.isEmpty() && link(QStringLiteral("/proc/%1/ns/user").arg(who.pid)) == ours && who.stillThere();
+    if (here && isPerson(*uid)) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("The diary is for the people of this computer."));
     return false;
 }
@@ -447,9 +449,10 @@ void Service::Clear(const QString &key)
 
 bool Service::travels(uint *uid)
 {
-    uint pid = 0;
-    if (!caller(uid, &pid)) return false;
-    if (zirah_trust::runs_plainly(pid_t(pid), "/usr/libexec/zirah/zirah-travel-engine")) return true;
+    zirah::BusCaller sender;
+    if (!caller(uid, &sender)) return false;
+    // (and the pid still the caller's once /proc was read)
+    if (zirah_trust::runs_plainly(pid_t(sender.pid), "/usr/libexec/zirah/zirah-travel-engine") && sender.stillThere()) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("This is travel mode’s."));
     return false;
 }
@@ -498,8 +501,9 @@ bool Service::fromWalls(uint pid, const QString &id)
 // word (its group, src/capture/trust.hpp); the others are known by their file.
 void Service::Report(const QString &json)
 {
-    uint uid = 0, pid = 0;
-    if (!caller(&uid, &pid)) return;
+    uint uid = 0;
+    zirah::BusCaller sender;   // (one answer for every check of who it is)
+    if (!caller(&uid, &sender)) return;
     const QJsonObject o = QJsonDocument::fromJson(json.toUtf8()).object();
     const QString type = o.value(QLatin1String("type")).toString();
     QString key = o.value(QLatin1String("key")).toString();
@@ -523,7 +527,7 @@ void Service::Report(const QString &json)
 
     // A Windows app's own walls tell that it closed by itself (src/windows/wall.cpp):
     // no window of it and no report of the system's says so
-    if (type == QLatin1String("crash") && key.startsWith(QLatin1String("windows:")) && fromWalls(pid, key.mid(8))) {
+    if (type == QLatin1String("crash") && key.startsWith(QLatin1String("windows:")) && fromWalls(sender.pid, key.mid(8)) && sender.stillThere()) {
         const qint64 ms = now.toMSecsSinceEpoch(), from = o.value(QLatin1String("from")).toInteger(), gone = o.value(QLatin1String("gone")).toInteger(),
                      run = o.value(QLatin1String("run")).toInteger();
         if (from > ms || ms - from > 60 * 60 * 1000) return sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("When?"));
@@ -535,7 +539,7 @@ void Service::Report(const QString &json)
 
     static const QSet<QString> desktop{QStringLiteral("open"), QStringLiteral("closed"), QStringLiteral("device"), QStringLiteral("password"), QStringLiteral("crash")};
     if (desktop.contains(type)) {
-        if (!zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop says this."));
+        if (!zirah::callerIsProtected(sender, zirah_trust::protected_program::shell)) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop says this."));
         if (type == QLatin1String("open")) {
             if (p->open.contains(key)) return;
             p->open.insert(key, {now, now, name, icon, message().service()});
@@ -560,7 +564,8 @@ void Service::Report(const QString &json)
         return tell(uid);
     }
 
-    const auto runs = [pid](const char *program) { return zirah_trust::runs_plainly(pid_t(pid), program); };
+    // (and the pid still the caller's once /proc was read)
+    const auto runs = [&sender](const char *program) { return zirah_trust::runs_plainly(pid_t(sender.pid), program) && sender.stillThere(); };
     if (type == QLatin1String("file")) {
         // (handed on by `zirah-diary file`, from the file chooser and from what opens files: src/common/diarytell.h)
         if (!runs("/usr/bin/zirah-diary")) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the diary’s own program says this."));
