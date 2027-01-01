@@ -1,4 +1,5 @@
 #include "service.h"
+#include "../common/buscaller.h"
 #include "../common/protectedcaller.h"
 
 #include "channel.h"
@@ -32,7 +33,22 @@
 namespace
 {
 const QString kErr = QStringLiteral("org.zirah.Cast.Error.");
+// Control Panel: it may turn casting on or off (SetOn), beside the shell
+[[maybe_unused]] const char *const kControlPanel = "/usr/bin/zirah-control-panel";
 constexpr int kIdleMs = 90 * 1000;   // nothing to do for this long: quit (D-Bus starts it again)
+
+// The caller's pid is still its own: the process the bus's pidfd refers to
+// hasn't ended, so /proc/<pid> was the caller's (as the widget host checks
+// Control Panel; none without the bus's pidfd)
+[[maybe_unused]] bool stillThere(const zirah::BusCaller &c)
+{
+    if (!c.known() || c.fd() < 0) return false;
+    QFile info(QStringLiteral("/proc/self/fdinfo/%1").arg(c.fd()));
+    if (!info.open(QIODevice::ReadOnly)) return false;
+    for (const QByteArray &line : info.readAll().split('\n'))   // (readAll: a /proc file says its size is 0)
+        if (line.startsWith("Pid:")) return line.mid(4).trimmed().toLong() == long(c.pid);
+    return false;
+}
 
 QString json(const QJsonValue &v)
 {
@@ -47,6 +63,11 @@ CastService::CastService(QObject *parent)
 {
     // Control Panel › Casting's switch (off: nothing below looks or connects)
     m_on = config().value(QLatin1String("on")).toBool(true);
+#ifdef ZIRAH_HAVE_TRUST
+    // …which only Control Panel and the shell turn (callerMaySwitch): known
+    // after an add-on joins too
+    zirah_trust::remember_system_file(kControlPanel);
+#endif
     connect(m_discovery, &Discovery::changed, this, [this] {
         // Each Google Cast device found gets the genuine-device check once
         if (m_on)
@@ -114,6 +135,7 @@ bool CastService::refusedOff()
 
 void CastService::SetOn(bool on)
 {
+    if (!callerMaySwitch()) return;
     if (on == m_on) return;
     m_on = on;
     QJsonObject o = config();
@@ -435,6 +457,27 @@ bool CastService::callerIsShell() const
 #else
     return false;
 #endif
+}
+
+bool CastService::callerMaySwitch()
+{
+    if (!calledFromDBus()) return true;
+    // One answer from the bus for every check: a caller it can't name is nobody
+    const zirah::BusCaller caller = connection().interface() ? zirah::busCaller(connection(), message()) : zirah::BusCaller();
+    if (caller.known()) {
+#ifdef ZIRAH_HAVE_TRUST
+        // The shell can't be looked at (not dumpable): the group it keeps says it
+        if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return true;
+        if (stillThere(caller) && zirah_trust::runs(pid_t(caller.pid), kControlPanel)) {
+            const std::string why = zirah_trust::distrust(pid_t(caller.pid), kControlPanel);
+            if (why.empty() && stillThere(caller)) return true;   // (still that very process after /proc was read)
+            if (!why.empty()) qWarning("cast: not trusting %s (pid %u): it %s", kControlPanel, caller.pid, why.c_str());
+        }
+#endif
+    }
+    qWarning("cast: SetOn refused: not Control Panel or the desktop (%s)", qPrintable(message().service()));
+    sendError(QStringLiteral("Refused"), QStringLiteral("Only Control Panel › Casting turns casting on or off."));
+    return false;
 }
 
 QString CastService::CastStream(const QString &screen, const QDBusUnixFileDescriptor &fd, const QString &what, const QString &title,

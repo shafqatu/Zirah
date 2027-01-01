@@ -5,7 +5,8 @@
 //                                  and refused when the nonce or the TLS certificate is swapped
 //   zirah-cast-tests units        protobuf, WebVTT shifting, ffprobe JSON and the plans,
 //                                  Miracast's RTSP side going away with a display connected,
-//                                  and Control Panel › Casting's switch (in this test's own home)
+//                                  and Control Panel › Casting's switch (in this test's own home;
+//                                  refused over the bus to anyone but Control Panel and the desktop)
 #include "deviceauth.h"
 #include "media.h"
 #include "miracast/wfd.h"
@@ -13,6 +14,9 @@
 #include "service.h"
 
 #include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QDir>
@@ -152,6 +156,34 @@ void castingSwitch()
     }
 }
 
+// Only Control Panel and the shell turn casting on or off: asked over the
+// bus by anyone else (this test, on a connection of its own), SetOn is
+// refused and nothing changes, in the service or in cast.json
+void switchOnlyFromOwn()
+{
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/cast.json");
+    CastService svc;
+    if (!svc.registerOnBus()) {
+        check(false, "casting's switch: the service is on this test's bus");
+        return;
+    }
+    const bool before = svc.On();
+    const QByteArray file = read(path);
+    QDBusConnection other = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("someone-else"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Cast"), QStringLiteral("/org/zirah/Cast"),
+                                                    QStringLiteral("org.zirah.Cast"), QStringLiteral("SetOn"));
+    m << !before;
+    const QDBusPendingCall call = other.asyncCall(m, 5000);
+    waitFor([&] { return call.isFinished(); }, 6000);
+    const QDBusMessage reply = call.reply();
+    check(other.isConnected() && reply.type() == QDBusMessage::ErrorMessage && reply.errorName() == QLatin1String("org.zirah.Cast.Error.Refused")
+              && svc.On() == before && read(path) == file,
+          "casting's switch: refused over the bus to anyone but Control Panel and the desktop; nothing changes");
+    QDBusConnection::disconnectFromBus(QStringLiteral("someone-else"));
+    QDBusConnection::sessionBus().unregisterService(QStringLiteral("org.zirah.Cast"));
+    QDBusConnection::sessionBus().unregisterObject(QStringLiteral("/org/zirah/Cast"));
+}
+
 void miracastGoes()
 {
     // A free port on this computer's own address
@@ -268,6 +300,7 @@ int units()
           "4K HEVC: converted for a first Chromecast, as it is for Google TV");
     miracastGoes();
     castingSwitch();
+    switchOnlyFromOwn();
     return failures ? 1 : 0;
 }
 }

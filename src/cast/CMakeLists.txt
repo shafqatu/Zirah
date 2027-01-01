@@ -41,7 +41,7 @@ qt_add_executable(zirah-cast
     main.cpp
     service.cpp service.h
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
-    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
+    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
 )
 target_include_directories(zirah-cast PRIVATE ${CMAKE_SOURCE_DIR}/capture)
 target_compile_definitions(zirah-cast PRIVATE ZIRAH_HAVE_TRUST)
@@ -76,6 +76,7 @@ endif()
 # Tests (not installed): tests/casttests.cpp and the pretend TV tests/fakecast.py
 # (with the service itself, for Control Panel › Casting's switch; without the
 # shell's check, so nothing in the tests can cast the screen)
-qt_add_executable(zirah-cast-tests tests/casttests.cpp service.cpp service.h)
+qt_add_executable(zirah-cast-tests tests/casttests.cpp service.cpp service.h
+                  ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
 target_include_directories(zirah-cast-tests PRIVATE ${CMAKE_SOURCE_DIR}/capture)
 target_link_libraries(zirah-cast-tests PRIVATE zirah-cast-core)

@@ -11,7 +11,8 @@
 //   On() → b, SetOn(b on)              Control Panel › Casting's switch, kept in cast.json ("on"; none
 //                                      there is on, as before the switch was). Off: nothing is looked
 //                                      for and no screen is listed or checked, every cast is refused
-//                                      (.Off) and the ones going stop, so their firewall doors close
+//                                      (.Off) and the ones going stop, so their firewall doors close.
+//                                      SetOn only from Control Panel and the shell (.Refused otherwise)
 //   Screens() → s                      [{id, kind, name, model, status, genuine: "yes"|"no"|"unknown",
 //                                        video, group, casting}]
 //   Status() → s                       {on, looking, sessions: [GoogleCastSession::status()...], wifiDirect}
@@ -99,6 +100,8 @@ class CastService : public QObject, protected QDBusContext
     GoogleCastSession *session(const QString &id);
     GoogleCastSession *open(const QString &screenId, const QVariantMap &options);
     bool callerIsShell() const;
+    /** SetOn's caller is Control Panel or the shell; anyone else is refused (and told) */
+    bool callerMaySwitch();
     /** Casting is off: says so to the caller (true) */
     bool refusedOff();
     /** ~/.config/zirah/cast.json, read whole; written back whole, so each key keeps what others put */
