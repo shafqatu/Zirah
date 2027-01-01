@@ -1613,8 +1613,14 @@ checks skipped as a changed app's would be (`Session::skip_own_checks`;
 both ways, print and send STARTs and DATA from the start and mid-way, a drop,
 the older apps' CLIPBOARD and a come-back, for each rule (`desk::RULED`, so a
 new part without a row fails) and for files both ways off; each stopped way
-must be stopped with the contract's word, every other way must go. It fails
-both ways with the fixes taken out. `send_waits` there tries the Send-to
+must be stopped with the contract's word, every other way must go. A
+picture from the app is 3 MB on a stream of the check's own, so the app's
+end sees whether the door stopped it or read it all, and one more is sent
+half before the rules change and half after, which only the desk's own gate
+can hold. It fails both ways with the fixes taken out, and with either
+picture gate taken out (the door's fails the copy-to and clipboard rows'
+pictures from the start, coming back and mid-way; the desk's, the same rows'
+picture sent across the change). `send_waits` there tries the Send-to
 waits on a clock 60 times shorter.
 
 **Where they're written.** The line never writes a file: it relays one file

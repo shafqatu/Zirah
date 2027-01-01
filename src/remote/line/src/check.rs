@@ -724,7 +724,9 @@ enum Way {
     ClipboardIn,
     /// Typing past 32 letters at once (TEXT: a paste by another road)
     LongTextIn,
-    /// The app's copy of a picture on a CLIP stream of its own
+    /// The app's copy of a picture on a CLIP stream of its own (3 MB: more
+    /// than a stream holds unread, so whether the door stopped it or read it
+    /// all shows at the app's end: table_clip)
     ClipIn,
     /// The Zirah's copy on the control stream (CLIPBOARD, as older apps take it)
     ClipboardOut,
@@ -746,21 +748,26 @@ enum Way {
     PrintMid,
     SendMid,
     DropMid,
+    /// A picture copied from the app, its start read before the rules
+    /// change and the rest after (the desk's own gate: desk.rs clip)
+    ClipMid,
 }
 
 impl Way {
     /// What a session sends at once (and again after the rules change mid-way)
     const AT_ONCE: [Way; 6] = [Way::ClipboardIn, Way::LongTextIn, Way::ClipIn, Way::ClipboardOut, Way::LongTextOut, Way::PictureOut];
     const MORE: [Way; 5] = [Way::Sound, Way::Mic, Way::PrintStart, Way::SendStart, Way::Drop];
-    const MID: [Way; 3] = [Way::PrintMid, Way::SendMid, Way::DropMid];
+    const MID: [Way; 4] = [Way::PrintMid, Way::SendMid, Way::DropMid, Way::ClipMid];
     /// An app without desk names has only the clipboard on the control stream
     const OLDER: [Way; 2] = [Way::ClipboardIn, Way::ClipboardOut];
+    /// Stopped, these say so (the others stopped are only not there)
+    const ANSWERED: [Way; 8] = [Way::PrintStart, Way::SendStart, Way::PrintMid, Way::SendMid, Way::Drop, Way::DropMid, Way::ClipIn, Way::ClipMid];
 
     /// The rules' names (desk::RULED) that stop it
     fn stopped_by(self) -> &'static [&'static str] {
         use crate::desk::{CLIPBOARD, COPY_FROM, COPY_TO, FILES, MIC, PRINT, SEND, SOUND};
         match self {
-            Way::ClipboardIn | Way::LongTextIn | Way::ClipIn => &[COPY_TO, CLIPBOARD],
+            Way::ClipboardIn | Way::LongTextIn | Way::ClipIn | Way::ClipMid => &[COPY_TO, CLIPBOARD],
             Way::ClipboardOut | Way::LongTextOut | Way::PictureOut => &[COPY_FROM, CLIPBOARD],
             Way::PrintStart | Way::PrintMid => &[PRINT],
             Way::SendStart | Way::SendMid => &[SEND],
@@ -782,6 +789,7 @@ type Heard = Arc<std::sync::Mutex<Vec<String>>>;
 
 /// Numbers of the table's copies, pages and files (each way its own)
 const T_CLIP: u32 = 41;
+const T_CLIP_MID: u32 = 42;
 const T_PRINT: u32 = 51;
 const T_SEND: u32 = 52;
 const T_DROP: u32 = 61;
@@ -790,8 +798,8 @@ const T_SEND_MID: u32 = 72;
 const T_DROP_MID: u32 = 81;
 
 /// Whether a way went (Some(true)), was stopped as the contract says
-/// (Some(false)), or neither yet (None)
-fn way_now(w: Way, heard: &Heard) -> Option<bool> {
+/// (Some(false)), or neither yet (None), with the rules `off` now
+fn way_now(w: Way, heard: &Heard, off: &[&str]) -> Option<bool> {
     let h = |s: &str| heard.lock().unwrap().iter().any(|x| x == s);
     let screen = |s: &str| seen(&AT_SCREEN, s);
     let printer = |s: &str| seen(&AT_PRINTER, s);
@@ -809,7 +817,27 @@ fn way_now(w: Way, heard: &Heard) -> Option<bool> {
     match w {
         Way::ClipboardIn => screen("clipboard").then_some(true),
         Way::LongTextIn => screen("text 200").then_some(true),
-        Way::ClipIn => (screen(&format!("clip {T_CLIP}")) && h(&format!("set {T_CLIP} true"))).then_some(true),
+        // A picture on the Zirah's screen went, whatever came back; where it
+        // should go, it went only once the Zirah's word on it came back too
+        // (that word goes by the same rule, so it can't be what tells a
+        // leak). Where it shouldn't, the door must stop its stream: one the
+        // door read to the end went past the door's gate (carried), even if
+        // the desk's kept it from the screen
+        Way::ClipIn | Way::ClipMid => {
+            let n = if w == Way::ClipIn { T_CLIP } else { T_CLIP_MID };
+            if screen(&format!("clip {n}")) && (w.stopped(off) || h(&format!("set {n} true"))) {
+                Some(true)
+            } else if w == Way::ClipIn && w.stopped(off) && h(&format!("clip-read {n}")) {
+                Some(true)
+            } else if w == Way::ClipIn && h(&format!("clip-stopped {n}")) {
+                Some(false)
+            } else if w == Way::ClipMid && h(&format!("clip-read {n}")) && !screen(&format!("clip {n}")) {
+                // (past the door's gate before the rules changed: the desk's holds it)
+                Some(false)
+            } else {
+                None
+            }
+        }
         Way::ClipboardOut => h("clipboard-out").then_some(true),
         Way::LongTextOut => h("long-out").then_some(true),
         Way::PictureOut => h("picture-out").then_some(true),
@@ -853,12 +881,17 @@ enum GetsIn {
 
 /// Sends these ways, past the app's own checks
 async fn table_send(ways: &[Way], s: &Arc<Session>, input: &mpsc::Sender<Input>, jobs: &mpsc::UnboundedSender<(u32, &'static str, usize)>, heard: &Heard) {
-    use crate::carry::PNG;
     for w in ways {
         match w {
             Way::ClipboardIn => { let _ = input.send(Input::Clipboard("the app's copy".into())).await; }
             Way::LongTextIn => { let _ = input.send(Input::Text("x".repeat(200))).await; }
-            Way::ClipIn => { let _ = input.send(Input::Clip { n: T_CLIP, what: PNG, data: a_png() }).await; }
+            // (the picture seen through before the rest: 3 MB on the way slows
+            // the drop's pace; the one in two parts waits for the rules)
+            Way::ClipIn => table_clip(s, heard, T_CLIP, false).await,
+            Way::ClipMid => {
+                let (s, heard) = (s.clone(), heard.clone());
+                tokio::spawn(async move { table_clip(&s, &heard, T_CLIP_MID, true).await });
+            }
             // (the stand-in screen makes its copies and sound at once, for these four)
             Way::ClipboardOut => { let _ = input.send(Input::Refresh { feed: TABLE_COPIES }).await; }
             Way::LongTextOut | Way::PictureOut | Way::Sound => {}
@@ -882,6 +915,41 @@ async fn table_send(ways: &[Way], s: &Arc<Session>, input: &mpsc::Sender<Input>,
                 });
             }
         }
+    }
+}
+
+/// A picture copied from the app on a stream of the table's own: 3 MB whole
+/// (more than a stream holds unread), or (`mid`) 256 KB, its start ("clip-start
+/// N" once written) and the rest once the table says "mid-now". Then
+/// "clip-stopped N" (the Zirah stopped it) or "clip-read N" (it read it all)
+async fn table_clip(s: &Arc<Session>, heard: &Heard, n: u32, mid: bool) {
+    let mut png = a_png();
+    png.resize(if mid { 256 << 10 } else { 3 << 20 }, 0x5a);
+    let mut body = crate::carry::clip(n, crate::carry::PNG, &png);
+    let mut head = (body.len() as u32 + 1).to_be_bytes().to_vec();
+    head.push(kind::CLIP);
+    head.append(&mut body);
+    let Ok(mut c) = s.conn_for_checks().open_uni().await else { return };
+    let h = |x: String| heard.lock().unwrap().push(x);
+    let first = if mid { 64 << 10 } else { head.len() };
+    if c.write_all(&head[..first]).await.is_err() {
+        return h(format!("clip-stopped {n}"));
+    }
+    if mid {
+        h(format!("clip-start {n}"));
+        let t = std::time::Instant::now();
+        while t.elapsed() < Duration::from_secs(8) && !heard.lock().unwrap().iter().any(|x| x == "mid-now") {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        if c.write_all(&head[first..]).await.is_err() {
+            return h(format!("clip-stopped {n}"));
+        }
+    }
+    let _ = c.finish();
+    match tokio::time::timeout(Duration::from_secs(8), c.stopped()).await {
+        Ok(Ok(Some(_))) => h(format!("clip-stopped {n}")),
+        Ok(Ok(None)) => h(format!("clip-read {n}")),
+        _ => {}
     }
 }
 
@@ -954,17 +1022,21 @@ async fn table_session(
     match mid {
         None => table_send(&ways, &s, &input, &jobs, &heard).await,
         Some((turn, job)) => {
-            // One of pages or a file sent, and a file dropped, going: the rules then
-            ways = vec![job, Way::DropMid];
+            // One of pages or a file sent, a file dropped and a picture copied, going: the rules then
+            ways = vec![job, Way::DropMid, Way::ClipMid];
             table_send(&ways, &s, &input, &jobs, &heard).await;
             let job_n = if job == Way::PrintMid { T_PRINT_MID } else { T_SEND_MID };
             let t = std::time::Instant::now();
             // (the pages or the file partly at the app, the drop partly at the keeper)
             while t.elapsed() < Duration::from_secs(5)
-                && !(seen(&AT_KEEPER, &format!("data {T_DROP_MID}")) && heard.lock().unwrap().iter().any(|h| h == &format!("reading {job_n}")))
+                && !(seen(&AT_KEEPER, &format!("data {T_DROP_MID}"))
+                    && heard.lock().unwrap().iter().any(|h| h == &format!("reading {job_n}"))
+                    && heard.lock().unwrap().iter().any(|h| h == &format!("clip-start {T_CLIP_MID}")))
             {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
+            // (the picture's start read at the door before the rules change)
+            tokio::time::sleep(Duration::from_millis(100)).await;
             let _ = shell.send(FromShell::Rules { off: turn.iter().map(|s| s.to_string()).collect() }).await;
             now_off = turn.to_vec();
             // (told: then what's sent at once goes by the new rules)
@@ -975,6 +1047,7 @@ async fn table_session(
             // (what came of those before, the sound at the start too, isn't theirs)
             heard.lock().unwrap().retain(|h| !matches!(h.as_str(), "sound" | "clipboard-out" | "long-out" | "picture-out"));
             AT_SCREEN.lock().unwrap().clear();
+            heard.lock().unwrap().push("mid-now".into());
             table_send(&Way::AT_ONCE, &s, &input, &jobs, &heard).await;
             table_send(&[Way::Sound, Way::Mic], &s, &input, &jobs, &heard).await;
             ways.extend(Way::AT_ONCE);
@@ -984,16 +1057,16 @@ async fn table_session(
     // Until each way that should go went, and each stopped one that's answered
     // was (6 s at most), then a moment for anything that shouldn't come
     let t = std::time::Instant::now();
-    let done = |w: &Way| match way_now(*w, &heard) {
+    let done = |w: &Way| match way_now(*w, &heard, &now_off) {
         Some(true) => !w.stopped(&now_off),
         Some(false) => w.stopped(&now_off),
-        None => w.stopped(&now_off) && !matches!(w, Way::PrintStart | Way::SendStart | Way::PrintMid | Way::SendMid | Way::Drop | Way::DropMid),
+        None => w.stopped(&now_off) && !Way::ANSWERED.contains(w),
     };
     while t.elapsed() < Duration::from_secs(6) && !ways.iter().all(done) {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     tokio::time::sleep(Duration::from_millis(500)).await;
-    let out = ways.iter().map(|w| (*w, way_now(*w, &heard))).collect();
+    let out = ways.iter().map(|w| (*w, way_now(*w, &heard, &now_off))).collect();
     if mid.is_some() && !now_off.is_empty() {
         let told: Vec<String> = heard.lock().unwrap().iter().filter_map(|h| h.strip_prefix("turned-off ").map(String::from)).collect();
         if !now_off.iter().all(|n| told.iter().any(|t| t == n)) {
@@ -1173,7 +1246,12 @@ async fn send_waits(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc
 /// with the fixes taken out (tried 2 Jan): the Zirah's word on a picture
 /// copied from the app gated on copying from the Zirah (the review's M1)
 /// fails the copy-from rows' ClipIn; the door's copy-to gate on CLIPBOARD
-/// taken out fails every copy-to and clipboard row's ClipboardIn
+/// taken out fails every copy-to and clipboard row's ClipboardIn. And each
+/// picture gate taken out in turn (the re-review's low 1, tried 2 Jan): the
+/// door's (carried) fails the copy-to and clipboard rows' ClipIn, from the
+/// start, coming back and mid-way (the door read all of it); the desk's
+/// (Desk::clip) fails the same two rows' ClipMid mid-way (on the screen),
+/// where it alone holds: from the start the door stops it first
 async fn rules_every_way(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
     use crate::desk::{FILES, RULED, SEND};
     let mut out = Vec::new();
@@ -1209,7 +1287,7 @@ async fn rules_every_way(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: 
                 Ok(results) => {
                     let wrong: Vec<String> = results
                         .iter()
-                        .filter(|(w, got)| *got != Some(!w.stopped(row)) && !(w.stopped(row) && got.is_none() && !matches!(w, Way::PrintStart | Way::SendStart | Way::PrintMid | Way::SendMid | Way::Drop | Way::DropMid)))
+                        .filter(|(w, got)| *got != Some(!w.stopped(row)) && !(w.stopped(row) && got.is_none() && !Way::ANSWERED.contains(w)))
                         .map(|(w, got)| format!("{w:?} {}", match got { Some(true) => "went", Some(false) => "stopped", None => "neither" }))
                         .collect();
                     let stopped: Vec<String> = results.iter().filter(|(w, _)| w.stopped(row)).map(|(w, _)| format!("{w:?}")).collect();

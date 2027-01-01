@@ -603,6 +603,12 @@ impl Session {
         self.own_checks.store(false, std::sync::atomic::Ordering::Relaxed);
     }
 
+    /// The connection itself, for the whole-line check's streams of its own
+    /// (check.rs: a picture sent in two parts, and whether the Zirah read it)
+    pub(crate) fn conn_for_checks(&self) -> &quinn::Connection {
+        &self.conn
+    }
+
     /// One of this end's own checks: `ok`, unless a test tool skips them
     fn ours(&self, ok: bool) -> bool {
         ok || !self.own_checks.load(std::sync::atomic::Ordering::Relaxed)
