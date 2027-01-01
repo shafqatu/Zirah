@@ -19,11 +19,15 @@ Every mark is drawn in a 100-unit box. Writes:
                          40 px up (app icons, About, the installer)
   zirah-mark-small.svg   E made for 16-39 px (the top bar draws the same in
                          src/shell/LauncherMark.qml, the browser tab, small
-                         lists): no rivets and no bosses, a wider dark ring,
-                         8 wide near-white rays, long and short in turn (four
-                         long ones alone read as a "+"), a big gilt boss
+                         lists), redrawn for 0.9.14 ("3 Bigger bold E", 1 Jan
+                         2027: the 0.9.7 one lost its gold and sank into dark
+                         bars): fewer, thicker parts: a dark keyline outside a
+                         light steel rim (one edge holds on light bars, the
+                         other on dark ones), a dark line, a brighter field,
+                         four wide white rays, and E's four gilt bosses back
+                         as studs round a big gilt boss; no rivets, no gold line
   zirah-mark-flat.svg    E in two flat colours, ink and accent (the diagonal
-                         rays shorter, as on the small E)
+                         rays shorter, as on 0.9.7's small E)
   zirah-crest.svg        F, the crest: E with the helmet in front (the sign-in,
                          start-up, log-out, the website, USB Maker); 60 px and up
   zirah-crest-under.svg  F's rim, dark ring, gold line and blue field only, and
@@ -40,9 +44,12 @@ import sys
 C = 50.0
 BOSSES = ((35.2, 35.2), (64.8, 35.2), (35.2, 64.8), (64.8, 64.8))
 FIELD_R = 37.5            # E's blue field (the shine fills this circle)
-# The small E's rings, rays and boss (LauncherMark.qml draws the same numbers)
-S_FIELD, S_RING, S_BOSS = 36.5, 41, 12.5
-S_LONG, S_LONG_HALF, S_SHORT, S_SHORT_HALF = 35, 6.6, 30, 5.8
+# The small E (LauncherMark.qml draws the same numbers): the keyline, the light
+# rim, the dark line and the field; four rays; the studs (E's bosses, 21.9 from
+# the middle, a little out from E's 20.9) and the boss
+S_KEY, S_RIM, S_LINE, S_FIELD = 50, 46, 38.5, 36.5
+S_RAY, S_RAY_HALF = 33, 8
+S_STUD_AT, S_STUD, S_BOSS = 15.5, 7.2, 12.5
 LIGHT = (-0.6, -0.8)      # towards the light: up, a little to the left
 
 
@@ -139,15 +146,37 @@ def edge_ring(edge=("#1B2029", .55)):
 
 
 # ---- E for small sizes ----
+def small_defs(p=""):
+    """The small E's own gradients (in its body, so mark.defs() + e_small() still draws it)."""
+    return (f'<linearGradient id="{p}slst" gradientUnits="userSpaceOnUse" x1="12" y1="6" x2="80" y2="96"><stop offset="0" stop-color="#F8FAFC"/><stop offset=".5" stop-color="#D2D9E2"/><stop offset="1" stop-color="#A7B2C0"/></linearGradient>'
+            f'<radialGradient id="{p}sblu" gradientUnits="userSpaceOnUse" cx="45" cy="42" r="40"><stop offset="0" stop-color="#9CCBFF"/><stop offset=".3" stop-color="#4F93FB"/><stop offset=".7" stop-color="#2563EB"/><stop offset="1" stop-color="#1C4AC0"/></radialGradient>'
+            # a brighter gilt than E's (its dark end goes brown at 20 px), lit from the top left
+            f'<radialGradient id="{p}sgold" cx=".35" cy=".31" r=".75"><stop offset="0" stop-color="#FFF9DC"/><stop offset=".3" stop-color="#FFD766"/><stop offset=".75" stop-color="#D9A030"/><stop offset="1" stop-color="#94621A"/></radialGradient>')
+
+
+def small_rays(deg=0):
+    """Four wide rays, each two facets along its spine: the lit one white, the other steel."""
+    out = ""
+    for k in range(4):
+        a = math.radians(deg + 90 * k)
+        c, sn = math.cos(a), math.sin(a)
+        tip = (C + S_RAY * sn, C - S_RAY * c)
+        left, right = (C - S_RAY_HALF * c, C - S_RAY_HALF * sn), (C + S_RAY_HALF * c, C + S_RAY_HALF * sn)
+        out += f'<path d="{poly([tip, left, (C, C)])}" fill="#FFFFFF"/><path d="{poly([tip, (C, C), right])}" fill="#D9E2EE"/>'
+    return out
+
+
 def e_small(p=""):
-    rays = "".join(facets(S_SHORT, 0, S_SHORT_HALF, a + 45, lo="#C9D2DE", floor=.7) for a in range(0, 360, 90))
-    rays += "".join(facets(S_LONG, 0, S_LONG_HALF, a, lo="#C9D2DE", floor=.7) for a in range(0, 360, 90))
-    return (f'<circle cx="50" cy="50" r="48" fill="url(#{p}st)"/>'
-            f'<circle cx="50" cy="50" r="{S_RING}" fill="url(#{p}gun)"/>'
-            f'<circle cx="50" cy="50" r="{S_FIELD}" fill="url(#{p}blu)"/>'
-            f'{rays}'
-            f'<circle cx="50" cy="50" r="{S_BOSS}" fill="url(#{p}gold)" stroke="#1B2029" stroke-opacity=".6" stroke-width="1.6"/>'
-            f'<circle cx="50" cy="50" r="46.7" fill="none" stroke="#1B2029" stroke-opacity=".6" stroke-width="2.8"/>')
+    s = (f'<defs>{small_defs(p)}</defs>'
+         f'<circle cx="50" cy="50" r="{S_KEY}" fill="#10141C" fill-opacity=".92"/>'
+         f'<circle cx="50" cy="50" r="{S_RIM}" fill="url(#{p}slst)"/>'
+         f'<circle cx="50" cy="50" r="{S_LINE}" fill="#0C1E52"/>'
+         f'<circle cx="50" cy="50" r="{S_FIELD}" fill="url(#{p}sblu)"/>'
+         f'{small_rays()}')
+    for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        s += (f'<circle cx="{50 + dx * S_STUD_AT:g}" cy="{50 + dy * S_STUD_AT:g}" r="{S_STUD}" fill="url(#{p}sgold)" '
+              f'stroke="#281A06" stroke-opacity=".75" stroke-width="1.8"/>')
+    return s + f'<circle cx="50" cy="50" r="{S_BOSS}" fill="url(#{p}sgold)" stroke="#281A06" stroke-opacity=".75" stroke-width="2"/>'
 
 
 # ---- E in two flat colours (src/ui/Mark.qml draws the same) ----

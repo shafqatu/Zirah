@@ -139,8 +139,8 @@ Rectangle {
                 width: parent.width; height: 34
                 color: pic.t.barSolid
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: pic.t.barBorder }
-                Cell { what: "start"; x: 6; width: 32; LauncherMark { anchors.centerIn: parent; size: 20 } }
-                Cell { what: "over"; x: 42; width: 32
+                Cell { what: "start"; x: 6; width: 40; LauncherMark { anchors.centerIn: parent; size: 26 } }
+                Cell { what: "over"; x: 48; width: 32
                     PathIcon { anchors.centerIn: parent; size: 17; lineWidth: 1.7; color: pic.t.barText; path: "M3 4.5h11.3v8.3H3z M9.8 11.3H21v8.200H9.8z" } }
                 // Since 0.9.7 nothing of an app is on the top bar: its name and menus are in its own row
                 Row {

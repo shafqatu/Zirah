@@ -109,12 +109,19 @@ Item {
                 id: launcherButton
                 tip: BarItems.name("start") + " (Super)"
                 active: Shell.openPanel === "launcher" || drop.containsDrag
-                quiet: true
-                width: 34
+                // The bar's own hover and pressed looks round the shield (0.9.14);
+                // Mono's shield turns the other way round instead
+                quiet: slot.t.style === "mono"
+                // Bigger than the bar's other buttons (0.9.14, "3 Bigger bold E"):
+                // 40 wide (44 on the Large bar), the bar's height less 2 above and
+                // below; TopBar.qml's corner takes those and the 6 to its left
+                width: slot.barH >= 40 ? 44 : 40
+                height: slot.barH - 4
                 onClicked: Shell.toggleLauncher()
-                // Zirah's round shield (LauncherMark.qml): 20 px, 24 on the Large bar
+                // Zirah's round shield (LauncherMark.qml): 26 px, 24 on the
+                // compact bar, 30 on the Large one
                 LauncherMark {
-                    size: slot.barH >= 40 ? 24 : 20
+                    size: slot.barH >= 40 ? 30 : slot.barH >= 34 ? 26 : 24
                     hovered: launcherButton.hovered
                     held: launcherButton.active
                     open: Shell.openPanel === "launcher"

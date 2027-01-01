@@ -150,6 +150,18 @@ Window {
             }
         }
 
+        // The top-left corner is Start (always the first item: BarItems.pinned),
+        // so a pointer thrown into the corner lands on it: the 6 to the left of
+        // its button and the 2 above and below it (BarSlot.qml: 40 wide from
+        // x 6, 44 on the Large bar). Under the items, which keep their own clicks.
+        MouseArea {
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+            width: 6 + (win.barH >= 40 ? 44 : 40)
+            cursorShape: Qt.PointingHandCursor
+            Accessible.ignored: true
+            onClicked: Shell.toggleLauncher()
+        }
+
         // The top-right corner is the power button too, so a pointer thrown
         // into the corner lands on it (the button itself sits a little way
         // in). Under the items, which keep their own clicks.
