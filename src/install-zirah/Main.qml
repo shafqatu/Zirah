@@ -15,7 +15,7 @@ import Zirah.InstallZirah
 Window {
     id: win
     width: 1068; height: 742
-    minimumWidth: 960; minimumHeight: 680
+    minimumWidth: 960; minimumHeight: 540
     visible: true
     visibility: Setup.stickMode && !Setup.demo ? Window.FullScreen : Window.AutomaticVisibility
     color: "transparent"

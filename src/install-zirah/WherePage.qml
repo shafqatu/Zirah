@@ -114,7 +114,10 @@ Item {
                                 width: parent.width; height: 20
                                 // The name's full width, measured apart (an elided Text's own follows its width)
                                 TextMetrics { id: nameMetrics; text: card.modelData.model; font: diskName.font }
-                                readonly property real room: width - diskPill.width - 10
+                                // (the pill steps aside in a narrow card before the name shrinks to "…":
+                                // the card's own edge and colour still say which one is chosen)
+                                readonly property bool pillFits: width - diskPill.width - 10 >= Math.min(Math.ceil(nameMetrics.advanceWidth) + 1, 90)
+                                readonly property real room: width - (pillFits ? diskPill.width + 10 : 0)
                                 readonly property bool sizeFits: Math.ceil(nameMetrics.advanceWidth) + 6 + diskSize.implicitWidth <= room
                                 Text {
                                     id: diskName
@@ -136,6 +139,7 @@ Item {
                                 }
                                 Pill {
                                     id: diskPill
+                                    visible: parent.pillFits
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     kind: card.chosen ? "info" : "none"
                                     text: card.chosen ? qsTr("Chosen") : card.isStick ? qsTr("This stick") : card.modelData.canInstall ? qsTr("Choose") : qsTr("Too small")
@@ -252,18 +256,24 @@ Item {
                             color: Look.mono ? Look.paper : choice.on && choice.red ? (Look.dk ? Qt.rgba(248 / 255, 113 / 255, 113 / 255, 0.08) : Look.alpha("#DC2626", 0.05))
                                    : Look.dk ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.03)
                             Column {
+                                id: bars
                                 x: 20; y: 20
                                 width: parent.width - 40
                                 spacing: 6
+                                // (the words' column as wide as the longer of Now and After, German's "Nachher")
+                                TextMetrics { id: nowMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold; text: qsTr("Now") }
+                                TextMetrics { id: afterMetrics; font: nowMetrics.font; text: qsTr("After") }
+                                readonly property real labelW: Math.min(72, Math.max(34, Math.ceil(Math.max(nowMetrics.advanceWidth, afterMetrics.advanceWidth)) + 1))
+                                readonly property real barW: choice.width - 48 - labelW
                                 Row {
                                     spacing: 8
-                                    Text { width: 34; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Now"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
-                                    DiskBar { width: choice.width - 82; height: 30; parts: page.nowBar }
+                                    Text { width: bars.labelW; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Now"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
+                                    DiskBar { width: bars.barW; height: 30; parts: page.nowBar }
                                 }
                                 Item {
                                     width: parent.width; height: 16
                                     PathIcon {
-                                        x: 42 + (choice.width - 82) * 0.3 - 7
+                                        x: bars.labelW + 8 + bars.barW * 0.3 - 7
                                         size: 16; lineWidth: 1.8
                                         path: "M12 2v16 M5 11l7 8 7-8"
                                         color: page.k.muted
@@ -271,9 +281,9 @@ Item {
                                 }
                                 Row {
                                     spacing: 8
-                                    Text { width: 34; anchors.verticalCenter: parent.verticalCenter; text: qsTr("After"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
+                                    Text { width: bars.labelW; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: qsTr("After"); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
                                     DiskBar {
-                                        width: choice.width - 82; height: 30
+                                        width: bars.barW; height: 30
                                         separators: choice.isOwn
                                         parts: choice.isBeside ? page.besideAfter : choice.isOwn ? page.ownAfter : page.eraseAfter
                                     }
@@ -460,7 +470,8 @@ Item {
                 id: share
                 big: true
                 width: parent.width
-                height: 208
+                // (taller when a side's words under the disk take two lines, as in Arabic)
+                height: Math.max(208, 155 + Math.max(winLegend.implicitHeight, zirahLegend.implicitHeight) + 16)
                 // Shares of the disk: what's before Windows, Windows used, Windows' free room, start-up, Zirah, what's after
                 readonly property real pre: page.winStart / page.size
                 readonly property real wu: page.winUsed / page.size
@@ -550,19 +561,25 @@ Item {
                     }
                 }
                 Rectangle { x: 18; y: 145; width: parent.width - 36; height: 1; color: page.k.line }
+                // Each side's words in its own half, never over the other's
                 Column {
+                    id: winLegend
                     x: 18; y: 155
+                    width: (parent.width - 36 - 16) / 2
                     spacing: 2
                     Row {
                         spacing: 7
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: Look.square ? 0 : 2; color: Look.dsk.winUsed; border.width: Look.mono ? 1 : 0; border.color: Look.ink }
                         Text { text: qsTr("Windows keeps %1").arg(Setup.gb(page.winKeeps)); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                     }
-                    Text { text: qsTr("%1 of it used. Its own start-up part stays as it is.").arg(Setup.gb(page.winUsed)); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                           text: qsTr("%1 of it used. Its own start-up part stays as it is.").arg(Setup.gb(page.winUsed)); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 Column {
+                    id: zirahLegend
                     anchors.right: parent.right; anchors.rightMargin: 18
                     y: 155
+                    width: (parent.width - 36 - 16) / 2
                     spacing: 2
                     Row {
                         anchors.right: parent.right
@@ -572,6 +589,8 @@ Item {
                     }
                     Text {
                         anchors.right: parent.right
+                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
                         text: page.bootPart > 0 ? qsTr("Plus a 1 GB start-up part of its own, by the handle.") : qsTr("Its start files go beside Windows’ own.")
                         color: page.k.muted
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)

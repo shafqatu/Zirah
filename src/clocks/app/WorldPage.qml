@@ -110,8 +110,11 @@ Item {
                             ClockFace { size: 32; hour: card.zn.hour; minute: card.zn.minute; day: card.day; anchors.verticalCenter: parent.verticalCenter }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
-                                Text { text: card.zn.hm; color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                                Text { text: card.isHere ? Look.dayNames[new Date(page.now).getDay()] : page.relWords(card.zn); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+                                // (inside the card: a longer time, Arabic's "١١:٣٥ ص", gets smaller figures)
+                                Text { width: Math.min(implicitWidth, card.width - 24 - 32 - 9); fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(13))
+                                       text: card.zn.hm; color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                                Text { width: Math.min(implicitWidth, card.width - 24 - 32 - 9); elide: Text.ElideRight
+                                       text: card.isHere ? Look.dayNames[new Date(page.now).getDay()] : page.relWords(card.zn); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
                             }
                         }
                         Text {
@@ -124,6 +127,7 @@ Item {
                             visible: card.sun.rise !== undefined
                             PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons[card.day ? "sun" : "moon"]; size: 11; lineWidth: 2; color: Theme.c.muted }
                             Text {
+                                width: Math.min(implicitWidth, card.width - 24 - 16); elide: Text.ElideRight
                                 text: card.sun.rise ? ClocksApp.zoneAt(card.place.tz || ClocksApp.zone, card.sun.rise).hm + " – " + ClocksApp.zoneAt(card.place.tz || ClocksApp.zone, card.sun.set).hm : ""
                                 color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
                             }

@@ -19,7 +19,7 @@ qt_add_executable(zirah-welcome
 set(WELCOME_INSTALLER ${CMAKE_SOURCE_DIR}/install-zirah)
 set(WELCOME_CP ${CMAKE_SOURCE_DIR}/controlpanel)
 set(WELCOME_SHARED)
-foreach(name Look Btn Footer Pill Radio IconBox Tile Hero Deep StepHeader MarkPic TopRounded
+foreach(name Look Btn Footer Pill Radio IconBox Tile Hero Deep StepHeader MarkPic TopRounded PageBody
              # The first-start screen's frame and the stick's steps, shared with Install Zirah --stick
              FirstStartFrame StickSteps)
     set_source_files_properties(${WELCOME_INSTALLER}/${name}.qml PROPERTIES QT_RESOURCE_ALIAS ${name}.qml)

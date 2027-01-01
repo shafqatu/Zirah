@@ -145,7 +145,9 @@ Window {
             Rectangle {
                 id: grabPill
                 x: 8; anchors.verticalCenter: parent.verticalCenter
-                width: grabRow.implicitWidth + 20; height: 26
+                // (never under the tools: its words are cut short when even their pictures leave too little room)
+                width: Math.min(grabRow.implicitWidth + 20, bar.width - tools.width - 8 - 8 - 12); height: 26
+                clip: true
                 radius: Look.pillR
                 color: vmScreen.grabbed ? (Look.mono ? Look.ink : Look.heroOf("#0E7490").soft) : Look.iconBg
                 border.width: Look.mono ? 1 : 0; border.color: Look.ink
@@ -170,10 +172,17 @@ Window {
                 }
             }
             Row {
+                id: tools
                 anchors.right: parent.right; anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
+                // In a narrow window the tools show their pictures only (their names in
+                // the tips), so the keyboard's words beside them stay whole
+                FontMetrics { id: toolMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                readonly property real fullWidth: toolRepeater.model.reduce((w, m) => w + toolMetrics.advanceWidth(m.label) + 38, 0) + 2 * (toolRepeater.model.length - 1)
+                readonly property bool compact: bar.width - 16 < fullWidth + grabRow.implicitWidth + 20 + 12
                 Repeater {
+                    id: toolRepeater
                     model: [
                         { id: "sharedFolders", label: qsTr("Shared folders"), icon: Look.icons.folder, on: win.panel },
                         { id: "usbDevices", label: qsTr("USB"), icon: Look.icons.usb, on: false },
@@ -197,13 +206,14 @@ Window {
                             anchors.centerIn: parent
                             spacing: 6
                             PathIcon { anchors.verticalCenter: parent.verticalCenter; path: tool.modelData.icon; size: 14; lineWidth: 2; color: tool.modelData.on ? Look.accent : Theme.c.text }
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: tool.modelData.label; color: tool.modelData.on ? Look.accent : Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                            Text { visible: !tools.compact; anchors.verticalCenter: parent.verticalCenter; text: tool.modelData.label; color: tool.modelData.on ? Look.accent : Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
                         }
                         MouseArea {
                             id: toolMouse
                             anchors.fill: parent; hoverEnabled: true; enabled: tool.usable; cursorShape: Qt.PointingHandCursor
                             onClicked: win.tool(tool.modelData.id, tool)
                         }
+                        HoverTip { target: tool; hovered: toolMouse.containsMouse && tools.compact; commands: win.commandList; command: tool.command; text: tool.modelData.label }
                         Accessible.role: Accessible.Button; Accessible.name: modelData.label
                     }
                 }

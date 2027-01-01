@@ -87,7 +87,7 @@ Item {
                     spacing: 8
                     Field {
                         id: imageField
-                        width: 270
+                        width: Math.min(270, parent.parent.width - pickImage.width - 8)   // (the button stays inside the card)
                         mono: true
                         text: page.image
                         placeholder: "docker.io/library/nginx:alpine"
@@ -131,7 +131,7 @@ Item {
                         IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "x"; label: qsTr("Remove this port"); onClicked: page.removeFrom("ports", index) }
                     }
                 }
-                Text { visible: page.ports.length === 0; text: qsTr("No ports: nothing outside the container can reach it."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                Text { visible: page.ports.length === 0; width: parent.width; wrapMode: Text.Wrap; text: qsTr("No ports: nothing outside the container can reach it."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                 Segmented {
                     visible: page.ports.length > 0
                     options: [{ label: qsTr("Only this computer"), value: "local" }, { label: qsTr("Also other computers"), value: "network" }]
@@ -210,13 +210,20 @@ Item {
 
             Section {
                 title: qsTr("When it runs"); icon: "clock"
-                Row {
-                    spacing: 7
-                    Toggle { checked: page.atLogin; onToggled: (on) => page.atLogin = on }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Start when I log in"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
-                    Item { width: 10; height: 1 }
-                    Toggle { checked: page.restart; onToggled: (on) => page.restart = on }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Restart if it stops"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                // (the second switch goes under the first where they don't fit side by side)
+                Flow {
+                    width: parent.width
+                    spacing: 17
+                    Row {
+                        spacing: 7
+                        Toggle { checked: page.atLogin; onToggled: (on) => page.atLogin = on }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Start when I log in"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                    }
+                    Row {
+                        spacing: 7
+                        Toggle { checked: page.restart; onToggled: (on) => page.restart = on }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Restart if it stops"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                    }
                 }
                 Row {
                     spacing: 7
@@ -363,13 +370,15 @@ Item {
             spacing: 8
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: right.width - 260
+                // (the room the two buttons leave; none: no words rather than broken ones)
+                width: Math.max(0, right.width - cancelButton.width - makeButton.width - 16)
+                visible: width >= 80
                 horizontalAlignment: Text.AlignRight; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                 text: page.busy ? qsTr("Making it… (the image downloads first if it isn’t here)") : page.problem
                 color: page.busy ? Theme.c.muted : Look.tone("warn").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
             }
-            PushButton { text: qsTr("Cancel"); onClicked: win.back() }
-            PushButton { text: qsTr("Make and start"); primary: true; enabled: page.problem === "" && !page.busy; onClicked: {
+            PushButton { id: cancelButton; text: qsTr("Cancel"); onClicked: win.back() }
+            PushButton { id: makeButton; text: qsTr("Make and start"); primary: true; enabled: page.problem === "" && !page.busy; onClicked: {
                     const go = () => { page.busy = true; Lockers.create(page.spec) }
                     if (Lockers.hasImage(page.spec.image)) go()
                     else win.whenDownloading(page.spec.image, "", go)

@@ -75,23 +75,29 @@ Item {
         Accessible.onPressAction: page.host.updates = way.w.value
     }
 
-    Column {
-        width: parent.width
-        spacing: 16
-
-        StepHeader {
-            width: parent.width
-            eyebrow: page.host ? page.host.stepText("updates") + qsTr(" · NEW") : ""
-            title: qsTr("How should updates come?")
-            sub: qsTr("A new Zirah comes about once a week. It goes into the second copy of Zirah, so nothing changes until you restart.")
-        }
+    // What the step shows above its footer, scrolling in a window or screen too short
+    // for it (a small screen at 150 %: 960 × 600 full screen, a 960 × 540 window)
+    PageBody {
+        anchors.fill: parent
 
         Column {
             width: parent.width
-            spacing: 10
-            Repeater {
-                model: page.ways
-                delegate: Way { required property var modelData; w: modelData; width: parent.width }
+            spacing: 16
+
+            StepHeader {
+                width: parent.width
+                eyebrow: page.host ? page.host.stepText("updates") + qsTr(" · NEW") : ""
+                title: qsTr("How should updates come?")
+                sub: qsTr("A new Zirah comes about once a week. It goes into the second copy of Zirah, so nothing changes until you restart.")
+            }
+
+            Column {
+                width: parent.width
+                spacing: 10
+                Repeater {
+                    model: page.ways
+                    delegate: Way { required property var modelData; w: modelData; width: parent.width }
+                }
             }
         }
     }

@@ -12,7 +12,9 @@ import Zirah.Office
 Window {
     id: win
     width: 1280; height: 820
-    minimumWidth: 1000; minimumHeight: 640
+    // (a small screen at 150 %, 1440 × 900: 960 × 566 between the top bar and
+    // the bottom; under 1000 the sidebar floats over the page)
+    minimumWidth: 760; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -41,6 +43,12 @@ Window {
     // ---- where we are ----
     property string page: "home"            // home, templates, getting, viewer
     property string filter: ""              // "" (recent), Documents, Desktop, Downloads, Mail, document, sheet, slides
+    // Under 1000 wide the sidebar isn't beside the page: the Sidebar button in the
+    // window's row floats it over the page (Control Panel's way); a pick, Esc or
+    // a click outside puts it away
+    readonly property bool narrow: width < 1000
+    property bool sideOpen: false
+    onNarrowChanged: sideOpen = false
     property var viewing: null              // the file in the viewer (Office.describe)
     property string returnTo: "home"
     property string message: ""
@@ -140,6 +148,9 @@ Window {
             place("place:slides", qsTr("Presentations"), "slides"),
             { separator: true, menu: "view" },
             { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", words: qsTr("reload look again") },
+            { separator: true, menu: "view" },
+            { id: "sidebar", menu: "view", label: qsTr("Sidebar"), checked: !win.narrow || win.sideOpen, enabled: win.narrow,
+              reason: qsTr("Shown beside the page") },
             { id: "getEditor", menu: "tools", label: editor === "installing" ? qsTr("Show Progress") : qsTr("Get the Editor"),
               enabled: editor !== "on", reason: qsTr("The editor is here already"), words: qsTr("LibreOffice install") },
             { id: "aiMenu", menu: "tools", label: qsTr("AI Writing Help"), words: qsTr("professor"), submenu: [
@@ -152,6 +163,7 @@ Window {
     function run(id) {
         if (id.startsWith("place:")) { showFilter(id.slice(6)); return }
         switch (id) {
+        case "sidebar": sideOpen = narrow && !sideOpen; break
         case "open": Office.chooseFile(); break
         case "newDocument": newDocument("writer"); break
         case "newSpreadsheet": newDocument("calc"); break
@@ -176,7 +188,7 @@ Window {
     Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newDocument") }
     Shortcut { sequence: "Ctrl+P"; enabled: win.pagesReady; onActivated: win.run("print") }
     Shortcut { sequence: "Ctrl+F"; enabled: win.page === "home"; onActivated: win.run("find") }
-    Shortcut { sequence: "Escape"; enabled: win.page === "viewer"; onActivated: win.run("close") }
+    Shortcut { sequence: "Escape"; enabled: win.page === "viewer" && !win.sideOpen; onActivated: win.run("close") }
     Shortcut { sequence: "F5"; onActivated: win.run("refresh") }
 
     Item {
@@ -200,11 +212,22 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            leading: [
+                SideButton {
+                    visible: win.narrow
+                    ink: titleBar.ink
+                    checked: win.sideOpen
+                    commands: commands
+                    onClicked: win.run("sidebar")
+                }
+            ]
         }
 
         Panel {
             id: sidePanel
             kind: "side"
+            visible: !win.narrow || win.sideOpen
+            z: win.narrow ? 61 : 0
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: 244
             height: frame.height - y - frame.gap
@@ -214,16 +237,18 @@ Window {
                 filter: win.filter
                 viewing: win.page === "viewer" ? win.viewing : null
                 facts: win.page === "viewer" && pageLoader.item && pageLoader.item.facts !== undefined ? pageLoader.item.facts : ({})
-                onPicked: (p, f) => { if (p === "home") win.showFilter(f); else win.showPage(p) }
-                onNewKind: (k) => win.newDocument(k)
-                onGetting: win.run("getEditor")
-                onBack: win.run("close")
+                onPicked: (p, f) => { win.sideOpen = false; if (p === "home") win.showFilter(f); else win.showPage(p) }
+                onNewKind: (k) => { win.sideOpen = false; win.newDocument(k) }
+                onGetting: { win.sideOpen = false; win.run("getEditor") }
+                onBack: { win.sideOpen = false; win.run("close") }
             }
         }
 
+        SideShade { panel: sidePanel; shown: win.narrow && win.sideOpen; onDismissed: win.sideOpen = false }
+
         Panel {
             id: contentPanel
-            anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
+            anchors.left: win.narrow ? parent.left : sidePanel.right; anchors.leftMargin: frame.gap
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidePanel.y; height: sidePanel.height
             Loader {

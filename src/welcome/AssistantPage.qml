@@ -30,148 +30,154 @@ Item {
     onHostChanged: fill()
     Connections { target: Ai; function onChanged() { page.fill() } }
 
-    StepHeader {
-        id: header
-        width: parent.width
-        eyebrow: page.host ? page.host.stepText("ai") : ""
-        title: qsTr("The professor’s AI, on this computer")
-        sub: qsTr("Optional, and off unless you turn it on. You can change this any time in Control Panel.")
-    }
+    // What the step shows above its footer, scrolling in a window or screen too short
+    // for it (a small screen at 150 %: 960 × 600 full screen, a 960 × 540 window)
+    PageBody {
+        anchors.fill: parent
 
-    // The room it lives in
-    Hero {
-        id: hero
-        y: header.height + 12
-        width: parent.width
-        height: 188
-        hue: AiPaint.AI
-        AiWalls {
-            id: walls
-            x: 14; y: 10
-            width: Math.min(486, parent.width - 270); height: 168
-            tagW: 158
-            inside: page.h.aiOn ? (page.picked ? page.picked.name : qsTr("On")) : qsTr("Off for now")
+        StepHeader {
+            id: header
+            width: parent.width
+            eyebrow: page.host ? page.host.stepText("ai") : ""
+            title: qsTr("The professor’s AI, on this computer")
+            sub: qsTr("Optional, and off unless you turn it on. You can change this any time in Control Panel.")
         }
-        Column {
-            x: walls.x + walls.width + 22
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - 18
-            spacing: 8
-            Text {
-                width: parent.width; wrapMode: Text.Wrap
-                text: qsTr("It lives in a room with no way out")
-                color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
-            }
-            Text {
-                width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15
-                text: qsTr("It answers questions, explains things and drafts text. Ask it to do something, like a timer or the night light, and it does it with an Undo. It can’t go online or open your files by itself.")
-                color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
-            }
-        }
-    }
 
-    // The switch, and the model picked for this computer
-    Tile {
-        id: switchCard
-        y: hero.y + hero.height + 8
-        width: parent.width
-        height: 70
-        big: true
-        Toggle {
-            id: toggle
-            x: 16; anchors.verticalCenter: parent.verticalCenter
-            name: qsTr("Turn on the professor’s AI")
-            enabled: page.can
-            checked: page.h.aiOn === true
-            onToggled: (on) => page.host.aiOn = on
-        }
-        Column {
-            x: 70; anchors.verticalCenter: parent.verticalCenter
-            width: modelCard.x - x - 16
-            spacing: 2
-            Text { text: qsTr("Turn on the professor’s AI"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
-            Text {
-                width: parent.width; wrapMode: Text.Wrap
-                text: !page.can ? qsTr("The AI service isn’t answering, so this waits: turn it on later in Control Panel › Professor.")
-                    : page.h.aiOn ? qsTr("On. The model downloads after setup, on a network that isn’t metered.")
-                    : qsTr("Off for now. If you turn it on, the model downloads after setup, on a network that isn’t metered.")
-                color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+        // The room it lives in
+        Hero {
+            id: hero
+            y: header.height + 12
+            width: parent.width
+            height: 188
+            hue: AiPaint.AI
+            AiWalls {
+                id: walls
+                x: 14; y: 10
+                width: Math.min(486, parent.width - 270); height: 168
+                tagW: 158
+                inside: page.h.aiOn ? (page.picked ? page.picked.name : qsTr("On")) : qsTr("Off for now")
             }
-        }
-        // The model Zirah picked: Change… shows the others that fit
-        Rectangle {
-            id: modelCard
-            visible: !!page.picked
-            anchors.right: parent.right; anchors.rightMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(300, parent.width * 0.4); height: 46
-            radius: Look.k.ir
-            color: page.ai.soft
-            border.width: 1; border.color: page.ai.line
-            PathIcon { id: sparkle; x: 12; anchors.verticalCenter: parent.verticalCenter; size: 18; lineWidth: 2; path: AiPaint.icons.spark; color: page.ai.ink }
             Column {
-                anchors.left: sparkle.right; anchors.leftMargin: 10
-                anchors.right: parent.right; anchors.rightMargin: 10
+                x: walls.x + walls.width + 22
                 anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - 18
+                spacing: 8
                 Text {
-                    width: parent.width; elide: Text.ElideRight
-                    text: page.picked ? qsTr("%1 · %2").arg(page.picked.name).arg(Ai.bytes(page.picked.bytes)) : ""
-                    color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: qsTr("It lives in a room with no way out")
+                    color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
                 }
                 Text {
-                    width: parent.width; elide: Text.ElideRight
-                    textFormat: Text.StyledText
-                    readonly property string why: page.picked && page.picked.recommended ? qsTr("Picked for %1 of memory").arg(AiPaint.gb(page.s.hardware ? page.s.hardware.memGB : 0)) : qsTr("Your choice")
-                    text: why + " · <u>" + qsTr("Change…") + "</u>"
-                    color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
+                    width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15
+                    text: qsTr("It answers questions, explains things and drafts text. Ask it to do something, like a timer or the night light, and it does it with an Undo. It can’t go online or open your files by itself.")
+                    color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                 }
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.choosing = !page.choosing }
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Model: %1. Change").arg(page.picked ? page.picked.name : "")
-            Accessible.onPressAction: page.choosing = !page.choosing
         }
-    }
 
-    // Three promises
-    Row {
-        id: promises
-        y: switchCard.y + switchCard.height + 8
-        width: parent.width
-        spacing: 10
-        Repeater {
-            model: [[AiPaint.icons.lock, qsTr("Only on this computer"), qsTr("The AI has no way to the internet. The system cuts it off; it isn’t a setting.")],
-                    [AiPaint.icons.hand, qsTr("Sees what you give it"), qsTr("What you type, select or drop on it. Never your files or your screen by itself.")],
-                    [AiPaint.icons.click, qsTr("An Undo for each thing"), qsTr("Only what you ask, from Zirah’s own list. Never passwords or protections.")]]
-            delegate: Tile {
-                id: promise
-                required property var modelData
-                width: (promises.width - 20) / 3; height: 78
-                IconBox {
-                    x: 14; y: 12
-                    width: 32; height: 32; iconSize: 17
-                    color: page.ai.soft
-                    ink: page.ai.ink
-                    path: promise.modelData[0]
+        // The switch, and the model picked for this computer
+        Tile {
+            id: switchCard
+            y: hero.y + hero.height + 8
+            width: parent.width
+            height: 70
+            big: true
+            Toggle {
+                id: toggle
+                x: 16; anchors.verticalCenter: parent.verticalCenter
+                name: qsTr("Turn on the professor’s AI")
+                enabled: page.can
+                checked: page.h.aiOn === true
+                onToggled: (on) => page.host.aiOn = on
+            }
+            Column {
+                x: 70; anchors.verticalCenter: parent.verticalCenter
+                width: modelCard.x - x - 16
+                spacing: 2
+                Text { text: qsTr("Turn on the professor’s AI"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: !page.can ? qsTr("The AI service isn’t answering, so this waits: turn it on later in Control Panel › Professor.")
+                        : page.h.aiOn ? qsTr("On. The model downloads after setup, on a network that isn’t metered.")
+                        : qsTr("Off for now. If you turn it on, the model downloads after setup, on a network that isn’t metered.")
+                    color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                 }
+            }
+            // The model Zirah picked: Change… shows the others that fit
+            Rectangle {
+                id: modelCard
+                visible: !!page.picked
+                anchors.right: parent.right; anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(300, parent.width * 0.4); height: 46
+                radius: Look.k.ir
+                color: page.ai.soft
+                border.width: 1; border.color: page.ai.line
+                PathIcon { id: sparkle; x: 12; anchors.verticalCenter: parent.verticalCenter; size: 18; lineWidth: 2; path: AiPaint.icons.spark; color: page.ai.ink }
                 Column {
-                    x: 56; y: 10
-                    width: parent.width - x - 12
-                    spacing: 2
-                    Text { width: parent.width; elide: Text.ElideRight; text: promise.modelData[1]; color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; lineHeight: 1.05; text: promise.modelData[2]; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+                    anchors.left: sparkle.right; anchors.leftMargin: 10
+                    anchors.right: parent.right; anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        text: page.picked ? qsTr("%1 · %2").arg(page.picked.name).arg(Ai.bytes(page.picked.bytes)) : ""
+                        color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+                    }
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        textFormat: Text.StyledText
+                        readonly property string why: page.picked && page.picked.recommended ? qsTr("Picked for %1 of memory").arg(AiPaint.gb(page.s.hardware ? page.s.hardware.memGB : 0)) : qsTr("Your choice")
+                        text: why + " · <u>" + qsTr("Change…") + "</u>"
+                        color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
+                    }
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.choosing = !page.choosing }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Model: %1. Change").arg(page.picked ? page.picked.name : "")
+                Accessible.onPressAction: page.choosing = !page.choosing
+            }
+        }
+
+        // Three promises
+        Row {
+            id: promises
+            y: switchCard.y + switchCard.height + 8
+            width: parent.width
+            spacing: 10
+            Repeater {
+                model: [[AiPaint.icons.lock, qsTr("Only on this computer"), qsTr("The AI has no way to the internet. The system cuts it off; it isn’t a setting.")],
+                        [AiPaint.icons.hand, qsTr("Sees what you give it"), qsTr("What you type, select or drop on it. Never your files or your screen by itself.")],
+                        [AiPaint.icons.click, qsTr("An Undo for each thing"), qsTr("Only what you ask, from Zirah’s own list. Never passwords or protections.")]]
+                delegate: Tile {
+                    id: promise
+                    required property var modelData
+                    width: (promises.width - 20) / 3; height: 78
+                    IconBox {
+                        x: 14; y: 12
+                        width: 32; height: 32; iconSize: 17
+                        color: page.ai.soft
+                        ink: page.ai.ink
+                        path: promise.modelData[0]
+                    }
+                    Column {
+                        x: 56; y: 10
+                        width: parent.width - x - 12
+                        spacing: 2
+                        Text { width: parent.width; elide: Text.ElideRight; text: promise.modelData[1]; color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                        Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; lineHeight: 1.05; text: promise.modelData[2]; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+                    }
                 }
             }
         }
-    }
 
-    // Things people ask it
-    Tile {
-        y: promises.y + promises.height + 8
-        width: parent.width
-        height: asks.implicitHeight + 26
-        big: true
-        AiAsks { id: asks; x: 16; y: 13; width: parent.width - 32 }
+        // Things people ask it
+        Tile {
+            y: promises.y + promises.height + 8
+            width: parent.width
+            height: asks.implicitHeight + 26
+            big: true
+            AiAsks { id: asks; x: 16; y: 13; width: parent.width - 32 }
+        }
     }
 
     Footer {

@@ -13,7 +13,9 @@ import Zirah.Contacts
 Window {
     id: win
     width: 1240; height: 800
-    minimumWidth: 980; minimumHeight: 620
+    // (a small screen at 150 %, 1440 × 900: 960 × 566 between the top bar and
+    // the bottom; under 980 the sidebar floats over the list and the person)
+    minimumWidth: 740; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -42,6 +44,12 @@ Window {
     // ---- what's shown
     property string book: "all"
     property string search: ""
+    // Under 980 wide the sidebar isn't beside the list: the Sidebar button in the
+    // window's row floats it over the list (Control Panel's way); a pick, Esc or
+    // a click outside puts it away (the search in it keeps it while it's written in)
+    readonly property bool narrow: width < 980
+    property bool sideOpen: false
+    onNarrowChanged: sideOpen = false
     property var people: []
     property var counts: ({})
     property var books: []
@@ -230,6 +238,9 @@ Window {
                   reason: win.mode === "view" ? qsTr("No one here") : qsTr("Only while not editing") },
                 { id: "nextPerson", menu: "go", label: qsTr("Next Person"), shortcut: "Down", enabled: win.mode === "view" && win.people.length > 0,
                   reason: win.mode === "view" ? qsTr("No one here") : qsTr("Only while not editing") },
+                { separator: true, menu: "go" },
+                { id: "sidebar", menu: "go", label: qsTr("Sidebar"), checked: !win.narrow || win.sideOpen, enabled: win.narrow,
+                  reason: qsTr("Shown beside the page") },
 
                 { id: "write", menu: "contact", label: qsTr("Write an Email"), enabled: shown && email !== "",
                   reason: shown ? qsTr("No email address for this person") : pick, words: qsTr("mail send message") },
@@ -246,13 +257,14 @@ Window {
     function tipOf(id) { return commands.tipOf(id) }        // the buttons' tips (HoverTip): a command's name and key
     function run(id) {
         switch (id) {
+        case "sidebar": sideOpen = narrow && !sideOpen; break
         case "newContact": newCard(); break
         case "import": chooseImport(); break
         case "export": case "exportCard": chooseExport(); break
         case "edit": mode = "edit"; break
         case "delete": askDelete(); break
         case "favourite": Pim.ask("favourite", { uid: card.uid, on: card.favourite !== true }, () => { win.reload() }); break
-        case "find": sidebar.focusSearch(); break
+        case "find": if (narrow) sideOpen = true; Qt.callLater(sidebar.focusSearch); break
         case "previousPerson": peopleList.moveBy(-1); break
         case "nextPerson": peopleList.moveBy(1); break
         case "write": case "sendFiles": case "invite": cardView.act(id); break
@@ -308,11 +320,22 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
             commands: commands
+            leading: [
+                SideButton {
+                    visible: win.narrow
+                    ink: titleBar.ink
+                    checked: win.sideOpen
+                    commands: commands
+                    onClicked: win.run("sidebar")
+                }
+            ]
         }
 
         Panel {
             id: sidePanel
             kind: "side"
+            visible: !win.narrow || win.sideOpen
+            z: win.narrow ? 61 : 0
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: 236
             height: frame.height - y - frame.gap
@@ -325,16 +348,18 @@ Window {
                 counts: win.counts
                 status: win.status
                 pairs: win.pairs.length
-                onPicked: (b) => win.pick(b)
-                onNewContact: win.run("newContact")
+                onPicked: (b) => { win.sideOpen = false; win.pick(b) }
+                onNewContact: { win.sideOpen = false; win.run("newContact") }
                 onSearched: (text) => { win.search = text; win.reload() }
-                onDuplicates: win.run("duplicates")
+                onDuplicates: { win.sideOpen = false; win.run("duplicates") }
             }
         }
 
+        SideShade { panel: sidePanel; shown: win.narrow && win.sideOpen; onDismissed: win.sideOpen = false }
+
         Panel {
             id: contentPanel
-            anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
+            anchors.left: win.narrow ? parent.left : sidePanel.right; anchors.leftMargin: frame.gap
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidePanel.y; height: sidePanel.height
 

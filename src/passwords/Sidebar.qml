@@ -79,6 +79,7 @@ Item {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     visible: searchInput.text === "" && !searchInput.preeditText
+                    elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                     text: qsTr("Search")
                     color: side.c.muted
                     opacity: 0.85
@@ -198,12 +199,17 @@ Item {
         color: side.c.card
         border.width: 1; border.color: side.c.cardBorder
         readonly property int minutes: Math.ceil(Passwords.graceSeconds / 60)
+        // In a window too short for it all under the groups (a small screen at 150 %), the
+        // card keeps its line and buttons and leaves out the words under the line
+        readonly property real fullHeight: lockLine.implicitHeight + lockWords.implicitHeight + 28 + 2 * lockColumn.spacing + 20
+        readonly property bool cramped: side.height - 14 - fullHeight < top.y + top.height + 10
         Column {
             id: lockColumn
             x: 10; y: 10
             width: parent.width - 20
             spacing: 6
             Row {
+                id: lockLine
                 spacing: 8
                 PathIcon {
                     anchors.verticalCenter: parent.verticalCenter
@@ -226,6 +232,8 @@ Item {
                 }
             }
             Text {
+                id: lockWords
+                visible: !lockCard.cramped
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: side.locked ? qsTr("Type your login password to open Passwords.")

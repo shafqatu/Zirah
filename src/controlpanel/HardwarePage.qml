@@ -128,11 +128,14 @@ Column {
         HoverHandler { id: partHover }
         HoverTip { target: part; hovered: partHover.hovered; text: part.label + (part.sub ? ", " + part.sub : "") }
     }
+    // (given a width, longer words get smaller letters, then "…": the board's parts are drawn to size)
     component BoardText: Text {
         color: board.fg; font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(8)); elide: Text.ElideRight
     }
     component BoardSub: Text {
         color: board.fgMuted; font.family: page.t.font; font.pixelSize: Theme.fs(9.5)
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(7.5)); elide: Text.ElideRight
     }
 
     // ---- Hardware › Storage: the disks' health ------------------------------------------
@@ -281,8 +284,8 @@ Column {
                         }
                     }
                 }
-                BoardText { x: 126; y: 116; text: page.f.memTotalText || "" }
-                BoardSub { x: 126; y: 131; text: qsTr("%1% in use").arg(Math.round(page.memFrac * 100)) }
+                BoardText { x: 126; y: 116; width: Math.min(implicitWidth, 200 - 126 - 6); text: page.f.memTotalText || "" }
+                BoardSub { x: 126; y: 131; width: Math.min(implicitWidth, 200 - 126 - 6); text: qsTr("%1% in use").arg(Math.round(page.memFrac * 100)) }
 
                 // Graphics
                 Part {
@@ -305,8 +308,9 @@ Column {
                     }
                     Column {
                         x: 56; anchors.verticalCenter: parent.verticalCenter
-                        BoardText { text: qsTr("Graphics") }
-                        BoardSub { text: page.f.gpus === 1 ? qsTr("1 GPU") : qsTr("%1 GPUs").arg(page.f.gpus || 0) }
+                        width: parent.width - 56 - 6
+                        BoardText { width: Math.min(implicitWidth, parent.width); text: qsTr("Graphics") }
+                        BoardSub { width: Math.min(implicitWidth, parent.width); text: page.f.gpus === 1 ? qsTr("1 GPU") : qsTr("%1 GPUs").arg(page.f.gpus || 0) }
                     }
                 }
 
@@ -327,7 +331,7 @@ Column {
                             lit: n > 0
                             width: 56; height: 46
                             Glyph { anchors.horizontalCenter: parent.horizontalCenter; y: 6; px: 16; d: page.glyphs[modelData.key]; ink: parent.lit ? board.litColor : board.fgMuted }
-                            BoardSub { anchors.horizontalCenter: parent.horizontalCenter; y: 26; text: modelData.label; color: parent.lit ? board.fg : board.fgMuted }
+                            BoardSub { anchors.horizontalCenter: parent.horizontalCenter; y: 26; width: Math.min(implicitWidth, parent.width - 4); horizontalAlignment: Text.AlignHCenter; text: modelData.label; color: parent.lit ? board.fg : board.fgMuted }
                             Rectangle {
                                 visible: n > 1
                                 x: parent.width - 10; y: -6
@@ -355,8 +359,9 @@ Column {
                     }
                     Column {
                         x: 74; anchors.verticalCenter: parent.verticalCenter
-                        BoardText { text: page.humanSize(page.f.storageTotal) || qsTr("No disk") }
-                        BoardSub { text: page.f.encrypted ? qsTr("Encrypted") : qsTr("Not encrypted") }
+                        width: parent.width - 74 - (page.f.encrypted === true ? 26 : 6)
+                        BoardText { width: Math.min(implicitWidth, parent.width); text: page.humanSize(page.f.storageTotal) || qsTr("No disk") }
+                        BoardSub { width: Math.min(implicitWidth, parent.width); text: page.f.encrypted ? qsTr("Encrypted") : qsTr("Not encrypted") }
                     }
                     Glyph {
                         visible: page.f.encrypted === true

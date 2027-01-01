@@ -95,12 +95,19 @@ Item {
                     Column {
                         width: 300
                         spacing: 7
+                        // (cut short inside the column, whole in its tip: German's "… an laufende VMs vergeben")
                         Row {
+                            width: parent.width
                             spacing: 8
-                            Text { text: qsTr("Memory"); color: page.deep.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                            Text { id: memLabel; text: qsTr("Memory"); color: page.deep.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                             Text {
+                                id: memWords
+                                width: Math.max(0, Math.min(implicitWidth, parent.width - memLabel.width - 8))
+                                elide: Text.ElideRight
                                 text: qsTr("%1 of %2 given to running VMs").arg(Machines.niceSize(page.totals.memGiven || 0)).arg(Machines.niceSize(Machines.hostMemory))
                                 color: page.deep.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                                HoverHandler { id: memHover }
+                                HoverTip { target: memWords; hovered: memHover.hovered && memWords.truncated; text: memWords.text }
                             }
                         }
                         Rectangle {

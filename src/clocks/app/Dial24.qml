@@ -102,13 +102,22 @@ Item {
         anchors.centerIn: parent
         spacing: 1
         PathIcon { anchors.horizontalCenter: parent.horizontalCenter; path: Look.icons.sun; size: 14; color: dial.deep.muted; lineWidth: 2 }
+        // (between the 18 and the 06, however long the times: "12:59 PM – 7:16 PM"
+        // and Arabic's "١٢:٥٩ م" are wider than 24-hour times, and go on two lines,
+        // each time kept whole)
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: dial.sun.rise ? Look.hm(dial.sun.rise) + " – " + Look.hm(dial.sun.set) : dial.sun.polar === "day" ? qsTr("Sun all day") : qsTr("No sun today")
+            width: Math.min(implicitWidth, 2 * (dial.r - 26 - 14))
+            wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            text: dial.sun.rise ? Look.hm(dial.sun.rise).replace(/ /g, "\u00a0") + " – " + Look.hm(dial.sun.set).replace(/ /g, "\u00a0")
+                                : dial.sun.polar === "day" ? qsTr("Sun all day") : qsTr("No sun today")
             color: dial.deep.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(implicitWidth, 2 * (dial.r - 20))
+            elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
             visible: !!dial.place.name
             text: qsTr("daylight in %1").arg(dial.place.name || "")
             color: dial.deep.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5)

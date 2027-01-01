@@ -11,7 +11,7 @@ import Zirah.Dictionary
 Window {
     id: win
     width: 1100; height: 760
-    minimumWidth: 860; minimumHeight: 580
+    minimumWidth: 860; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

@@ -24,59 +24,75 @@ Item {
         return list
     }
 
-    Column {
-        id: topCol
-        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-        anchors.margins: 10
-        spacing: 1
+    // The list and Settings, scrolling in a window too short for them (a small
+    // screen at 150 %: 960 × 566 between the top bar and the bottom)
+    Flickable {
+        id: flick
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: Math.max(height, settingsRow.y + settingsRow.height + 10)
+        clip: contentHeight > height + 0.5
+        interactive: contentHeight > height + 0.5
+        boundsBehavior: Flickable.StopAtBounds
+        Column {
+            id: topCol
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+            anchors.margins: 10
+            spacing: 1
 
-        Row {
-            spacing: 11
-            leftPadding: 6; topPadding: 6; bottomPadding: 10
-            FxIcon { iconId: "store"; size: 40; anchors.verticalCenter: parent.verticalCenter }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
-                Text { text: qsTr("Zirah Store"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
-                Text { text: qsTr("Apps, each in its own walls"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5) }
+            Row {
+                spacing: 11
+                leftPadding: 6; topPadding: 6; bottomPadding: 10
+                FxIcon { iconId: "store"; size: 40; anchors.verticalCenter: parent.verticalCenter }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Text { text: qsTr("Zirah Store"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
+                    Text { text: qsTr("Apps, each in its own walls"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
             }
-        }
-        Field {
-            id: search
-            width: parent.width - 4
-            x: 2
-            placeholder: qsTr("Search apps")
-            onEdited: side.searched(text)
-            onAccepted: side.searched(text)
-        }
-        Item { width: 1; height: 6 }
+            Field {
+                id: search
+                width: parent.width - 4
+                x: 2
+                placeholder: qsTr("Search apps")
+                onEdited: side.searched(text)
+                onAccepted: side.searched(text)
+            }
+            Item { width: 1; height: 6 }
 
-        Repeater {
-            model: side.items
-            delegate: Item {
-                id: slot
-                required property var modelData
-                width: topCol.width
-                height: modelData.head !== undefined ? 26 : 30
-                SideRow {
-                    anchors.fill: parent
-                    entry: slot.modelData
-                    on: !!slot.modelData.page && slot.modelData.page === side.current
-                    onClicked: { search.text = ""; side.picked(slot.modelData.page) }
+            Repeater {
+                model: side.items
+                delegate: Item {
+                    id: slot
+                    required property var modelData
+                    width: topCol.width
+                    height: modelData.head !== undefined ? 26 : 30
+                    SideRow {
+                        anchors.fill: parent
+                        entry: slot.modelData
+                        on: !!slot.modelData.page && slot.modelData.page === side.current
+                        onClicked: { search.text = ""; side.picked(slot.modelData.page) }
+                    }
                 }
             }
         }
-    }
 
-    // Settings sits above the card, or right under the list in a short window
-    SideRow {
-        id: settingsRow
-        anchors.left: parent.left; anchors.right: parent.right
-        anchors.leftMargin: 10; anchors.rightMargin: 10
-        y: Math.max(topCol.y + topCol.height + 6, card.y - 8 - height)
-        entry: ({ page: "settings", label: qsTr("Settings"), icon: "gear", plain: true })
-        on: side.current === "settings"
-        onClicked: side.picked("settings")
+        // Settings sits above the card, or right under the list in a short window
+        SideRow {
+            id: settingsRow
+            anchors.left: parent.left; anchors.right: parent.right
+            anchors.leftMargin: 10; anchors.rightMargin: 10
+            y: Math.max(topCol.y + topCol.height + 6, card.y - 8 - height)
+            entry: ({ page: "settings", label: qsTr("Settings"), icon: "gear", plain: true })
+            on: side.current === "settings"
+            onClicked: side.picked("settings")
+        }
+    }
+    ScrollBar {
+        flickable: flick
+        anchors.right: parent.right; anchors.rightMargin: 1
+        anchors.top: parent.top; anchors.topMargin: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
     }
 
     // Where apps come from, and the space they take

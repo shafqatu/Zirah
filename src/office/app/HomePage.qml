@@ -173,11 +173,15 @@ Item {
                 width: parent.width; height: 34
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
+                    // (the room left of the filter: the words after the heading are cut short, not under it)
+                    width: parent.width - (kindFilter.visible ? kindFilter.width + 12 : 0)
                     spacing: 10
-                    Text { text: home.filter === "" ? qsTr("Recent") : qsTr("Files"); color: home.t.text; font.family: home.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                    Text { anchors.baseline: parent.children[0].baseline; text: qsTr("first pages drawn by Zirah’s safe reader"); color: home.t.muted; font.family: home.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { id: filesHead; text: home.filter === "" ? qsTr("Recent") : qsTr("Files"); color: home.t.text; font.family: home.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                    Text { anchors.baseline: parent.children[0].baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - filesHead.width - 10)); elide: Text.ElideRight
+                           text: qsTr("first pages drawn by Zirah’s safe reader"); color: home.t.muted; font.family: home.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 Segmented {
+                    id: kindFilter
                     visible: home.filter === "" || home.filter === "Documents" || home.filter === "Desktop" || home.filter === "Downloads" || home.filter === "Mail"
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     options: [{ label: qsTr("All"), value: "" }, { label: qsTr("Documents"), value: "document" }, { label: qsTr("Sheets"), value: "sheet" }, { label: qsTr("Slides"), value: "slides" }]

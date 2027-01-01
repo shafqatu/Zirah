@@ -409,7 +409,8 @@ Item {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: body.width - 88 - 160 - 130
-                    Text { text: qsTr("Starts soft, loudest (%1%) after 30 seconds").arg(Math.round(sheet.loud * 100)); color: Theme.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight   // (within its column, not over the slider)
+                           text: qsTr("Starts soft, loudest (%1%) after 30 seconds").arg(Math.round(sheet.loud * 100)); color: Theme.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                     Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Sound turned off or very low? The alarm turns it up for itself, then puts it back."); color: Theme.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11) }
                 }
                 ValueSlider {

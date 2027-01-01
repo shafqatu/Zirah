@@ -12,7 +12,7 @@ import "Glyphs.js" as G
 Window {
     id: win
     width: 1100; height: 720
-    minimumWidth: 860; minimumHeight: 560
+    minimumWidth: 860; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

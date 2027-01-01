@@ -241,20 +241,29 @@ Item {
                     Column {
                         width: (parent.width - 10) * 0.4
                         spacing: 5
-                        Text { text: qsTr("Name"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                        // (on the last line of What to run's words, so the two fields stay level)
+                        Item {
+                            width: parent.width; height: whatHead.height
+                            Text { y: parent.height - 20 + (20 - height) / 2; text: qsTr("Name"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                        }
                         Field { width: parent.width; text: page.name; placeholder: qsTr("Weekly report"); name: qsTr("Name"); onEdited: page.name = text }
                     }
                     Column {
                         width: (parent.width - 10) * 0.6
                         spacing: 5
-                        Row {
+                        // (the choice goes under the words where they don't fit side by side: German)
+                        Flow {
+                            id: whatHead
+                            width: parent.width
                             spacing: 6
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("What to run"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                            Tag { visible: page.system || page.source === "workflow"; anchors.verticalCenter: parent.verticalCenter; height: 18; kind: "plain"; fontSize: 11; text: page.source === "workflow" ? qsTr("A workflow") : qsTr("A script, kept by Zirah") }
+                            Item {
+                                width: whatWords.implicitWidth; height: 20
+                                Text { id: whatWords; anchors.verticalCenter: parent.verticalCenter; text: qsTr("What to run"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                            }
+                            Tag { visible: page.system || page.source === "workflow"; height: 18; kind: "plain"; fontSize: 11; text: page.source === "workflow" ? qsTr("A workflow") : qsTr("A script, kept by Zirah") }
                             // A command or script, or Back up lockers
                             Segmented {
                                 visible: !page.system && page.source !== "workflow"
-                                anchors.verticalCenter: parent.verticalCenter
                                 options: [{ label: qsTr("A command or script"), value: "command" }, { label: qsTr("Back up lockers"), value: "lockers" }]
                                 current: page.what
                                 itemHeight: 20; fontSize: 11
@@ -377,9 +386,22 @@ Item {
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
-                Row {
+                // (in a narrow window, or with many boxes, the places keep a width their words
+                // fit in, and the row scrolls sideways)
+                Item {
                     visible: page.what === "command"
-                    width: parent.width
+                    width: parent.width; height: 92
+                    Flickable {
+                        id: placesFlick
+                        anchors.fill: parent
+                        contentWidth: placesRow.width; contentHeight: height
+                        clip: contentWidth > width + 0.5
+                        interactive: contentWidth > width + 0.5
+                        flickableDirection: Flickable.HorizontalFlick
+                        boundsBehavior: Flickable.StopAtBounds
+                        readonly property real tileW: Math.max(104, (width - 8 * (page.places.length - 1)) / page.places.length)
+                    Row {
+                    id: placesRow
                     spacing: 8
                     Repeater {
                         model: page.places
@@ -388,7 +410,7 @@ Item {
                             required property var modelData
                             readonly property bool on: page.where === modelData.where && (modelData.where !== "box" || page.target === modelData.target)
                             readonly property bool locked: page.key !== "" && ((page.kind === "system") !== (modelData.where === "system"))
-                            width: (form.width - 8 * (page.places.length - 1)) / page.places.length
+                            width: placesFlick.tileW
                             height: 92
                             radius: Look.ir
                             opacity: locked ? 0.45 : 1
@@ -430,133 +452,152 @@ Item {
                             Accessible.role: Accessible.RadioButton; Accessible.name: tile.modelData.label; Accessible.checked: tile.on
                         }
                     }
+                    }
+                    }
+                    ScrollBar { flickable: placesFlick; horizontal: true; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.bottomMargin: -11 }
                 }
                 // When
                 Rectangle {
                     width: parent.width
                     height: form.height - y
                     radius: Look.ir; color: Look.card; border.width: 1; border.color: Look.cardBorder
-                    Column {
-                        x: 14; y: 12; width: parent.width - 28; spacing: 9
-                        Item {
-                            width: parent.width; height: 28
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("When"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                            Segmented {
-                                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                                options: [{ label: qsTr("Plain words"), value: "words" }, { label: qsTr("Cron"), value: "cron" }, { label: qsTr("systemd"), value: "systemd" }]
-                                current: page.mode
-                                onPicked: (v) => page.setMode(v)
-                            }
-                        }
-                        Item {
-                            width: parent.width; height: 42
-                            Field {
-                                id: whenField
-                                anchors.fill: parent
-                                text: page.typed
-                                mono: page.mode !== "words"
-                                warn: page.typed.trim() !== "" && !page.parsed.ok
-                                placeholder: page.mode === "cron" ? "0 9 * * 1-5" : page.mode === "systemd" ? "Mon..Fri *-*-* 09:00:00" : "every weekday at 9:00"   // English: what Zirah Jobs reads
-                                name: qsTr("When it runs")
-                                onEdited: page.typed = text
-                            }
-                            Tag {
-                                anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                                visible: page.typed.trim() !== ""
-                                kind: page.parsed.ok ? (page.parsed.note ? "warn" : "ok") : "bad"
-                                icon: page.parsed.ok ? (page.parsed.note ? "info" : "check") : "warn"
-                                text: page.parsed.ok ? (page.parsed.note ? qsTr("Understood, read below") : qsTr("Understood")) : qsTr("Not understood")
-                            }
-                        }
-                        Text {
-                            visible: page.typed.trim() !== "" && !page.parsed.ok
-                            width: parent.width; wrapMode: Text.Wrap
-                            text: page.parsed.error || ""
-                            color: Look.tone("bad").ink; font.family: page.t.font; font.pixelSize: Theme.fs(12)
-                        }
-                        // Plain words: suggestions and days
-                        Flow {
-                            visible: page.mode === "words"
-                            width: parent.width; spacing: 6
-                            Repeater {
-                                model: [{ label: qsTr("Every hour"), text: "every hour", icon: "repeat" }, { label: qsTr("Every day at…"), text: "every day at 9:00", icon: "sun" },
-                                        { label: qsTr("Every weekday at…"), text: "every weekday at 9:00", icon: "briefcase" }, { label: qsTr("Every Monday at…"), text: "every monday at 9:00", icon: "calendar" },
-                                        { label: qsTr("The 1st of the month"), text: "the 1st of the month at 9:00", icon: "calendar" },
-                                        { label: qsTr("After start-up"), text: "after start-up", icon: "power" }, { label: qsTr("When I log in"), text: "when I log in", icon: "user" }]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    readonly property bool on: page.typed.trim().toLowerCase() === modelData.text
-                                    width: sugRow.implicitWidth + 20; height: 26
-                                    radius: Look.square ? 0 : 13
-                                    color: on ? (Look.mono ? Look.ink : Look.accentSoft) : (Look.mono ? Look.paper : Look.cardSolid)
-                                    border.width: 1; border.color: on ? (Look.mono ? Look.ink : Look.rgba(Look.accentFill, 0.5)) : (Look.mono ? Look.ink : Look.line)
-                                    Row {
-                                        id: sugRow
-                                        anchors.centerIn: parent; spacing: 6
-                                        PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons[modelData.icon] || ""; size: 12; lineWidth: 2.2; color: parent.parent.on ? (Look.mono ? Look.paper : Look.accent) : Theme.c.text }
-                                        Text { text: modelData.label; color: parent.parent.on ? (Look.mono ? Look.paper : Look.accent) : Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: parent.parent.on ? Font.DemiBold : Font.Medium }
-                                    }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.typed = modelData.text; whenField.input.forceActiveFocus() } }
+                    // (what doesn't fit a short window scrolls inside the card)
+                    Flickable {
+                        id: whenFlick
+                        anchors.fill: parent; anchors.topMargin: 1; anchors.bottomMargin: 1
+                        contentWidth: width
+                        contentHeight: whenCol.implicitHeight + 22
+                        clip: contentHeight > height + 0.5
+                        interactive: contentHeight > height + 0.5
+                        boundsBehavior: Flickable.StopAtBounds
+                        Column {
+                            id: whenCol
+                            x: 14; y: 12; width: whenFlick.width - 28; spacing: 9
+                            Item {
+                                width: parent.width; height: 28
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("When"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                                Segmented {
+                                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                    options: [{ label: qsTr("Plain words"), value: "words" }, { label: qsTr("Cron"), value: "cron" }, { label: qsTr("systemd"), value: "systemd" }]
+                                    current: page.mode
+                                    onPicked: (v) => page.setMode(v)
                                 }
                             }
-                        }
-                        // Cron: the five fields, spelled out
-                        Row {
-                            visible: page.mode === "cron" && page.typed.trim().split(/\s+/).length === 5
-                            width: parent.width; spacing: 7
-                            Repeater {
-                                model: {
-                                    const f = page.typed.trim().split(/\s+/)
-                                    const names = [qsTr("MINUTE"), qsTr("HOUR"), qsTr("DAY"), qsTr("MONTH"), qsTr("WEEKDAY")]
-                                    const either = page.parsed.ok && page.parsed.note !== "" && f[2] !== "*" && f[4] !== "*"
-                                    function say(v, i) {
-                                        const unit = [qsTr("minute"), qsTr("hour"), qsTr("day"), qsTr("month"), qsTr("weekday")][i]
-                                        if (v === "*") return qsTr("every %1").arg(unit)
-                                        if (/^\*\/(\d+)$/.test(v)) return qsTr("every %1 %2s").arg(v.slice(2)).arg(unit)
-                                        if (i === 0 && /^\d+$/.test(v)) return qsTr("at :%1").arg(v.padStart(2, "0"))
-                                        if (i === 1 && /^\d+$/.test(v)) return qsTr("%1 o’clock").arg(v)
-                                        if (i === 2 && /^\d+$/.test(v)) return qsTr("the %1").arg(v) + (either ? "…" : "")
-                                        if (i === 4 && /^\d$/.test(v)) return ([qsTr("Sunday"), qsTr("Monday"), qsTr("Tuesday"), qsTr("Wednesday"), qsTr("Thursday"), qsTr("Friday"), qsTr("Saturday"), qsTr("Sunday")])[+v] + (either ? qsTr(", or") : "")
-                                        return v.replace(/-/g, qsTr(" to ")).replace(/,/g, ", ")
-                                    }
-                                    return f.map((v, i) => ({ v: v, what: names[i], means: say(v, i), hot: either && (i === 2 || i === 4) }))
+                            Item {
+                                width: parent.width; height: 42
+                                Field {
+                                    id: whenField
+                                    anchors.fill: parent
+                                    text: page.typed
+                                    mono: page.mode !== "words"
+                                    warn: page.typed.trim() !== "" && !page.parsed.ok
+                                    placeholder: page.mode === "cron" ? "0 9 * * 1-5" : page.mode === "systemd" ? "Mon..Fri *-*-* 09:00:00" : "every weekday at 9:00"   // English: what Zirah Jobs reads
+                                    name: qsTr("When it runs")
+                                    onEdited: page.typed = text
                                 }
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: (parent.width - 28) / 5; height: 70
-                                    radius: Look.ir
-                                    color: modelData.hot ? Look.tone("warn").soft : (Look.mono ? Look.paper : Look.cardSolid)
-                                    border.width: modelData.hot && Look.mono ? 2 : 1; border.color: modelData.hot ? (Look.mono ? Look.ink : Look.rgba("#F59E0B", 0.5)) : Look.line
-                                    Column {
-                                        anchors.centerIn: parent; width: parent.width - 12; spacing: 3
-                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.v; color: modelData.hot ? Look.tone("warn").ink : Theme.c.text; font.family: page.t.monoFont || "monospace"; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
-                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.what; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold }
-                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: modelData.means; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
-                                    }
+                                Tag {
+                                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                                    visible: page.typed.trim() !== ""
+                                    kind: page.parsed.ok ? (page.parsed.note ? "warn" : "ok") : "bad"
+                                    icon: page.parsed.ok ? (page.parsed.note ? "info" : "check") : "warn"
+                                    text: page.parsed.ok ? (page.parsed.note ? qsTr("Understood, read below") : qsTr("Understood")) : qsTr("Not understood")
                                 }
                             }
-                        }
-                        Rectangle {
-                            visible: page.parsed.ok === true && (page.parsed.note || "") !== ""
-                            width: parent.width; height: noteText.height + 18
-                            radius: Look.ir
-                            color: Look.tone("warn").soft
-                            border.width: 1; border.color: Look.mono ? Look.ink : Look.rgba("#F59E0B", 0.45)
-                            PathIcon { x: 12; y: 10; path: Look.icons.info; size: 16; lineWidth: 2.2; color: Look.tone("warn").ink }
                             Text {
-                                id: noteText
-                                x: 36; y: 9; width: parent.width - 48; wrapMode: Text.Wrap
-                                text: (page.parsed.note || "") + (page.parsed.ok && (page.parsed.calendar || []).length > 1 ? " " + qsTr("Zirah keeps that meaning with two systemd lines.") : "")
-                                color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
+                                visible: page.typed.trim() !== "" && !page.parsed.ok
+                                width: parent.width; wrapMode: Text.Wrap
+                                text: page.parsed.error || ""
+                                color: Look.tone("bad").ink; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+                            }
+                            // Plain words: suggestions and days
+                            Flow {
+                                visible: page.mode === "words"
+                                width: parent.width; spacing: 6
+                                Repeater {
+                                    model: [{ label: qsTr("Every hour"), text: "every hour", icon: "repeat" }, { label: qsTr("Every day at…"), text: "every day at 9:00", icon: "sun" },
+                                            { label: qsTr("Every weekday at…"), text: "every weekday at 9:00", icon: "briefcase" }, { label: qsTr("Every Monday at…"), text: "every monday at 9:00", icon: "calendar" },
+                                            { label: qsTr("The 1st of the month"), text: "the 1st of the month at 9:00", icon: "calendar" },
+                                            { label: qsTr("After start-up"), text: "after start-up", icon: "power" }, { label: qsTr("When I log in"), text: "when I log in", icon: "user" }]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool on: page.typed.trim().toLowerCase() === modelData.text
+                                        width: sugRow.implicitWidth + 20; height: 26
+                                        radius: Look.square ? 0 : 13
+                                        color: on ? (Look.mono ? Look.ink : Look.accentSoft) : (Look.mono ? Look.paper : Look.cardSolid)
+                                        border.width: 1; border.color: on ? (Look.mono ? Look.ink : Look.rgba(Look.accentFill, 0.5)) : (Look.mono ? Look.ink : Look.line)
+                                        Row {
+                                            id: sugRow
+                                            anchors.centerIn: parent; spacing: 6
+                                            PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons[modelData.icon] || ""; size: 12; lineWidth: 2.2; color: parent.parent.on ? (Look.mono ? Look.paper : Look.accent) : Theme.c.text }
+                                            Text { text: modelData.label; color: parent.parent.on ? (Look.mono ? Look.paper : Look.accent) : Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: parent.parent.on ? Font.DemiBold : Font.Medium }
+                                        }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.typed = modelData.text; whenField.input.forceActiveFocus() } }
+                                    }
+                                }
+                            }
+                            // Cron: the five fields, spelled out
+                            Row {
+                                visible: page.mode === "cron" && page.typed.trim().split(/\s+/).length === 5
+                                width: parent.width; spacing: 7
+                                Repeater {
+                                    model: {
+                                        const f = page.typed.trim().split(/\s+/)
+                                        const names = [qsTr("MINUTE"), qsTr("HOUR"), qsTr("DAY"), qsTr("MONTH"), qsTr("WEEKDAY")]
+                                        const either = page.parsed.ok && page.parsed.note !== "" && f[2] !== "*" && f[4] !== "*"
+                                        function say(v, i) {
+                                            const unit = [qsTr("minute"), qsTr("hour"), qsTr("day"), qsTr("month"), qsTr("weekday")][i]
+                                            if (v === "*") return qsTr("every %1").arg(unit)
+                                            if (/^\*\/(\d+)$/.test(v)) return qsTr("every %1 %2s").arg(v.slice(2)).arg(unit)
+                                            if (i === 0 && /^\d+$/.test(v)) return qsTr("at :%1").arg(v.padStart(2, "0"))
+                                            if (i === 1 && /^\d+$/.test(v)) return qsTr("%1 o’clock").arg(v)
+                                            if (i === 2 && /^\d+$/.test(v)) return qsTr("the %1").arg(v) + (either ? "…" : "")
+                                            if (i === 4 && /^\d$/.test(v)) return ([qsTr("Sunday"), qsTr("Monday"), qsTr("Tuesday"), qsTr("Wednesday"), qsTr("Thursday"), qsTr("Friday"), qsTr("Saturday"), qsTr("Sunday")])[+v] + (either ? qsTr(", or") : "")
+                                            return v.replace(/-/g, qsTr(" to ")).replace(/,/g, ", ")
+                                        }
+                                        return f.map((v, i) => ({ v: v, what: names[i], means: say(v, i), hot: either && (i === 2 || i === 4) }))
+                                    }
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: (parent.width - 28) / 5; height: 70
+                                        radius: Look.ir
+                                        color: modelData.hot ? Look.tone("warn").soft : (Look.mono ? Look.paper : Look.cardSolid)
+                                        border.width: modelData.hot && Look.mono ? 2 : 1; border.color: modelData.hot ? (Look.mono ? Look.ink : Look.rgba("#F59E0B", 0.5)) : Look.line
+                                        Column {
+                                            anchors.centerIn: parent; width: parent.width - 12; spacing: 3
+                                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.v; color: modelData.hot ? Look.tone("warn").ink : Theme.c.text; font.family: page.t.monoFont || "monospace"; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
+                                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.what; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold }
+                                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: modelData.means; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                visible: page.parsed.ok === true && (page.parsed.note || "") !== ""
+                                width: parent.width; height: noteText.height + 18
+                                radius: Look.ir
+                                color: Look.tone("warn").soft
+                                border.width: 1; border.color: Look.mono ? Look.ink : Look.rgba("#F59E0B", 0.45)
+                                PathIcon { x: 12; y: 10; path: Look.icons.info; size: 16; lineWidth: 2.2; color: Look.tone("warn").ink }
+                                Text {
+                                    id: noteText
+                                    x: 36; y: 9; width: parent.width - 48; wrapMode: Text.Wrap
+                                    text: (page.parsed.note || "") + (page.parsed.ok && (page.parsed.calendar || []).length > 1 ? " " + qsTr("Zirah keeps that meaning with two systemd lines.") : "")
+                                    color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
+                                }
+                            }
+                            Text {
+                                width: parent.width; wrapMode: Text.Wrap
+                                text: page.mode === "words" ? qsTr("Zirah understands days, times, “every N minutes or hours”, spans like “from 9:00 to 17:00”, “the 1st of the month”, “after start-up” and “when I log in”.")
+                                    : page.mode === "cron" ? qsTr("Pasting a whole crontab line fills in the command too. @daily, @hourly, @weekly and @reboot work as well.")
+                                    : qsTr("systemd’s calendar text, one per line (man systemd.time). systemd checks it, and shows the next runs.")
+                                color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                             }
                         }
-                        Text {
-                            width: parent.width; wrapMode: Text.Wrap
-                            text: page.mode === "words" ? qsTr("Zirah understands days, times, “every N minutes or hours”, spans like “from 9:00 to 17:00”, “the 1st of the month”, “after start-up” and “when I log in”.")
-                                : page.mode === "cron" ? qsTr("Pasting a whole crontab line fills in the command too. @daily, @hourly, @weekly and @reboot work as well.")
-                                : qsTr("systemd’s calendar text, one per line (man systemd.time). systemd checks it, and shows the next runs.")
-                            color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
-                        }
+                    }
+                    ScrollBar {
+                        flickable: whenFlick
+                        anchors.right: parent.right; anchors.rightMargin: 2
+                        anchors.top: parent.top; anchors.bottom: parent.bottom
                     }
                 }
             }

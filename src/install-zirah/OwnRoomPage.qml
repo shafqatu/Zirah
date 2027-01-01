@@ -110,13 +110,20 @@ Item {
                             spacing: 3
                             Item {
                                 width: parent.width; height: 20
+                                // (in a narrow card the size goes first, then the name is cut short:
+                                // never under the pill)
                                 Row {
+                                    id: ownName
+                                    readonly property real room: parent.width - ownPill.width - 8
                                     spacing: 6
                                     anchors.verticalCenter: parent.verticalCenter
-                                    Text { text: card.modelData.model; color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                                    Text { anchors.baseline: parent.children[0].baseline; text: Setup.gb(card.modelData.size); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                                    Text { id: ownModel; width: Math.min(implicitWidth, ownName.room); elide: Text.ElideRight
+                                           text: card.modelData.model; color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                                    Text { visible: ownModel.implicitWidth + 6 + implicitWidth <= ownName.room
+                                           anchors.baseline: ownModel.baseline; text: Setup.gb(card.modelData.size); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
                                 }
                                 Pill {
+                                    id: ownPill
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     kind: card.cant ? "bad" : card.chosen ? "info" : "none"
                                     text: card.cant ? qsTr("Can’t yet") : card.chosen ? qsTr("Chosen") : qsTr("Choose")

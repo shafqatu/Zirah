@@ -11,7 +11,9 @@ import Zirah.Store
 Window {
     id: win
     width: 1240; height: 800
-    minimumWidth: 1000; minimumHeight: 640
+    // (a small screen at 150 %, 1440 × 900: 960 × 566 between the top bar and
+    // the bottom; under 1000 the sidebar floats over the page)
+    minimumWidth: 760; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -43,6 +45,12 @@ Window {
     property string appId: ""
     property string query: ""
     property var trail: []          // pages to go back to from an app's page
+    // Under 1000 wide the sidebar isn't beside the page: the Sidebar button in the
+    // window's row floats it over the page (Control Panel's way); a pick, Esc or
+    // a click outside puts it away (the search in it keeps it while it's written in)
+    readonly property bool narrow: width < 1000
+    property bool sideOpen: false
+    onNarrowChanged: sideOpen = false
     readonly property string sideCurrent: page === "section" ? sectionKey : (page === "app" ? (trail.length ? trail[trail.length - 1].side : "") : page)
 
     function go(p, key) {
@@ -144,7 +152,8 @@ Window {
         const a = page === "app" ? Store.app(appId) || ({}) : ({})
         if (id.startsWith("section.")) { go("section", id.slice(8)); return }
         switch (id) {
-        case "find": sidebar.focusSearch(); break
+        case "sidebar": sideOpen = narrow && !sideOpen; break
+        case "find": if (narrow) sideOpen = true; Qt.callLater(sidebar.focusSearch); break
         case "refresh": Store.refresh(); break
         case "back": back(); break
         case "discover": case "installed": case "updates": case "settings": go(id); break
@@ -183,6 +192,9 @@ Window {
             commands.std("find", { label: qsTr("Search Apps") }),
             { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", enabled: Store.jobs["*refresh"] === undefined,
               reason: qsTr("Refreshing now"), words: qsTr("reload list flathub") },
+            { separator: true, menu: "view" },
+            { id: "sidebar", menu: "view", label: qsTr("Sidebar"), checked: !win.narrow || win.sideOpen, enabled: win.narrow,
+              reason: qsTr("Shown beside the page") },
             { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: page === "app", reason: qsTr("Open an app first") },
             { separator: true, menu: "go" },
             { id: "discover", menu: "go", label: qsTr("Discover"), checked: sideCurrent === "discover", words: qsTr("home start") },
@@ -242,11 +254,22 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
             commands: commands
+            leading: [
+                SideButton {
+                    visible: win.narrow
+                    ink: titleBar.ink
+                    checked: win.sideOpen
+                    commands: commands
+                    onClicked: win.run("sidebar")
+                }
+            ]
         }
 
         Panel {
             id: sidePanel
             kind: "side"
+            visible: !win.narrow || win.sideOpen
+            z: win.narrow ? 61 : 0
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: 236
             height: frame.height - y - frame.gap
@@ -255,6 +278,7 @@ Window {
                 anchors.fill: parent
                 current: win.sideCurrent
                 onPicked: (p) => {
+                    win.sideOpen = false
                     if (Store.sections.some(s => s.key === p)) win.go("section", p)
                     else win.go(p)
                 }
@@ -266,9 +290,11 @@ Window {
             }
         }
 
+        SideShade { panel: sidePanel; shown: win.narrow && win.sideOpen; onDismissed: win.sideOpen = false }
+
         Panel {
             id: contentPanel
-            anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
+            anchors.left: win.narrow ? parent.left : sidePanel.right; anchors.leftMargin: frame.gap
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidePanel.y; height: sidePanel.height
 

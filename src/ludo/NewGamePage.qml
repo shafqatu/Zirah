@@ -61,110 +61,127 @@ Item {
         Item {
             width: parent.width - preview.width - 26
             height: parent.height
-            Column {
-                id: side
+            // The seats and cards, scrolling above the buttons in a window too short
+            // for them (a small screen at 150 %: 960 × 566 between the top bar and the bottom)
+            Flickable {
+                id: sideFlick
                 width: parent.width
-                spacing: 10
-                Words { text: qsTr("New game"); size: 20; weight: Font.Bold }
-                Words { width: parent.width; text: qsTr("Up to four seats: people here, people on this network, or the computer."); size: 12.5; muted: true }
-                Section { width: parent.width; text: qsTr("Who plays") }
-                Repeater {
-                    model: 4
-                    delegate: Rectangle {
-                        id: seatRow
-                        required property int index
-                        readonly property var s: page.seats[index] || ({})
-                        width: parent.width
-                        height: 54
-                        radius: win.c.radius
-                        color: win.c.card
-                        border.color: win.c.cardBorder
-                        Token { id: tk; x: 4; anchors.verticalCenter: parent.verticalCenter; colour: seatRow.index; lu: page.lu; r: 12; robot: seatRow.s.kind === "computer" }
-                        Column {
-                            id: seatCol
-                            x: tk.x + tk.width + 2
-                            width: dd.x - x - 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 2
-                            Row {
-                                spacing: 6
-                                Words {
-                                    text: page.win.colourName(seatRow.index) + " · " + (seatRow.s.kind === "here" ? "" : page.win.seatTitle(seatRow.index, seatRow.s))
-                                    size: 13.5; weight: Font.DemiBold; wrapMode: Text.NoWrap
-                                    width: Math.min(implicitWidth, seatCol.width - (seatRow.s.kind === "here" ? 136 : 0))
-                                    anchors.verticalCenter: parent.verticalCenter
+                height: parent.height - foot.height - 12
+                contentWidth: width
+                contentHeight: side.implicitHeight
+                clip: contentHeight > height + 0.5
+                interactive: contentHeight > height + 0.5
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: side
+                    width: sideFlick.width
+                    spacing: 10
+                    Words { text: qsTr("New game"); size: 20; weight: Font.Bold }
+                    Words { width: parent.width; text: qsTr("Up to four seats: people here, people on this network, or the computer."); size: 12.5; muted: true }
+                    Section { width: parent.width; text: qsTr("Who plays") }
+                    Repeater {
+                        model: 4
+                        delegate: Rectangle {
+                            id: seatRow
+                            required property int index
+                            readonly property var s: page.seats[index] || ({})
+                            width: parent.width
+                            height: 54
+                            radius: win.c.radius
+                            color: win.c.card
+                            border.color: win.c.cardBorder
+                            Token { id: tk; x: 4; anchors.verticalCenter: parent.verticalCenter; colour: seatRow.index; lu: page.lu; r: 12; robot: seatRow.s.kind === "computer" }
+                            Column {
+                                id: seatCol
+                                x: tk.x + tk.width + 2
+                                width: dd.x - x - 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 2
+                                Row {
+                                    spacing: 6
+                                    Words {
+                                        text: page.win.colourName(seatRow.index) + " · " + (seatRow.s.kind === "here" ? "" : page.win.seatTitle(seatRow.index, seatRow.s))
+                                        size: 13.5; weight: Font.DemiBold; wrapMode: Text.NoWrap
+                                        width: Math.min(implicitWidth, seatCol.width - (seatRow.s.kind === "here" ? 136 : 0))
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                    Field {
+                                        visible: seatRow.s.kind === "here"
+                                        width: 130; height: 24
+                                        text: seatRow.s.name || ""
+                                        placeholder: qsTr("their name")
+                                        name: qsTr("Name of the one who plays %1").arg(page.win.colourName(seatRow.index))
+                                        onEdited: Ludo.setSeat(seatRow.index, "here", 1, text)
+                                    }
                                 }
-                                Field {
-                                    visible: seatRow.s.kind === "here"
-                                    width: 130; height: 24
-                                    text: seatRow.s.name || ""
-                                    placeholder: qsTr("their name")
-                                    name: qsTr("Name of the one who plays %1").arg(page.win.colourName(seatRow.index))
-                                    onEdited: Ludo.setSeat(seatRow.index, "here", 1, text)
+                                Row {
+                                    spacing: 5
+                                    PathIcon { size: 13; path: page.win.whereIcon(seatRow.s); color: win.c.muted; anchors.verticalCenter: parent.verticalCenter }
+                                    Words {
+                                        size: 12; muted: true; wrapMode: Text.NoWrap
+                                        width: Math.min(implicitWidth, seatCol.width - 18)
+                                        text: seatRow.s.kind === "you" ? qsTr("you, at this computer") : seatRow.s.kind === "here" ? qsTr("takes turns at this computer")
+                                            : seatRow.s.kind === "computer" ? page.win.levelNote(seatRow.s.level) : seatRow.s.kind === "empty" ? qsTr("nobody plays this colour")
+                                            : page.win.whereText(seatRow.s)
+                                    }
                                 }
                             }
-                            Row {
-                                spacing: 5
-                                PathIcon { size: 13; path: page.win.whereIcon(seatRow.s); color: win.c.muted; anchors.verticalCenter: parent.verticalCenter }
-                                Words {
-                                    size: 12; muted: true; wrapMode: Text.NoWrap
-                                    width: Math.min(implicitWidth, seatCol.width - 18)
-                                    text: seatRow.s.kind === "you" ? qsTr("you, at this computer") : seatRow.s.kind === "here" ? qsTr("takes turns at this computer")
-                                        : seatRow.s.kind === "computer" ? page.win.levelNote(seatRow.s.level) : seatRow.s.kind === "empty" ? qsTr("nobody plays this colour")
-                                        : page.win.whereText(seatRow.s)
+                            Dropdown {
+                                id: dd
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 176
+                                options: page.seatOptions
+                                current: page.seatValue(seatRow.s)
+                                menu: page.win.menu
+                                fontSize: 12.5
+                                onPicked: (v) => {
+                                    if (String(v).startsWith("computer")) Ludo.setSeat(seatRow.index, "computer", parseInt(String(v).slice(8)))
+                                    else Ludo.setSeat(seatRow.index, v, 1)
                                 }
-                            }
-                        }
-                        Dropdown {
-                            id: dd
-                            anchors.right: parent.right
-                            anchors.rightMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 176
-                            options: page.seatOptions
-                            current: page.seatValue(seatRow.s)
-                            menu: page.win.menu
-                            fontSize: 12.5
-                            onPicked: (v) => {
-                                if (String(v).startsWith("computer")) Ludo.setSeat(seatRow.index, "computer", parseInt(String(v).slice(8)))
-                                else Ludo.setSeat(seatRow.index, v, 1)
                             }
                         }
                     }
+                    Words {
+                        width: parent.width
+                        text: qsTr("Each seat: You · Someone here (take turns at this computer) · Someone nearby · Computer: Easy, Normal or Clever · Empty")
+                        size: 11.5; muted: true
+                    }
+                    FactCard {
+                        width: parent.width
+                        lu: page.lu
+                        icon: I.P.flag
+                        hue: "violet"
+                        title: page.rules.kind === "quick" ? qsTr("Quick game") : page.rules.kind === "teams" ? qsTr("Teams 2 v 2") : qsTr("Classic rules")
+                        text: page.rulesLine(page.rules)
+                        LinkText { text: qsTr("Change…"); onClicked: page.win.rulesOpen = true }
+                    }
+                    FactCard {
+                        id: nearbyCard
+                        width: parent.width
+                        lu: page.lu
+                        icon: I.P.wifi
+                        hue: "blue"
+                        title: qsTr("Let people nearby join")
+                        text: !Ludo.door.connected ? qsTr("This computer isn’t on a network now: play here, or connect first.")
+                            : Ludo.door.trusted ? qsTr("%1 is a trusted network: others on it can find this game while it waits.").arg(Ludo.door.network)
+                            : qsTr("%1 isn’t a trusted network: the waiting room can open Ludo’s door here, for this game only.").arg(Ludo.door.network)
+                        Toggle { checked: page.letNearby; name: qsTr("Let people nearby join"); onToggled: (on) => page.letNearby = on }
+                    }
+                    Row {
+                        spacing: 7
+                        // (left out of a window too short for it above the buttons: at 980x700 it lay under them)
+                        visible: nearbyCard.y + nearbyCard.height + side.spacing + implicitHeight <= sideFlick.height
+                        PathIcon { size: 16; path: I.P.keys; color: win.c.muted; anchors.verticalCenter: parent.verticalCenter }
+                        Words { text: qsTr("Keys work too: Space rolls, the arrow keys pick a piece, Enter moves it."); size: 12; muted: true; anchors.verticalCenter: parent.verticalCenter }
+                    }
                 }
-                Words {
-                    width: parent.width
-                    text: qsTr("Each seat: You · Someone here (take turns at this computer) · Someone nearby · Computer: Easy, Normal or Clever · Empty")
-                    size: 11.5; muted: true
-                }
-                FactCard {
-                    width: parent.width
-                    lu: page.lu
-                    icon: I.P.flag
-                    hue: "violet"
-                    title: page.rules.kind === "quick" ? qsTr("Quick game") : page.rules.kind === "teams" ? qsTr("Teams 2 v 2") : qsTr("Classic rules")
-                    text: page.rulesLine(page.rules)
-                    LinkText { text: qsTr("Change…"); onClicked: page.win.rulesOpen = true }
-                }
-                FactCard {
-                    id: nearbyCard
-                    width: parent.width
-                    lu: page.lu
-                    icon: I.P.wifi
-                    hue: "blue"
-                    title: qsTr("Let people nearby join")
-                    text: !Ludo.door.connected ? qsTr("This computer isn’t on a network now: play here, or connect first.")
-                        : Ludo.door.trusted ? qsTr("%1 is a trusted network: others on it can find this game while it waits.").arg(Ludo.door.network)
-                        : qsTr("%1 isn’t a trusted network: the waiting room can open Ludo’s door here, for this game only.").arg(Ludo.door.network)
-                    Toggle { checked: page.letNearby; name: qsTr("Let people nearby join"); onToggled: (on) => page.letNearby = on }
-                }
-                Row {
-                    spacing: 7
-                    // (left out of a window too short for it above the buttons: at 980x700 it lay under them)
-                    visible: nearbyCard.y + nearbyCard.height + side.spacing + implicitHeight <= side.parent.height - foot.height - 12
-                    PathIcon { size: 16; path: I.P.keys; color: win.c.muted; anchors.verticalCenter: parent.verticalCenter }
-                    Words { text: qsTr("Keys work too: Space rolls, the arrow keys pick a piece, Enter moves it."); size: 12; muted: true; anchors.verticalCenter: parent.verticalCenter }
-                }
+            }
+            ScrollBar {
+                flickable: sideFlick
+                anchors.right: sideFlick.right; anchors.rightMargin: -14
+                anchors.top: sideFlick.top; anchors.bottom: sideFlick.bottom
             }
             Row {
                 id: foot

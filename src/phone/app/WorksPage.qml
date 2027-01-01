@@ -31,13 +31,15 @@ Flickable {
     ]
     component Mark: Rectangle {
         property var cell: ["yes", ""]
-        width: mt.implicitWidth + 30; height: 22; radius: page.c.square ? 0 : 11
+        // (no wider than its column: longer words are cut short, in full in the tip)
+        property real room: 1e6
+        width: Math.min(mt.implicitWidth + 30, room); height: 22; radius: page.c.square ? 0 : 11
         color: page.win.soft(cell[0] === "yes" ? "ok" : cell[0] === "no" ? "bad" : "warn", 0.15)
         border.width: page.win.mono ? 1 : 0; border.color: page.c.text
         PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 10; lineWidth: 2.6
                    path: cell[0] === "yes" ? G.check : cell[0] === "no" ? G.x : "M6 12h12"
                    color: page.win.tone(cell[0] === "yes" ? "ok" : cell[0] === "no" ? "bad" : "warn") }
-        Text { id: mt; x: 22; anchors.verticalCenter: parent.verticalCenter; text: cell[1]
+        Text { id: mt; x: 22; width: parent.width - 30; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: cell[1]
                color: page.win.tone(cell[0] === "yes" ? "ok" : cell[0] === "no" ? "bad" : "warn"); font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
     }
 
@@ -63,16 +65,18 @@ Flickable {
                 readonly property real w3: width * 0.24
                 Row {
                     height: 40
-                    Text { width: table.w1; anchors.verticalCenter: parent.verticalCenter; text: qsTr("On the computer"); color: page.c.muted
+                    Text { width: table.w1 - 6; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: qsTr("On the computer"); color: page.c.muted
                            font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold; font.capitalization: Font.AllUppercase }
                     Row { width: table.w2; spacing: 6; anchors.verticalCenter: parent.verticalCenter
                           PathIcon { size: 16; lineWidth: 2; path: G.robot; color: page.win.tone("ok") }
-                          Column { Text { text: qsTr("Android"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                                   Text { text: qsTr("Wi-Fi · KDE Connect app"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10) } } }
+                          Column { width: table.w2 - 22 - 6
+                                   Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Android"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                                   Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Wi-Fi · KDE Connect app"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10) } } }
                     Row { width: table.w3; spacing: 6; anchors.verticalCenter: parent.verticalCenter
                           PathIcon { size: 16; lineWidth: 2; path: G.apple; color: page.win.tone("warn") }
-                          Column { Text { text: qsTr("iPhone"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                                   Text { text: qsTr("Bluetooth · no app"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10) } } }
+                          Column { width: table.w3 - 22 - 6
+                                   Text { width: parent.width; elide: Text.ElideRight; text: qsTr("iPhone"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                                   Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Bluetooth · no app"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10) } } }
                     Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Why"); color: page.c.muted
                            font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold; font.capitalization: Font.AllUppercase }
                 }
@@ -85,10 +89,11 @@ Flickable {
                         Row {
                             width: table.w1; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                             PathIcon { size: 14; lineWidth: 2; path: modelData[0]; color: page.c.muted; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: modelData[1]; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                            Text { width: table.w1 - 14 - 8 - 6; elide: Text.ElideRight
+                                   text: modelData[1]; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
                         }
-                        Mark { x: table.w1; anchors.verticalCenter: parent.verticalCenter; cell: modelData[2] }
-                        Mark { x: table.w1 + table.w2; anchors.verticalCenter: parent.verticalCenter; cell: modelData[3] }
+                        Mark { x: table.w1; anchors.verticalCenter: parent.verticalCenter; cell: modelData[2]; room: table.w2 - 6 }
+                        Mark { x: table.w1 + table.w2; anchors.verticalCenter: parent.verticalCenter; cell: modelData[3]; room: table.w3 - 6 }
                         Text { id: why; x: table.w1 + table.w2 + table.w3; width: parent.width - x; anchors.verticalCenter: parent.verticalCenter
                                wrapMode: Text.Wrap; text: modelData[4]; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
                     }

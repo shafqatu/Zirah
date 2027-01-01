@@ -19,7 +19,7 @@ Window {
     readonly property string demoStep: demoMode ? demo.step : ""
     width: 1180
     height: 742
-    minimumWidth: 820; minimumHeight: 560
+    minimumWidth: 820; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

@@ -17,13 +17,16 @@ Item {
         x: 12; anchors.verticalCenter: parent.verticalCenter
         width: 84
         spacing: 1
+        // (words longer than the column are cut short, not under the first picture)
         Text {
+            width: parent.width; elide: Text.ElideRight
             text: strip.picked.length > 1 ? qsTr("%n picked", "", strip.picked.length)
                                           : qsTr("%1 of %2").arg(PicturesApp.index + 1).arg(PicturesApp.folder.count)
             font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold; color: Tokens.sideText
         }
         Text { width: parent.width; text: PicturesApp.folder.folderName; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
         Text {
+            width: parent.width; elide: Text.ElideRight
             text: ({ taken: qsTr("by date taken"), name: qsTr("by name"), modified: qsTr("by date changed"), size: qsTr("by size"), kind: qsTr("by kind") })[PicturesApp.folder.sortBy] || ""
             font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
         }

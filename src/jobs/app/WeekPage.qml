@@ -131,11 +131,21 @@ Item {
                     readonly property bool today: index === page.todayIndex
                     Rectangle { anchors.fill: parent; anchors.leftMargin: 1; color: dayCol.today ? (Look.mono ? "transparent" : Look.rgba("#EA580C", Look.dark ? 0.08 : 0.045)) : "transparent" }
                     Repeater {
+                        id: dayItems
                         model: page.itemsFor(dayCol.index, grid.hourH)
                         delegate: Rectangle {
                             id: chip
                             required property var modelData
                             readonly property var hero: Look.heroOf(modelData.hue)
+                            // A band's words stop above the first job inside it (in a short
+                            // window an hour is a line: the rest is cut short, in full in the tip)
+                            readonly property real room: {
+                                let r = modelData.h
+                                if (modelData.band)
+                                    for (const o of dayItems.model)
+                                        if (!o.band && o.top >= modelData.top && o.top - modelData.top < r) r = o.top - modelData.top
+                                return r
+                            }
                             x: modelData.band ? 2 : 4; width: parent.width - (modelData.band ? 4 : 8)
                             y: modelData.top; height: modelData.h
                             radius: Look.square ? 0 : (modelData.band ? 5 : 4)
@@ -166,9 +176,9 @@ Item {
                                     id: label
                                     width: parent.width - 14
                                     text: chip.modelData.label
-                                    elide: chip.modelData.band ? Text.ElideNone : Text.ElideRight
+                                    elide: Text.ElideRight
                                     wrapMode: chip.modelData.band ? Text.Wrap : Text.NoWrap
-                                    maximumLineCount: chip.modelData.band ? 3 : 1
+                                    maximumLineCount: chip.modelData.band ? Math.max(1, Math.min(3, Math.floor((chip.room - 3) / (Theme.fs(10.5) * 1.25)))) : 1
                                     color: chip.modelData.state === "bad" ? "#FFFFFF" : chip.modelData.state === "paused" ? Theme.c.muted
                                          : chip.modelData.state === "past" ? (Look.mono ? Look.paper : (Look.dark ? "#FFFFFF" : chip.hero.ink)) : (Look.mono ? Look.ink : (Look.dark ? Look.mix(chip.modelData.hue, "#FFFFFF", 0.5) : chip.hero.ink))
                                     font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold

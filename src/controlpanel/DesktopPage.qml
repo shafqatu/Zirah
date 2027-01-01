@@ -88,6 +88,7 @@ Column {
             border.width: 1; border.color: page.c.divider
             Text {
                 anchors.verticalCenter: parent.verticalCenter; x: 10
+                width: parent.width - 20; elide: Text.ElideRight   // (inside its box in a narrow window)
                 text: qsTr("Power menu, always"); color: page.c.muted
                 font.family: page.t.font; font.pixelSize: Theme.fs(12)
             }
@@ -374,7 +375,8 @@ Column {
                                     FileIcon { kind: tile.modelData.kind; scale: 0.56; transformOrigin: Item.TopLeft; y: 3 }
                                 }
                             }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: tile.modelData.label; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight   // (cut short in a narrow tile)
+                                   text: tile.modelData.label; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                             Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: tile.modelData.sub; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
                         }
                         // The tick

@@ -44,6 +44,7 @@ Item {
                     Keys.onEscapePressed: sheet.closed()
                     Text {
                         visible: field.text === ""
+                        width: parent.width; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                         text: "https://example.com/film.mp4"
                         color: sheet.c.muted
                         font: field.font

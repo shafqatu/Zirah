@@ -73,6 +73,9 @@ qt_add_qml_module(zirahui
         MenuButton.qml
         OverflowRow.qml
         HoverTip.qml
+        # A sidebar that floats over the page in a narrow window, and its button in the window's row
+        SideShade.qml
+        SideButton.qml
         # The screen keyboards' keys in any layout (the shell's and the lock screen's)
         ScreenKeys.qml
         # Spell check everywhere: the wavy lines, the menu and the F7 card of any writing field

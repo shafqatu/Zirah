@@ -196,13 +196,18 @@ Item {
                                     }
                                 }
                             }
-                            DayDots { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; days: card.modelData.days; dim: !card.modelData.on }
+                            DayDots { id: cardDots; x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; days: card.modelData.days; dim: !card.modelData.on }
+                            // (the sound's name cut short before the days, whole words in Urdu and
+                            // Pashto; left out when there's no room for it at all)
                             Row {
+                                readonly property real room: cardDots.parent.width - 16 - cardDots.width - 12 - 16 - 17
+                                visible: room >= 40
                                 anchors.right: parent.right; anchors.rightMargin: 16
                                 anchors.bottom: parent.bottom; anchors.bottomMargin: 15
                                 spacing: 5
                                 PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons.sound; size: 12; lineWidth: 2; color: Theme.c.muted }
-                                Text { text: card.modelData.soundName || ""; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { width: Math.max(0, Math.min(implicitWidth, parent.room)); elide: Text.ElideRight
+                                       text: card.modelData.soundName || ""; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                             }
                         }
                         Toggle {

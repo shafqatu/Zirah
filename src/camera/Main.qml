@@ -20,7 +20,7 @@ Window {
     height: taking ? 560 : 760
     // (wide enough that the tools at the right stay clear of the shutter in the middle)
     minimumWidth: taking ? 520 : 920
-    minimumHeight: taking ? 440 : 560
+    minimumHeight: taking ? 440 : 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

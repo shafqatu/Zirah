@@ -11,7 +11,9 @@ import Zirah.Jobs
 Window {
     id: win
     width: 1240; height: 820
-    minimumWidth: 1040; minimumHeight: 680
+    // (a small screen at 150 %, 1440 × 900: 960 × 566 between the top bar and
+    // the bottom; under 1040 the sidebar floats over the page)
+    minimumWidth: 800; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -48,6 +50,12 @@ Window {
     property string editTab: "when"
     property var trail: []
     property string pendingDelete: ""
+    // Under 1040 wide the sidebar isn't beside the page: the Sidebar button in the
+    // window's row floats it over the page (Control Panel's way); a pick, Esc or
+    // a click outside puts it away
+    readonly property bool narrow: width < 1040
+    property bool sideOpen: false
+    onNarrowChanged: sideOpen = false
     readonly property string sideCurrent: {
         if (page === "job" || page === "edit") {
             // From the key itself: a job saved a moment ago isn't in the list yet
@@ -185,6 +193,9 @@ Window {
                   enabled: win.page === "week", reason: qsTr("Open Week first"), words: qsTr("system built-in") },
                 { separator: true, menu: "view" },
                 { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", words: qsTr("reload update again") },
+                { separator: true, menu: "view" },
+                { id: "sidebar", menu: "view", label: qsTr("Sidebar"), checked: !win.narrow || win.sideOpen, enabled: win.narrow,
+                  reason: qsTr("Shown beside the page") },
 
                 { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: open || editing, reason: qsTr("Nothing to go back to") },
                 { separator: true, menu: "go" },
@@ -223,6 +234,7 @@ Window {
         const key = jobKey
         const shown = pageLoader.item
         switch (id) {
+        case "sidebar": sideOpen = narrow && !sideOpen; break
         case "newJob": leaveEditor(() => newJob("yours")); break
         case "newSystemJob": leaveEditor(() => newJob("system")); break
         case "importCrontab": leaveEditor(() => { go("yours"); openImport() }); break
@@ -289,25 +301,38 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
             commands: commands
+            leading: [
+                SideButton {
+                    visible: win.narrow
+                    ink: titleBar.ink
+                    checked: win.sideOpen
+                    commands: commands
+                    onClicked: win.run("sidebar")
+                }
+            ]
         }
 
         Panel {
             id: sidePanel
             kind: "side"
+            visible: !win.narrow || win.sideOpen
+            z: win.narrow ? 61 : 0
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: 236
             height: frame.height - y - frame.gap
             Sidebar {
                 anchors.fill: parent
                 current: win.sideCurrent
-                onPicked: (p) => win.run(win.goIds[p] || "")
-                onNewJob: win.run(win.sideCurrent === "system" ? "newSystemJob" : "newJob")
+                onPicked: (p) => { win.sideOpen = false; win.run(win.goIds[p] || "") }
+                onNewJob: { win.sideOpen = false; win.run(win.sideCurrent === "system" ? "newSystemJob" : "newJob") }
             }
         }
 
+        SideShade { panel: sidePanel; shown: win.narrow && win.sideOpen; onDismissed: win.sideOpen = false }
+
         Panel {
             id: contentPanel
-            anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
+            anchors.left: win.narrow ? parent.left : sidePanel.right; anchors.leftMargin: frame.gap
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidePanel.y; height: sidePanel.height
 

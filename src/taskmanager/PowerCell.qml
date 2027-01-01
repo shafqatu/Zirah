@@ -37,8 +37,13 @@ Item {
             id: row
             anchors.centerIn: parent
             spacing: 6
+            // (inside its column: smaller letters, then cut short, Hungarian's "Nagyon alacsony";
+            // the tip then says it whole)
             Text {
+                id: powerWords
                 anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, Math.min(implicitWidth, cell.width - 5 - 12 - 6 - 23 - 4))
+                elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(8.5))
                 text: cell.text
                 color: cell.kit.fg
                 font.family: cell.t.font; font.pixelSize: Theme.fs(11.5)
@@ -67,5 +72,5 @@ Item {
         }
     }
     HoverHandler { id: hover }
-    HoverTip { target: pill; hovered: hover.hovered; text: qsTr("Estimated from processor, graphics and network"); tipBeside: true }
+    HoverTip { target: pill; hovered: hover.hovered; text: (powerWords.truncated ? cell.text + " · " : "") + qsTr("Estimated from processor, graphics and network"); tipBeside: true }
 }
