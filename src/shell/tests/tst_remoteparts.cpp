@@ -67,6 +67,21 @@ private slots:
         QVERIFY(remoteparts::copyOff(remoteparts::offFor(atLetIn, {QStringLiteral("copy-to")}), false));
     }
 
+    // Turned off while it's let in, then on again before it's live: still off
+    // for it at "live", and its parts with it (the review's low 4)
+    void offWhileLetIn()
+    {
+        QStringList own;                                              // let in with nothing off
+        own = remoteparts::offFor(own, {QStringLiteral("print")});    // rulesNow, while Letting
+        const QStringList rulesNow;                                   // print on again
+        const QStringList atLive = remoteparts::offFor(own, rulesNow);
+        QCOMPARE(atLive, QStringList{QStringLiteral("print")});
+        QVERIFY(!remoteparts::allowed({QStringLiteral("print"), QStringLiteral("send")}, atLive).contains(QStringLiteral("print")));
+        QVERIFY(remoteparts::allowed({QStringLiteral("print"), QStringLiteral("send")}, atLive).contains(QStringLiteral("send")));
+        // (a new one, nothing kept: the rules as they are)
+        QCOMPARE(remoteparts::offFor({}, {QStringLiteral("mic")}), QStringList{QStringLiteral("mic")});
+    }
+
     // Said "off" as it finished, then the app's word that it had it whole
     // (the review's low 3): passed on once, and only for those kept
     void wordAfterOff()

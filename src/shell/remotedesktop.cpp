@@ -948,8 +948,10 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         it->desk.clear();
         for (const QJsonValue &v : body.value(QLatin1String("desk")).toArray())
             if (v.isString() && it->desk.size() < 16) it->desk.append(v.toString().left(32));
-        it->desk = remoteparts::allowed(it->desk, m_off);
-        it->off = m_off;
+        // (what the rules turned off while it was let in stays off for it,
+        // even if turned on again since: offFor, as rulesNow keeps it)
+        it->off = remoteparts::offFor(it->off, m_off);
+        it->desk = remoteparts::allowed(it->desk, it->off);
         const char *can = it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen";
         if (it->cameBack) {
             qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
@@ -1752,6 +1754,8 @@ void RemoteDesktop::rulesNow(const QStringList &off)
         {QStringLiteral("send"), QStringLiteral("Send to")}, {QStringLiteral("print"), QStringLiteral("printing there")},
         {QStringLiteral("sound"), QStringLiteral("sound there")}, {QStringLiteral("mic"), QStringLiteral("its microphone")}};
     for (auto c = m_conns.begin(); c != m_conns.end(); ++c) {
+        // (one being let in: kept for it, as the line keeps it, and taken at "live")
+        if (c->state == State::Letting) c->off = remoteparts::offFor(c->off, off);
         if (c->state != State::Live) continue;
         const QString id = c.key();
         QStringList stopped;
