@@ -556,8 +556,8 @@ fn ours(name: &str) -> bool {
 
 /// What a crash left in `dir` of files coming (the review's L3): only files
 /// with a name this app makes (ours), not written to for `quiet` (one coming
-/// is written to all the time; one waiting for Accept has no .part), never a
-/// folder or a link. How many went
+/// is written to all the time; one waiting for Accept has no .part), the
+/// person's own (owned_by), never a folder or a link. How many went
 pub fn sweep_parts(dir: &Path, quiet: Duration) -> usize {
     let Ok(list) = std::fs::read_dir(dir) else { return 0 };
     let now = SystemTime::now();
@@ -569,11 +569,32 @@ pub fn sweep_parts(dir: &Path, quiet: Duration) -> usize {
         }
         let Ok(m) = std::fs::symlink_metadata(e.path()) else { continue };
         let old = m.modified().ok().and_then(|t| now.duration_since(t).ok()).is_some_and(|age| age >= quiet);
-        if m.file_type().is_file() && old && std::fs::remove_file(e.path()).is_ok() {
+        if m.file_type().is_file() && old && owned_by(&m, person()) && std::fs::remove_file(e.path()).is_ok() {
             gone += 1;
         }
     }
     gone
+}
+
+/// Whose a file is: on Linux and macOS, its owner's number; Windows keeps a
+/// person's Downloads their own, so there every one is theirs
+#[cfg(unix)]
+fn owned_by(m: &std::fs::Metadata, uid: u32) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    m.uid() == uid
+}
+#[cfg(not(unix))]
+fn owned_by(_: &std::fs::Metadata, _: u32) -> bool {
+    true
+}
+
+/// The person this app runs as (their number; 0 on Windows, where owned_by
+/// doesn't look)
+fn person() -> u32 {
+    #[cfg(unix)]
+    return unsafe { libc::getuid() };
+    #[cfg(not(unix))]
+    return 0;
 }
 
 /// At start: sweep_parts in Downloads, if it's there (never made for this)
@@ -1570,6 +1591,13 @@ mod tests {
         #[cfg(unix)]
         assert!(left.contains(&".zirah-remote-10-1.part".to_string()) && std::fs::read(dir.join("outside.txt")).unwrap() == b"keep");
         assert_eq!(sweep_parts(&dir.join("not there"), Duration::ZERO), 0);
+        // (only the person's own: one of another person's stays; a test can't
+        // give a file away, so the check itself is asked)
+        #[cfg(unix)]
+        {
+            let m = std::fs::symlink_metadata(dir.join("report.pdf")).unwrap();
+            assert!(owned_by(&m, person()) && !owned_by(&m, person().wrapping_add(1)));
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

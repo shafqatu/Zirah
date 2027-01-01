@@ -1746,8 +1746,8 @@ connection that comes back after its line dropped keeps it.
   test in carry.rs reads it). The card waits a tenth less (Decline, or no
   answer within 9 minutes: `stopped`, the stream stopped). What a crash
   leaves of a file being read (`.zirah-remote-<n>-<stamp>.part` in
-  Downloads, a name only the app makes, untouched for an hour; never a
-  folder or a link) goes when the app starts. Pages wait for Print… as
+  Downloads, a name only the app makes, untouched for an hour, the
+  person's own; never a folder or a link) goes when the app starts. Pages wait for Print… as
   always; Never, or printing turned off on the Zirah, while pages come:
   they stop at the next piece, and pages spooled whole meanwhile aren't
   kept (`stopped`, `off`; the review's L1).
