@@ -6,6 +6,7 @@
 // computer's own key, and the line's rules in the app firewall, and in the
 // kernel's through a relay (its scope, where it may go)
 #include "../linerules.h"
+#include "knock0913.h"
 #include "../remote.h"
 #include "../secondstep.h"
 #include "../../keyring/totp.h"
@@ -14,6 +15,7 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1220,6 +1222,97 @@ private slots:
         later.load(QJsonObject{});
         QVERIFY(!QFile::exists(knockFile(other)));
         QVERIFY(!QFile::exists(m_dir.path() + QStringLiteral("/12.knock-nothex")));
+    }
+
+    // Back to 0.9.13 and forward again (tests/knock0913.h, 0.9.13's own code
+    // from 8548c1f6): how each pairing knocks and its secret are kept
+    void knockAcross0913()
+    {
+        remotetests::setClock(kStart);
+        const auto key = [](char c) { return QString::fromLatin1(QByteArray(32, c).toHex()); };
+        const QString own = key('\x11'), old = key('\x12'), gone = key('\x13'), again = key('\x14');
+        const QString mldsa = QString::fromLatin1(QByteArray(1952, '\x09').toHex());
+        const auto knockFile = [&](const QString &k) { return m_dir.path() + u'/' + QString::number(m_uid) + QStringLiteral(".knock-") + k; };
+        const auto fileText = [&](const QString &k) {
+            QFile f(knockFile(k));
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        RemoteAccess r;
+        r.load(QJsonObject{{"desktop", QJsonObject{{"on", true}, {"owner", qint64(m_uid)}, {"where", "any"}}}});
+        for (const QString &k : {own, old, gone, again}) {
+            QVERIFY(r.openPairing(m_uid, QStringLiteral("use")).isEmpty());
+            QVERIFY(r.paired(m_uid, QJsonObject{{"ed25519", k}, {"mldsa", mldsa}, {"name", k.left(4)}, {"system", "macos"}}).isEmpty());
+        }
+        // Three hold their own; one still knocks the old way
+        for (const QString &k : {own, gone, again}) QVERIFY(r.knockHeld(m_uid, k));
+        QHash<QString, QByteArray> secret;
+        for (const QString &k : {own, old, gone, again}) {
+            secret.insert(k, fileText(k));
+            QCOMPARE(secret.value(k).size(), 64);
+        }
+
+        // 0.9.13 takes the state as saved, and does what it does with it: one
+        // app may only see now, one was used (its hour noted), one forgotten,
+        // one paired again (the same app's keys), then saves it
+        QJsonObject apps = knock0913::load(r.saved());
+        QVERIFY(knock0913::setAppMay(apps, own, QStringLiteral("see")));
+        knock0913::used(apps, m_uid, QJsonArray{QJsonObject{{"key", own}}}, kStart + 7200);
+        knock0913::forgetUnused(apps, kStart + 7200, {});
+        QVERIFY(knock0913::forgetApp(apps, gone));
+        knock0913::paired(apps, m_uid, again, mldsa, QStringLiteral("Again"), QStringLiteral("macos"), QStringLiteral("use"), kStart + 7200);
+        const QJsonObject back = knock0913::saved(r.saved(), apps);
+        const auto entry = [&](const QString &k) {
+            for (const QJsonValue &v : knock0913::appsOf(apps, m_uid))
+                if (v.toObject().value(QLatin1String("ed25519")).toString() == k) return v.toObject();
+            return QJsonObject();
+        };
+        // It keeps how the one that holds its own knocks (it keeps what it
+        // doesn't know of an entry it changes); the one paired again is a new
+        // pairing; it never touches the secrets
+        QCOMPARE(entry(own).value(QLatin1String("knock")).toString(), QStringLiteral("own"));
+        QCOMPARE(entry(own).value(QLatin1String("may")).toString(), QStringLiteral("see"));
+        QCOMPARE(entry(own).value(QLatin1String("used")).toInteger(), kStart + 7200);
+        QVERIFY(!entry(old).contains(QLatin1String("knock")));
+        QVERIFY(!entry(again).contains(QLatin1String("knock")));
+        QVERIFY(entry(gone).isEmpty());
+        for (const QString &k : {own, old, gone, again}) QCOMPARE(fileText(k), secret.value(k));
+        QVERIFY(!QJsonDocument(back).toJson().contains(secret.value(own)));
+
+        // Forward again: the same secrets, each app as it knocked; the
+        // forgotten one's wiped; the one paired again given the secret its
+        // keys had (its app takes it on its way in), the old way until it holds it
+        RemoteAccess forward;
+        forward.load(back);
+        QVERIFY(!QFile::exists(knockFile(gone)));
+        const auto door = [&](const QString &k) {
+            for (const QJsonValue &v : forward.doorApps(m_uid))
+                if (v.toObject().value(QLatin1String("ed25519")).toString() == k) return v.toObject();
+            return QJsonObject();
+        };
+        QCOMPARE(forward.doorApps(m_uid).size(), 3);
+        QCOMPARE(door(own).value(QLatin1String("own")).toBool(), true);
+        QCOMPARE(door(own).value(QLatin1String("knockSecret")).toString().toLatin1(), secret.value(own));
+        QCOMPARE(door(own).value(QLatin1String("may")).toString(), QStringLiteral("see"));
+        QCOMPARE(door(old).value(QLatin1String("own")).toBool(), false);
+        QCOMPARE(door(old).value(QLatin1String("knockSecret")).toString().toLatin1(), secret.value(old));
+        QCOMPARE(door(again).value(QLatin1String("own")).toBool(), false);
+        QCOMPARE(door(again).value(QLatin1String("knockSecret")).toString().toLatin1(), secret.value(again));
+        const QJsonArray shown = forward.status(QStringLiteral("wifi:home"), QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("apps")).toArray();
+        QStringList knocks;
+        for (const QJsonValue &v : shown) knocks << v.toObject().value(QLatin1String("key")).toString().left(2) + u'=' + v.toObject().value(QLatin1String("knock")).toString();
+        knocks.sort();
+        QCOMPARE(knocks, (QStringList{QStringLiteral("11=own"), QStringLiteral("12=old"), QStringLiteral("14=old")}));
+        QVERIFY(forward.knockHeld(m_uid, again));
+        QCOMPARE(door(again).value(QLatin1String("own")).toBool(), true);
+        // And back and forth again: nothing changes
+        RemoteAccess third;
+        third.load(knock0913::saved(forward.saved(), knock0913::load(forward.saved())));
+        QStringList held;
+        for (const QJsonValue &v : third.doorApps(m_uid))
+            if (v.toObject().value(QLatin1String("own")).toBool() && v.toObject().value(QLatin1String("knockSecret")).toString().toLatin1() == secret.value(v.toObject().value(QLatin1String("ed25519")).toString()))
+                held << v.toObject().value(QLatin1String("ed25519")).toString();
+        held.sort();
+        QCOMPARE(held, (QStringList{own, again}));
     }
 
     void removing()
