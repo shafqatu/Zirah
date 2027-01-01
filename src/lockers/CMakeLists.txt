@@ -150,7 +150,7 @@ install(FILES zirah-vm@.service DESTINATION lib/systemd/user)
 # The person's answer comes only from the kernel-protected shell (src/capture/capture.h)
 add_executable(zirah-vm-usb vmusb.cpp
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
-    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h)
+    ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
 target_link_libraries(zirah-vm-usb PRIVATE Qt6::Core Qt6::DBus)
 install(TARGETS zirah-vm-usb RUNTIME DESTINATION libexec/zirah)
 install(FILES zirah-vm-usb.service zirah-devboards.path zirah-devboards-apply.service DESTINATION lib/systemd/system)
@@ -201,7 +201,8 @@ target_link_libraries(zirah-copyplan-tests PRIVATE Qt6::Core Qt6::Test)
 enable_language(C)
 qt_add_executable(zirah-box-doors boxdoors.cpp doorsrules.cpp doorsrules.h doorsnet.cpp doorsnet.h nsbind.cpp nsbind.h
     boxanswers.cpp boxanswers.h
-    ${CMAKE_SOURCE_DIR}/open/launch.cpp ${CMAKE_SOURCE_DIR}/open/launch.h)
+    ${CMAKE_SOURCE_DIR}/open/launch.cpp ${CMAKE_SOURCE_DIR}/open/launch.h
+    ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
 target_include_directories(zirah-box-doors PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/open ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-box-doors PRIVATE Qt6::Core Qt6::Network Qt6::DBus)
 install(TARGETS zirah-box-doors RUNTIME DESTINATION libexec/zirah)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "gamemode.h"
+#include "buscaller.h"
 
 #include "lockscreen.h"
 #include "notifications.h"
@@ -126,20 +127,12 @@ bool GameMode::verify()
     const QString owner = bus.interface() ? bus.interface()->serviceOwner(kService).value() : QString();
     if (owner.isEmpty()) return false;
     if (owner == m_owner) return true;
-    QDBusMessage ask = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
-                                                      QStringLiteral("org.freedesktop.DBus"), QStringLiteral("GetConnectionCredentials"));
-    ask << owner;
-    const QDBusMessage reply = bus.call(ask, QDBus::Block, 2000);
-    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) return false;
-    const QVariantMap creds = qdbus_cast<QVariantMap>(reply.arguments().constFirst());
-    bool okUid = false, okPid = false;
-    const uint uid = creds.value(QStringLiteral("UnixUserID")).toUInt(&okUid);
-    const uint pid = creds.value(QStringLiteral("ProcessID")).toUInt(&okPid);
-    if (!okUid || !okPid || pid == 0 || uid != ::getuid()) return false;
+    const zirah::BusCaller who = zirah::busCallerOf(bus, owner, 2000);
+    if (!who.known() || who.uid != ::getuid()) return false;
+    const uint pid = who.pid;
     int pidfd = -1;
     bool own = false;
-    const QDBusUnixFileDescriptor busFd = qdbus_cast<QDBusUnixFileDescriptor>(creds.value(QStringLiteral("ProcessFD")));
-    if (busFd.isValid()) pidfd = busFd.fileDescriptor();
+    if (who.pidfd.isValid()) pidfd = who.fd();
     else { pidfd = int(::syscall(SYS_pidfd_open, pid_t(pid), 0)); own = true; }
     if (pidfd < 0) return false;
     const QString exe = QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(pid));

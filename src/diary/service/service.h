@@ -19,6 +19,11 @@
 #include <map>
 #include <memory>
 
+namespace zirah
+{
+struct BusCaller;
+}
+
 namespace diary
 {
 class Service : public QObject, protected QDBusContext
@@ -55,7 +60,8 @@ class Service : public QObject, protected QDBusContext
         QJsonObject cleared;                       // key or "" → when: sites from before don't come back
         qint64 sitesAt = 0;
     };
-    bool caller(uint *uid, uint *pid = nullptr);
+    /** A person of this computer, not in walls; @who: the bus's answer, with its pidfd, for the checks that follow */
+    bool caller(uint *uid, zirah::BusCaller *who = nullptr);
     bool travels(uint *uid);
     /** The walls of that Windows app say so, through zirah-diary: nobody else's child can. */
     static bool fromWalls(uint pid, const QString &id);

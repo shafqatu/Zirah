@@ -13,6 +13,7 @@ qt_add_executable(zirah-virusd
     service/virusd.cpp service/virusd.h
     service/store.cpp service/store.h
     ${CMAKE_SOURCE_DIR}/common/passwordwait.h
+    ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
 )
 target_include_directories(zirah-virusd PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/service ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-virusd PRIVATE Qt6::Core Qt6::DBus OpenSSL::Crypto)

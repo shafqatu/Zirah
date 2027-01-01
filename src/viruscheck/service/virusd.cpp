@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "virusd.h"
 
+#include "buscaller.h"
 #include "passwordwait.h"
 
 #include <QCoreApplication>
@@ -123,8 +124,8 @@ void Viruses::stay() { m_idle.start(); }
 uint Viruses::callerUid()
 {
     stay();
-    const QDBusReply<uint> r = connection().interface()->serviceUid(message().service());
-    return r.isValid() ? r.value() : uint(-1);
+    // uint(-1), nobody, when the bus can't say
+    return zirah::busCaller(connection(), message()).uid;
 }
 
 void Viruses::systemd(const QString &method, const QString &unit)

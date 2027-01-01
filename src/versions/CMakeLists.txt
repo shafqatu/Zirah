@@ -22,7 +22,8 @@ add_library(zirah-versions-watch STATIC EXCLUDE_FROM_ALL service/gate.cpp servic
 target_link_libraries(zirah-versions-watch PUBLIC zirah-versions-core)
 target_compile_options(zirah-versions-watch PRIVATE -Wall -Wextra)
 
-add_executable(zirah-versiond service/main.cpp service/service.cpp service/service.h ${CMAKE_SOURCE_DIR}/capture/trust.cpp)
+add_executable(zirah-versiond service/main.cpp service/service.cpp service/service.h ${CMAKE_SOURCE_DIR}/capture/trust.cpp
+               ${CMAKE_SOURCE_DIR}/common/buscaller.cpp)
 target_include_directories(zirah-versiond PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-versiond PRIVATE zirah-versions-watch Qt6::DBus)
 target_compile_options(zirah-versiond PRIVATE -Wall -Wextra)

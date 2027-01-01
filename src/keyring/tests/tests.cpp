@@ -2231,6 +2231,48 @@ static int socketClientMain(int argc, char *argv[])
     return 0;
 }
 
+// ==== callers the bus can't name ================================================================
+// A caller gone from the bus before the keyring asked who it was (it sent its
+// call and left), or a name nobody has: pid 0 and nobody, "An unknown
+// program", never one of Zirah's and never a program found by a second
+// question whose PID has no pidfd (resolveBus, src/common/buscaller.h)
+static void testUnknownCallers()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected() || !bus.interface()) {
+        std::printf("SKIP (no session bus) callers the bus can't name\n");
+        return;
+    }
+    CallerResolver names{bus};
+    const auto nobody = [](const Caller &c, const QString &name) {
+        CHECK_EQ(c.pid, 0u);
+        CHECK(c.exe.isEmpty());
+        CHECK(!c.known());
+        CHECK(!c.zirah);
+        CHECK(c.storeApp().isEmpty());
+        CHECK(c.speaksFor.isEmpty());
+        CHECK_EQ(c.app, QString("An unknown program"));
+        CHECK_EQ(c.key(), QString("bus:" + name));
+    };
+    // A name nobody has
+    nobody(names.resolve(":1.999999"), ":1.999999");
+    // A connection that was on the bus and left
+    QString gone;
+    {
+        QDBusConnection other = QDBusConnection::connectToBus(QDBusConnection::SessionBus, "zirah-keyring-test-gone");
+        CHECK(other.isConnected());
+        gone = other.baseService();
+    }
+    QDBusConnection::disconnectFromBus("zirah-keyring-test-gone");
+    for (int i = 0; i < 100 && bus.interface()->isServiceRegistered(gone).value(); ++i) QThread::msleep(20);
+    CHECK(!gone.isEmpty() && !bus.interface()->isServiceRegistered(gone).value());
+    nobody(names.resolve(gone), gone);
+    // This program, still on the bus: itself, not one of Zirah's
+    const Caller self = names.resolve(bus.baseService());
+    CHECK_EQ(self.pid, uint(::getpid()));
+    CHECK(!self.zirah);
+}
+
 int main(int argc, char *argv[])
 {
     for (int i = 1; i + 1 < argc; ++i)
@@ -2256,6 +2298,7 @@ int main(int argc, char *argv[])
     // The daemon names programs by /proc/PID/exe, which it can't read for a
     // process that isn't dumpable: be an ordinary program again.
     ::prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
+    testUnknownCallers();
     Env env;
     env.bin = QFileInfo(QCoreApplication::applicationFilePath()).path();
     env.self = QCoreApplication::applicationFilePath();

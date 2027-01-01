@@ -15,6 +15,11 @@
 #include <QSet>
 #include <QTimer>
 
+namespace zirah
+{
+struct BusCaller;
+}
+
 namespace versions
 {
 class Service : public QObject, protected QDBusContext
@@ -58,7 +63,8 @@ class Service : public QObject, protected QDBusContext
     void prepareForSleep(bool sleeping);
 
   private:
-    bool caller(uint *uid);
+    /** A person of this computer, not in walls; @who: the bus's answer, with its pidfd, for the checks that follow */
+    bool caller(uint *uid, zirah::BusCaller *who = nullptr);
     bool travels(uint *uid);
     void authorize(const QString &action, const std::function<void()> &then);
     void look();        // at the disk, and the keeping rule

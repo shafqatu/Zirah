@@ -1,4 +1,5 @@
 #include "appinfo.h"
+#include "../common/buscaller.h"
 
 #include <QDBusConnectionInterface>
 #include <QDateTime>
@@ -184,8 +185,7 @@ QString senderFromHandle(const QString &handle)
 int pidOfBusName(const QDBusConnection &bus, const QString &name)
 {
     if (name.isEmpty() || !bus.interface()) return 0;
-    const QDBusReply<uint> pid = bus.interface()->servicePid(name);
-    return pid.isValid() ? int(pid.value()) : 0;
+    return int(zirah::busCallerOf(bus, name).pid);   // 0 when the bus can't say
 }
 
 QString exeOfPid(int pid)

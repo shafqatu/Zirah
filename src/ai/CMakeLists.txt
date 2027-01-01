@@ -83,7 +83,9 @@ add_executable(zirah-aid aid/main.cpp aid/aid.cpp aid/aid.h aid/engine.cpp aid/e
                aid/calculator.cpp aid/calculator.h
                # Search by meaning's model and engine (src/meaning)
                ../meaning/engine/meaningservice.cpp ../meaning/engine/meaningservice.h ../meaning/engine/fetcher.cpp ../meaning/engine/fetcher.h
-               ../meaning/engine/embedclient.cpp ../meaning/engine/embedclient.h)
+               ../meaning/engine/embedclient.cpp ../meaning/engine/embedclient.h
+               # who asked, in the bus's one answer
+               ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
 target_include_directories(zirah-aid PRIVATE ${CMAKE_SOURCE_DIR}/meaning/engine)
 target_link_libraries(zirah-aid PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
 add_executable(zirah-ai-wallcheck wallcheck.cpp)

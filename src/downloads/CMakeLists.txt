@@ -58,6 +58,7 @@ qt_add_qml_module(zirah-downloads
         app.cpp app.h
         listmodel.cpp listmodel.h
         service.cpp service.h
+        ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
 )
 target_include_directories(zirah-downloads PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/browser-helpers)   # peer.h, browsers.h: the Chrome-type browsers it takes hand-overs from

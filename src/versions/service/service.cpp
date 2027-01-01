@@ -3,6 +3,7 @@
 #include "passwordwait.h"
 
 #include "../../capture/trust.hpp"
+#include "../../common/buscaller.h"
 #include "../../common/travelsweep.h"
 
 #include <QDBusArgument>
@@ -138,15 +139,19 @@ void Service::look()
 
 // ---- Who asks --------------------------------------------------------------
 
-bool Service::caller(uint *uid)
+bool Service::caller(uint *uid, zirah::BusCaller *out)
 {
-    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    *uid = who.isValid() ? who.value() : uint(-1);
-    // A program in walls has its own view of who's who on this computer (a user namespace)
+    // Its user and process in one answer from the bus: uid(-1) and pid 0 when
+    // it can't say (the caller left already), and nobody is refused
+    const zirah::BusCaller who = zirah::busCaller(connection(), message());
+    *uid = who.uid;
+    if (out) *out = who;
+    // A program in walls has its own view of who's who on this computer (a user
+    // namespace). What /proc says is the caller's only while its pidfd says the
+    // pid is still its own.
     static const QString ours = link(QStringLiteral("/proc/1/ns/user"));
-    const bool here = pid.isValid() && !ours.isEmpty() && link(QStringLiteral("/proc/%1/ns/user").arg(pid.value())) == ours;
-    if (who.isValid() && here && *uid >= 1000 && *uid < 60000) return true;
+    const bool here = who.known() && !ours.isEmpty() && link(QStringLiteral("/proc/%1/ns/user").arg(who.pid)) == ours && who.stillThere();
+    if (here && *uid >= 1000 && *uid < 60000) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Older versions are for the people of this computer."));
     return false;
 }
@@ -252,11 +257,13 @@ qlonglong Service::Keep(const QString &path)
 void Service::ForgetFile(const QString &path)
 {
     uint uid = 0;
-    if (!caller(&uid)) return;
+    zirah::BusCaller sender;
+    if (!caller(&uid, &sender)) return;
     // Files asks the person first. Asked by any other program, they're out of
     // sight now and gone in a week: a program that damages files could ask too.
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    if (link(QStringLiteral("/proc/%1/exe").arg(pid.value())) == QLatin1String("/usr/bin/zirah-files")) m_store.forget(uid, clean(path), false);
+    // (Files only while the pid is still the caller's once /proc was read)
+    const bool files = link(QStringLiteral("/proc/%1/exe").arg(sender.pid)) == QLatin1String("/usr/bin/zirah-files") && sender.stillThere();
+    if (files) m_store.forget(uid, clean(path), false);
     else m_store.hide(uid, clean(path), false, QDateTime::currentMSecsSinceEpoch());
     m_watch.forgotten();
     tell(uid);
@@ -314,9 +321,10 @@ void Service::SetChoice(const QString &json)
 
 bool Service::travels(uint *uid)
 {
-    if (!caller(uid)) return false;
-    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    if (pid.isValid() && zirah_trust::runs_plainly(pid_t(pid.value()), "/usr/libexec/zirah/zirah-travel-engine")) return true;
+    zirah::BusCaller sender;
+    if (!caller(uid, &sender)) return false;
+    // (and the pid still the caller's once /proc was read)
+    if (zirah_trust::runs_plainly(pid_t(sender.pid), "/usr/libexec/zirah/zirah-travel-engine") && sender.stillThere()) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("This is travel mode's."));
     return false;
 }

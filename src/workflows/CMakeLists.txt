@@ -114,7 +114,10 @@ add_executable(zirah-workflows-tests EXCLUDE_FROM_ALL tests/tst_workflows.cpp ag
 target_include_directories(zirah-workflows-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/agent)
 target_link_libraries(zirah-workflows-tests PRIVATE zirah-workflows-engine Qt6::Test Qt6::Network)
 
-# Who asked, when the asker left the bus already (src/common/buscaller.h; scripts/dev.sh tests buscaller)
+# Who asked, when the asker left the bus already (src/common/buscaller.h; scripts/dev.sh tests buscaller),
+# and that nobody is never the kernel-protected shell (protectedcaller.h)
 add_executable(zirah-buscaller-tests EXCLUDE_FROM_ALL tests/tst_buscaller.cpp
-               ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
+               ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
+               ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
+               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
 target_link_libraries(zirah-buscaller-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Test)

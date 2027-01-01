@@ -1,5 +1,6 @@
 #include "workflowbridge.h"
 #include "lockscreen.h"
+#include "buscaller.h"
 
 #include "clipwatch.h"
 #include "notifications.h"
@@ -91,21 +92,11 @@ struct Caller
 bool credentialsOf(const QString &sender, Caller *c)
 {
 #ifdef Q_OS_LINUX
-    if (sender.isEmpty()) return false;
-    QDBusMessage ask = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
-                                                      QStringLiteral("org.freedesktop.DBus"), QStringLiteral("GetConnectionCredentials"));
-    ask << sender;
-    const QDBusMessage reply = QDBusConnection::sessionBus().call(ask, QDBus::Block, 3000);
-    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) return false;
-    const QVariantMap creds = qdbus_cast<QVariantMap>(reply.arguments().constFirst());
-    bool okUid = false, okPid = false;
-    const uint uid = creds.value(QStringLiteral("UnixUserID")).toUInt(&okUid);
-    const uint pid = creds.value(QStringLiteral("ProcessID")).toUInt(&okPid);
-    if (!okUid || !okPid || pid == 0) return false;
-    c->pid = pid_t(pid);
-    c->uid = uid_t(uid);
-    const QVariant fd = creds.value(QStringLiteral("ProcessFD"));
-    if (fd.isValid()) c->busFd = qdbus_cast<QDBusUnixFileDescriptor>(fd);
+    const zirah::BusCaller who = zirah::busCallerOf(QDBusConnection::sessionBus(), sender, 3000);
+    if (!who.known()) return false;   // (nobody: gone from the bus already)
+    c->pid = pid_t(who.pid);
+    c->uid = uid_t(who.uid);
+    c->busFd = who.pidfd;   // (shared: held open by c)
     if (c->busFd.isValid()) c->pidfd = c->busFd.fileDescriptor();
     else {
         c->pidfd = int(::syscall(SYS_pidfd_open, c->pid, 0));

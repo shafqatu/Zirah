@@ -2,6 +2,7 @@
 #include "fingerbroker.h"
 #include "fingers.h"
 #include "../capture/trust.hpp"
+#include "../common/buscaller.h"
 
 #include <QCryptographicHash>
 #include <QDBusConnection>
@@ -946,10 +947,10 @@ bool FingerBroker::handleLine(QLocalSocket *s, Conn &c, const QByteArray &line)
 uid_t FingerBroker::callerUid() const
 {
     // A caller the bus can't name any more (it sent the call and left at
-    // once) is nobody, never root: a failed answer reads as 0
+    // once) is nobody, kNoCaller, never root (src/common/buscaller.h)
+    static_assert(kNoCaller == zirah::BusCaller::kNobody);
     if (!calledFromDBus()) return 0;
-    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
-    return who.isValid() ? uid_t(who.value()) : kNoCaller;
+    return uid_t(zirah::busCaller(connection(), message()).uid);
 }
 
 QString FingerBroker::callerUser() const { return userName(callerUid()); }

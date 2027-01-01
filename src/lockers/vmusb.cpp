@@ -258,8 +258,9 @@ public slots:
                 conn.send(msg.createErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at this computer can give USB devices to a virtual machine.")));
                 return;
             }
-            const QDBusReply<uint> uid = conn.interface()->serviceUid(msg.service());
-            if (!uid.isValid()) {
+            // (one answer from the bus: nobody when it can't say, refused)
+            const zirah::BusCaller who = zirah::busCaller(conn, msg);
+            if (!who.known()) {
                 conn.send(msg.createErrorReply(QDBusError::AccessDenied, QStringLiteral("Who asked couldn't be told.")));
                 return;
             }
@@ -267,7 +268,7 @@ public slots:
             Pending &p = m_pending[id];
             p.msg = msg;
             p.path = path;
-            p.uid = uid.value();
+            p.uid = who.uid;
             p.sensitive = device.value(QStringLiteral("sensitive")).toBool();
             p.timer = new QTimer(this);
             p.timer->setSingleShot(true);
@@ -289,8 +290,8 @@ public slots:
     QVariantMap Details(const QString &id)
     {
         const auto it = m_pending.constFind(id);
-        const QDBusReply<uint> uid = connection().interface()->serviceUid(message().service());
-        if (it == m_pending.cend() || !uid.isValid() || uid.value() != it->uid) {
+        const zirah::BusCaller who = zirah::busCaller(connection(), message());
+        if (it == m_pending.cend() || !who.known() || who.uid != it->uid) {
             sendErrorReply(QDBusError::AccessDenied, QStringLiteral("No such question for you."));
             return {};
         }
@@ -305,9 +306,9 @@ public slots:
             sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("That question was answered already."));
             return;
         }
-        const QDBusReply<uint> uid = connection().interface()->serviceUid(message().service());
-        if (!uid.isValid() || uid.value() != it->uid
-            || !zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) {
+        // Its user and whether it's the protected shell, from one answer
+        const zirah::BusCaller who = zirah::busCaller(connection(), message());
+        if (!who.known() || who.uid != it->uid || !zirah::callerIsProtected(who, zirah_trust::protected_program::shell)) {
             sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop's own card can answer."));
             return;
         }

@@ -2,7 +2,8 @@
 # into the spare copy with systemd-sysupdate, restarts into it, goes back.
 # Control Panel › Updates & Recovery and the shell talk to it on the system bus.
 find_package(Qt6 REQUIRED COMPONENTS Network)
-add_executable(zirah-updated main.cpp updated.cpp updated.h addons.cpp usrsets.h smaller.cpp pieces.cpp pieces.h fetch.cpp fetch.h)
+add_executable(zirah-updated main.cpp updated.cpp updated.h addons.cpp usrsets.h smaller.cpp pieces.cpp pieces.h fetch.cpp fetch.h
+               ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
 target_link_libraries(zirah-updated PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
 target_include_directories(zirah-updated PRIVATE ${CMAKE_SOURCE_DIR}/common)   # powerstate.h
 install(TARGETS zirah-updated RUNTIME DESTINATION libexec/zirah)

@@ -45,6 +45,8 @@ add_library(zirah-keyring-core STATIC
     generator.cpp generator.h
     csvimport.cpp csvimport.h
     callers.cpp callers.h
+    # Who asked, in the bus's one answer (GetConnectionCredentials, with its pidfd)
+    ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
     # The shell and the lock screen, told by their group (they can't be read in /proc)
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
     prompter.cpp prompter.h

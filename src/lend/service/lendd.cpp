@@ -1,6 +1,7 @@
 #include "lendd.h"
 
 #include "../../capture/trust.hpp"
+#include "../../common/buscaller.h"
 #include "../client/foldername.h"
 #include "system.h"
 
@@ -757,22 +758,12 @@ Service::Who Service::who() const
         w.uid = 0;
         return w;
     }
-    QDBusMessage ask = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
-                                                      QStringLiteral("org.freedesktop.DBus"), QStringLiteral("GetConnectionCredentials"));
-    ask << message().service();
-    const QDBusMessage reply = connection().call(ask, QDBus::Block, 5000);
-    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) return w;
-    const QVariantMap creds = qdbus_cast<QVariantMap>(reply.arguments().constFirst());
-    bool okUid = false, okPid = false;
-    w.uid = creds.value(QStringLiteral("UnixUserID")).toUInt(&okUid);
-    w.pid = creds.value(QStringLiteral("ProcessID")).toUInt(&okPid);
-    if (!okUid || !okPid || !w.pid) {
-        w.uid = uint(-1);
-        return w;
-    }
-    QDBusUnixFileDescriptor desc;
-    if (const QVariant fd = creds.value(QStringLiteral("ProcessFD")); fd.isValid()) desc = qdbus_cast<QDBusUnixFileDescriptor>(fd);
-    const int pidfd = desc.isValid() ? desc.fileDescriptor() : -1;
+    // One answer from the bus; nobody (uid(-1), pid 0) when it can't say
+    const zirah::BusCaller caller = zirah::busCaller(connection(), message());
+    if (!caller.known()) return w;
+    w.uid = caller.uid;
+    w.pid = caller.pid;
+    const int pidfd = caller.fd();   // (held by caller until the checks are done)
     w.shell = zirah_trust::is_protected(pid_t(w.pid), pidfd, zirah_trust::protected_program::shell, uid_t(w.uid));
     w.lock = !w.shell && zirah_trust::is_protected(pid_t(w.pid), pidfd, zirah_trust::protected_program::lock, uid_t(w.uid));
     if (const auto s = sessionOfPid(w.pid)) w.seat = s->seat == QLatin1String("seat0") && !s->remote;

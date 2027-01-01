@@ -43,7 +43,7 @@ add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.
                ${CMAKE_SOURCE_DIR}/travel/locks/locks.cpp ${CMAKE_SOURCE_DIR}/travel/locks/locks.h
                # Only the kernel-protected shell answers questions, and only the
                # protected lock screen unlocks (src/capture/trust.hpp)
-               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp)
+               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.cpp)
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
 find_path(FINGER_PAM_INCLUDE_DIR security/pam_modules.h REQUIRED)
 find_library(FINGER_PAM_LIBRARY pam REQUIRED)
@@ -77,7 +77,7 @@ target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt
 # The finger broker going away with connections open (31 Dec 2026: the
 # service's SIGSEGV when it stopped): run under the memory checker by make asan-check
 add_executable(zirah-fingerbroker-tests EXCLUDE_FROM_ALL tests/tst_fingerbroker.cpp fingerbroker.cpp fingerbroker.h fingers.cpp fingers.h quickmethod.h
-               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp)
+               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.cpp)
 target_compile_definitions(zirah-fingerbroker-tests PRIVATE ZIRAH_FINGER_TESTS)
 target_include_directories(zirah-fingerbroker-tests PRIVATE ${FINGER_PAM_INCLUDE_DIR})
 target_link_libraries(zirah-fingerbroker-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Network Qt6::Test OpenSSL::Crypto ${FINGER_PAM_LIBRARY})
