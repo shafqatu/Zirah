@@ -241,7 +241,9 @@ impl Store {
     /// knocks.json first (a secret is never only in zirahs.json, which an app
     /// of 0.1.1 or older saves without it), then never.json, then zirahs.json;
     /// one not saved: an error, so a secret just given isn't said to be kept.
-    /// One change at a time with the others (`change`)
+    /// One change at a time with the others (`change`, which the app itself
+    /// uses; this whole-list save is the tests')
+    #[cfg(test)]
     pub fn save_zirahs(&self, zirahs: &[Saved]) -> Result<(), String> {
         let _held = self.zirahs_lock.lock().unwrap_or_else(|e| e.into_inner());
         self.write_zirahs(zirahs)
