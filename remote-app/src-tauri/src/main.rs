@@ -1559,8 +1559,8 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
     let work = {
         let live = st.live.lock().await;
         match live.as_ref() {
-            // (none while the Zirah's rules turn copying off)
-            Some(Live { input: Some(tx), can_use: true, session, clips, .. }) if session.clipboard() => {
+            // (none while the Zirah's rules turn copying to it off)
+            Some(Live { input: Some(tx), can_use: true, session, clips, .. }) if session.copy_to() => {
                 Some((tx.clone(), session.has(line::desk::PICTURES), clips.clone()))
             }
             _ => None,

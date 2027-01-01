@@ -512,7 +512,58 @@ async fn rules(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sen
     let _ = input.send(Input::Bye).await;
     let _ = shell.send(FromShell::Rules { off: vec![] }).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+    out.extend(rules_copy_one_way(app, addr, zirah, shell).await);
     out.extend(rules_mid_file(app, addr, zirah, shell).await);
+    out
+}
+
+/// Copying one way only (the board A13): off from the Zirah at the start,
+/// then the other way too while in. The app's end knows which, each time
+async fn rules_copy_one_way(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
+    use crate::desk;
+    let mut out = Vec::new();
+    let _ = shell.send(FromShell::Rules { off: vec!["copy-from".into()] }).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let session = match Session::open(app, addr, Some(zirah), "Check App", "linux").await {
+        Ok(s) => Arc::new(s),
+        Err(e) => {
+            out.push((false, format!("rules, one way: reaching it: {e:?}")));
+            return out;
+        }
+    };
+    out.push((
+        session.off == ["copy-from"] && !session.copy_from() && session.copy_to() && session.clipboard() && session.has(desk::PICTURES) && session.has(desk::FILES),
+        format!("rules: copying from the Zirah off, to it on: named, and the app copies only to it ({:?}; for work: {})", session.off, session.desk.names().join(", ")),
+    ));
+    let _ = session.sign_in("right").await;
+    let (mut ev, input) = session.clone().run().await;
+    let mut turned: Option<Vec<String>> = None;
+    let mut went = false;
+    while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
+        match e {
+            Event::Go { .. } if !went => {
+                went = true;
+                let _ = shell.send(FromShell::Rules { off: vec!["copy-from".into(), "copy-to".into()] }).await;
+            }
+            Event::TurnedOff(off) => {
+                turned = Some(off);
+                break;
+            }
+            Event::Ended { why } => {
+                out.push((false, format!("rules, one way: ended: {why}")));
+                break;
+            }
+            _ => {}
+        }
+    }
+    let said = turned.clone().unwrap_or_default();
+    out.push((
+        went && said.iter().any(|n| n == "copy-to") && !said.iter().any(|n| n == "copy-from") && !session.copy_to() && !session.clipboard() && !session.has(desk::PICTURES) && session.has(desk::FILES),
+        format!("rules: copying to the Zirah turned off too while in: both ways gone, the app told ({turned:?}; on now: {})", session.desk_now().join(", ")),
+    ));
+    let _ = input.send(Input::Bye).await;
+    let _ = shell.send(FromShell::Rules { off: vec![] }).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
     out
 }
 

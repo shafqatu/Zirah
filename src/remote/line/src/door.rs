@@ -986,8 +986,9 @@ async fn live(
     let (own_tx, mut own) = mpsc::channel::<Own>(4);
     let outbox = Outbox::new(desk.cut());
     let keeper: Arc<tokio::sync::Mutex<Option<Keeper>>> = Arc::new(tokio::sync::Mutex::new(None));
-    if desk.pictures() || desk.files() {
-        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files(), desk.cut()));
+    // (the app's own streams: its copies, unless copying to the Zirah is off, and its files)
+    if desk.pictures_in() || desk.files() {
+        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures_in(), desk.files(), desk.cut()));
     }
     // Pages printed and files sent to the app (carry::back): the app's word on
     // each goes to the task that carries them, which tells the shell
@@ -1066,7 +1067,7 @@ async fn live(
                     // before; longer text and pictures on a stream of their own, to
                     // an app that takes them (as the tiles: below the frames, in
                     // their budget, never more than a tenth of a second behind)
-                    from_screen::CLIPBOARD if use_input && desk.clipboard_on() => {
+                    from_screen::CLIPBOARD if use_input && desk.copy_from_on() => {
                         if body.len() <= crate::carry::MOST_CONTROL_TEXT {
                             let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await;
                         } else if desk.pictures() && body.len() <= crate::carry::MOST_TEXT {
@@ -1377,7 +1378,7 @@ async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
         return;
     };
     let (own, keeper) = (&c.own, &*c.keeper);
-    let (pictures, files) = (c.pictures && !c.cut.off(crate::desk::PICTURES), c.files && !c.cut.off(crate::desk::FILES));
+    let (pictures, files) = (c.pictures && !c.cut.off(crate::desk::COPY_TO), c.files && !c.cut.off(crate::desk::FILES));
     match k {
         kind::CLIP if pictures && (6..=5 + carry::MOST_PICTURE).contains(&len) => {
             // (counted, and only two read at once, before any room is made for it)
@@ -1775,7 +1776,8 @@ impl Outbox {
     }
 
     fn put(&self, conn: &quinn::Connection, body: Vec<u8>) {
-        if self.1.off(crate::desk::PICTURES) {
+        // (copies from the Zirah: none once copying from it is off)
+        if self.1.off(crate::desk::COPY_FROM) {
             return;
         }
         {
@@ -1795,7 +1797,7 @@ impl Outbox {
                     // (16 MB on a slow line: minutes; one that isn't read: given up)
                     let sent = tokio::select! {
                         r = tokio::time::timeout(Duration::from_secs(300), wire::write(&mut s, kind::CLIP, &body)) => matches!(r, Ok(Ok(()))),
-                        _ = me.1.until_off(crate::desk::PICTURES) => false,
+                        _ = me.1.until_off(crate::desk::COPY_FROM) => false,
                     };
                     if sent {
                         let _ = s.finish();
@@ -1805,7 +1807,7 @@ impl Outbox {
                 }
                 let mut g = me.0.lock().unwrap();
                 match g.1.take() {
-                    Some(next) if !me.1.off(crate::desk::PICTURES) => body = next,
+                    Some(next) if !me.1.off(crate::desk::COPY_FROM) => body = next,
                     _ => {
                         g.0 = false;
                         break;

@@ -133,8 +133,9 @@ pub enum Event {
     /// Session::got(kind::SEND_GOT, n, …)
     Sent { n: u32, name: String, size: u64, from: Incoming },
     /// The Zirah's rules turned these parts off now, for the rest of this
-    /// connection (desk.rs RULED: "clipboard", "files", "send", "print",
-    /// "sound", "mic"); they stop here too (`Session::has`, `clipboard`)
+    /// connection (desk.rs RULED: "clipboard", "copy-from", "copy-to",
+    /// "files", "send", "print", "sound", "mic"); they stop here too
+    /// (`Session::has`, `copy_from`, `copy_to`)
     TurnedOff(Vec<String>),
     Ended { why: String },
 }
@@ -588,9 +589,20 @@ impl Session {
         self.desk.has(what) && !self.cut.off(what)
     }
 
-    /// The text clipboard both ways: unless the Zirah's rules turned it off
+    /// Copying from this computer to the Zirah (the text clipboard, every
+    /// Zirah's): unless the Zirah's rules turned it off
+    pub fn copy_to(&self) -> bool {
+        !desk::off_in(&self.off, desk::COPY_TO) && !self.cut.off(desk::COPY_TO)
+    }
+
+    /// Copying from the Zirah to this computer: unless its rules turned it off
+    pub fn copy_from(&self) -> bool {
+        !desk::off_in(&self.off, desk::COPY_FROM) && !self.cut.off(desk::COPY_FROM)
+    }
+
+    /// The text clipboard, either way
     pub fn clipboard(&self) -> bool {
-        !self.off.iter().any(|o| o == desk::CLIPBOARD) && !self.cut.off(desk::CLIPBOARD)
+        self.copy_to() || self.copy_from()
     }
 
     /// What's on now, of what both ends agreed
@@ -919,7 +931,7 @@ impl Session {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
                     let (reading, clips) = (reading.clone(), clips.clone());
-                    let (pictures, print, send) = (me.has(desk::PICTURES), me.has(desk::PRINT), me.has(desk::SEND));
+                    let (pictures, print, send) = (me.has(desk::PICTURES) && me.copy_from(), me.has(desk::PRINT), me.has(desk::SEND));
                     tokio::spawn(async move {
                         let Ok((k, len)) = carry::read_head(&mut s).await else { return };
                         let fits = match k {
@@ -1037,7 +1049,7 @@ impl Session {
                                     wire::write_json(&mut *s, kind::SHOW, &json!({"feeds": feeds})).await
                                 }
                                 Input::Show(_) => Ok(()),
-                                Input::Clipboard(t) if me.clipboard() => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(t) if me.copy_to() => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
                                 Input::Clipboard(_) => Ok(()),
                                 // (for work: only to a Zirah that said it does it)
                                 Input::Layout { layout, variant } if me.desk.has(desk::LAYOUT) => {
@@ -1060,7 +1072,7 @@ impl Session {
                                     }
                                     Ok(())
                                 }
-                                Input::Clip { n, what, data } if me.has(desk::PICTURES) => {
+                                Input::Clip { n, what, data } if me.has(desk::PICTURES) && me.copy_to() => {
                                     // (a stream of its own, so the keys after it don't wait for it)
                                     let conn = me.conn.clone();
                                     tokio::spawn(async move {
