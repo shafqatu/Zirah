@@ -116,6 +116,7 @@
  "%1 free drivers, %2 non-free": "Wolne sterowniki: %1, niewolne: %2",
  "%1 free of %2": "Wolne: %1 z %2",
  "%1 free, %2 non-free": "Wolne: %1, niewolne: %2",
+ "%1 from %2": "%1 z %2",
  "%1 from %2 · since %3": "%1 z %2 · od %3",
  "%1 has more in it than a VPN’s files.": "Plik %1 zawiera więcej niż pliki VPN.",
  "%1 in Drivers": "%1 w Sterownikach",

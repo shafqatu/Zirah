@@ -116,6 +116,7 @@
  "%1 free drivers, %2 non-free": "Slobodnih upravljačkih programa: %1, neslobodnih: %2",
  "%1 free of %2": "Slobodno: %1 od %2",
  "%1 free, %2 non-free": "Slobodnih: %1, neslobodnih: %2",
+ "%1 from %2": "%1 s računala %2",
  "%1 from %2 · since %3": "%1 s računala %2 · od %3",
  "%1 has more in it than a VPN’s files.": "Mapa %1 sadrži više od samih VPN datoteka.",
  "%1 in Drivers": "%1 u Upravljačkim programima",

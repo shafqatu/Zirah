@@ -112,6 +112,7 @@
  "%1 free drivers, %2 non-free": "%1 个免费驱动，%2 个非免费",
  "%1 free of %2": "%2 中有 %1 可用",
  "%1 free, %2 non-free": "%1 个免费，%2 个非免费",
+ "%1 from %2": "%1 来自 %2",
  "%1 from %2 · since %3": "%1 来自 %2 · 自 %3 起",
  "%1 has more in it than a VPN’s files.": "%1 里的内容比 VPN 的文件更多。",
  "%1 in Drivers": "在驱动程序中的 %1",

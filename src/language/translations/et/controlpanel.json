@@ -114,6 +114,7 @@
  "%1 free drivers, %2 non-free": "%1 vaba draiverit, %2 mittevaba",
  "%1 free of %2": "%1 vaba %2-st",
  "%1 free, %2 non-free": "%1 vaba, %2 mittevaba",
+ "%1 from %2": "%1 arvutist %2",
  "%1 from %2 · since %3": "%1 arvutist %2 · alates %3",
  "%1 has more in it than a VPN’s files.": "%1 sisaldab rohkemat kui VPN-i faile.",
  "%1 in Drivers": "%1 Draiverites",

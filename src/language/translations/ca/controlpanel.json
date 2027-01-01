@@ -114,6 +114,7 @@
  "%1 free drivers, %2 non-free": "%1 controladors lliures, %2 no lliures",
  "%1 free of %2": "%1 lliures de %2",
  "%1 free, %2 non-free": "%1 lliures, %2 no lliures",
+ "%1 from %2": "%1 des de %2",
  "%1 from %2 · since %3": "%1 des de %2 · des de %3",
  "%1 has more in it than a VPN’s files.": "%1 té més coses que els fitxers d’una VPN.",
  "%1 in Drivers": "%1 a Controladors",

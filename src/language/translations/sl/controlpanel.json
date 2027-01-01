@@ -118,6 +118,7 @@
  "%1 free drivers, %2 non-free": "Prostih gonilnikov: %1, neprostih: %2",
  "%1 free of %2": "%1 prosto od %2",
  "%1 free, %2 non-free": "prostih: %1, neprostih: %2",
+ "%1 from %2": "%1 z naslova %2",
  "%1 from %2 · since %3": "%1 z naslova %2 · od %3",
  "%1 has more in it than a VPN’s files.": "Mapa %1 vsebuje več kot le datoteke VPN.",
  "%1 in Drivers": "%1 v Gonilnikih",

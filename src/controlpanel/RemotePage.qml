@@ -37,8 +37,11 @@ Column {
     function where(p) {
         if (!p.on) return ""
         if (p.where === "any") return qsTr("on any network")
-        return p.here ? qsTr("only on %1").arg(page.remote.network) : qsTr("not on this network: only on the one where it was turned on")
+        return p.here ? qsTr("only on %1").arg(page.remote.network || qsTr("this network")) : qsTr("not on this network: only on the one where it was turned on")
     }
+    // A line of what the service said, its parts that are there only: a
+    // value it left out shows nothing, never "undefined"
+    function joined(parts) { return parts.filter(v => v !== undefined && v !== null && String(v) !== "").join(" · ") }
     function status(p, name) {
         if (Sharing.strict) return qsTr("Off · Strict keeps it off")
         if (!p.on) return qsTr("Off")
@@ -424,7 +427,7 @@ Column {
                 label: qsTr("Connect with")
                 value: "ssh " + (page.login.who === "admins" ? qsTr("name") : (page.login.owner || Sharing.userName)) + "@" + (page.remote.address || qsTr("this computer"))
                 mono: true
-                hint: page.login.here ? qsTr("From a terminal on the other computer, on %1").arg(page.remote.network)
+                hint: page.login.here ? qsTr("From a terminal on the other computer, on %1").arg(page.remote.network || qsTr("this network"))
                                       : qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
                 action: qsTr("Copy")
                 onAct: Sharing.copy(value)
@@ -456,7 +459,7 @@ Column {
                             Text {
                                 width: parent.width - removeKey.width - 10; elide: Text.ElideRight
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: (modelData.comment || modelData.short) + " · " + modelData.type
+                                text: page.joined([modelData.comment || modelData.short, modelData.type])
                                 color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
                             }
                             LinkText { id: removeKey; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Remove"); danger: true
@@ -537,7 +540,9 @@ Column {
                             width: sessCol.width; height: 22
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: qsTr("%1 from %2 · since %3").arg(modelData.user).arg(modelData.from).arg(Sharing.clock(modelData.since))
+                                // (no time when the service left it out: never a lone "since")
+                                text: modelData.since > 0 ? qsTr("%1 from %2 · since %3").arg(modelData.user || qsTr("Someone")).arg(modelData.from || qsTr("Unknown")).arg(Sharing.clock(modelData.since))
+                                                          : qsTr("%1 from %2").arg(modelData.user || qsTr("Someone")).arg(modelData.from || qsTr("Unknown"))
                                 color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
                             }
                             LinkText { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Disconnect"); danger: true
@@ -787,7 +792,7 @@ Column {
                                 id: appText
                                 width: parent.width - appMay.width - forgetApp.width - 20
                                 anchors.verticalCenter: parent.verticalCenter
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.name + (modelData.system ? " · " + modelData.system : "")
+                                Text { width: parent.width; elide: Text.ElideRight; text: page.joined([modelData.name || qsTr("An app"), modelData.system])
                                        color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
                                 Text { width: parent.width; elide: Text.ElideRight
                                        readonly property bool inNow: (page.desk.sessions || []).some(s => s.key === modelData.key)
@@ -981,8 +986,8 @@ Column {
             DetailRow {
                 label: qsTr("Connected")
                 value: (page.desk.sessions || []).length + (page.desk.away || []).length === 0 ? qsTr("Nobody now")
-                       : (page.desk.sessions || []).map(s => s.name + " · " + s.address)
-                             .concat((page.desk.away || []).map(s => qsTr("%1 (coming back)").arg(s.name))).join(", ")
+                       : (page.desk.sessions || []).map(s => page.joined([s.name || qsTr("An app"), s.address]))
+                             .concat((page.desk.away || []).map(s => qsTr("%1 (coming back)").arg(s.name || qsTr("An app")))).join(", ")
                 hint: qsTr("The top bar says Screen shared while anyone is, with Stop")
             }
             // How long a session whose line dropped waits for its app (the board "Coming back on its own")

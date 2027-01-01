@@ -437,7 +437,8 @@ void SharingStatus::removeKey(const QString &line)
 
 void SharingStatus::copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
 
-QString SharingStatus::clock(qint64 secs) const { return QDateTime::fromSecsSinceEpoch(secs).toString(QStringLiteral("HH:mm")); }
+// (nothing for a time the service left out: never 1970's)
+QString SharingStatus::clock(qint64 secs) const { return secs > 0 ? QDateTime::fromSecsSinceEpoch(secs).toString(QStringLiteral("HH:mm")) : QString(); }
 
 QString SharingStatus::left(qint64 secs) const
 {

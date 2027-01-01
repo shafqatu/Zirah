@@ -112,6 +112,7 @@
  "%1 free drivers, %2 non-free": "%1 szabad illesztőprogram, %2 nem szabad",
  "%1 free of %2": "%1 szabad, összesen: %2",
  "%1 free, %2 non-free": "%1 szabad, %2 nem szabad",
+ "%1 from %2": "%1 innen: %2",
  "%1 from %2 · since %3": "%1 innen: %2 · ekkor óta: %3",
  "%1 has more in it than a VPN’s files.": "A(z) %1 többet tartalmaz egy VPN fájljainál.",
  "%1 in Drivers": "%1 a Meghajtókban",

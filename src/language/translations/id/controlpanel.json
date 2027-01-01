@@ -112,6 +112,7 @@
  "%1 free drivers, %2 non-free": "%1 driver bebas, %2 non-bebas",
  "%1 free of %2": "%1 bebas dari %2",
  "%1 free, %2 non-free": "%1 bebas, %2 non-bebas",
+ "%1 from %2": "%1 dari %2",
  "%1 from %2 · since %3": "%1 dari %2 · sejak %3",
  "%1 has more in it than a VPN’s files.": "%1 berisi lebih banyak daripada file sebuah VPN.",
  "%1 in Drivers": "%1 di Driver",

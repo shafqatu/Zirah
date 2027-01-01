@@ -116,6 +116,7 @@
  "%1 free drivers, %2 non-free": "Laisvųjų tvarkyklių: %1, ne laisvųjų: %2",
  "%1 free of %2": "Laisva: %1 iš %2",
  "%1 free, %2 non-free": "laisvųjų: %1, ne laisvųjų: %2",
+ "%1 from %2": "%1 iš %2",
  "%1 from %2 · since %3": "%1 iš %2 · nuo %3",
  "%1 has more in it than a VPN’s files.": "%1 turi daugiau nei VPN failus.",
  "%1 in Drivers": "%1 tvarkyklėse",

@@ -110,6 +110,7 @@
  "%1 free drivers, %2 non-free": "%1 özgür sürücü, %2 özgür olmayan",
  "%1 free of %2": "%2 içinde %1 boş",
  "%1 free, %2 non-free": "%1 özgür, %2 özgür olmayan",
+ "%1 from %2": "%1, %2 adresinden",
  "%1 from %2 · since %3": "%1, %2 adresinden · %3 tarihinden beri",
  "%1 has more in it than a VPN’s files.": "%1 içinde VPN dosyalarından fazlası var.",
  "%1 in Drivers": "%1, Sürücüler’de",

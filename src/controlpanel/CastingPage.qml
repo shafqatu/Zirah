@@ -40,14 +40,18 @@ Column {
         if (x.kind === "mice") return qsTr("Miracast over the network")
         return qsTr("Miracast · by Wi-Fi Direct")
     }
+    // A cast's screen and a screen's name as the service said them, or plain
+    // words where it left one out: never "undefined"
+    readonly property string sName: !s ? "" : s.screenName || nameOf(screens.find(x => x.id === s.screen)) || qsTr("the TV")
+    function nameOf(x) { return !x ? "" : x.name || x.address || qsTr("Screen") }
     readonly property string headline: !on ? qsTr("Casting is off")
         : !s ? qsTr("Nothing is cast now")
-        : s.phase === "pin" ? qsTr("Type the number %1 shows").arg(s.screenName)
-        : s.phase === "connecting" || s.phase === "launching" || s.phase === "negotiating" || s.phase === "wants-picture" ? qsTr("Connecting to %1…").arg(s.screenName)
-        : s.what === "screen" ? qsTr("Your whole screen is on %1").arg(s.screenName)
-        : s.what === "window" ? qsTr("%1 is on %2").arg(s.title).arg(s.screenName)
-        : s.what === "photo" ? qsTr("On %1").arg(s.screenName)
-        : qsTr("Playing on %1").arg(s.screenName)
+        : s.phase === "pin" ? qsTr("Type the number %1 shows").arg(sName)
+        : s.phase === "connecting" || s.phase === "launching" || s.phase === "negotiating" || s.phase === "wants-picture" ? qsTr("Connecting to %1…").arg(sName)
+        : s.what === "screen" ? qsTr("Your whole screen is on %1").arg(sName)
+        : s.what === "window" ? qsTr("%1 is on %2").arg(s.title || qsTr("A window")).arg(sName)
+        : s.what === "photo" ? qsTr("On %1").arg(sName)
+        : qsTr("Playing on %1").arg(sName)
     readonly property string found: screens.length === 0 ? qsTr("Looking for screens nearby…")
         : screens.length === 1 ? qsTr("1 screen nearby") : qsTr("%1 screens nearby").arg(screens.length)
 
@@ -158,7 +162,7 @@ Column {
                 height: 176
                 Accessible.role: Accessible.Graphic
                 Accessible.name: !page.on ? qsTr("This computer and a TV, not linked: casting is off")
-                                          : page.s ? qsTr("This computer’s picture on %1").arg(page.s.screenName) : qsTr("This computer and a TV nearby")
+                                          : page.s ? qsTr("This computer’s picture on %1").arg(page.sName) : qsTr("This computer and a TV nearby")
                 readonly property bool mono: page.c.mono
                 readonly property color line: page.deepInk.text
                 readonly property color frame: mono ? "transparent" : "#0F172A"
@@ -301,7 +305,7 @@ Column {
                     spacing: 8
                     HeroChip { text: !page.s ? "" : page.s.what === "screen" ? qsTr("Whole screen") : page.s.what === "window" ? qsTr("One window")
                                  : page.s.what === "video" ? qsTr("A video") : page.s.what === "photo" ? qsTr("Photos") : qsTr("Music") }
-                    HeroChip { visible: !!page.s && page.s.kind !== ""; text: page.s ? (page.s.kind === "googlecast" ? qsTr("Google Cast") : page.s.kind === "mice" ? qsTr("Miracast over the network") : qsTr("Miracast")) : "" }
+                    HeroChip { visible: !!page.s && !!page.s.kind; text: page.s ? (page.s.kind === "googlecast" ? qsTr("Google Cast") : page.s.kind === "mice" ? qsTr("Miracast over the network") : qsTr("Miracast")) : "" }
                     HeroChip { visible: !!page.s && page.s.genuine === "yes"; text: qsTr("Genuine Google Cast") }
                 }
                 PushButton {
@@ -347,13 +351,14 @@ Column {
                 id: tile
                 required property var modelData
                 readonly property var x_: modelData
+                readonly property string label: page.nameOf(x_)
                 width: grid.cell; height: 196
                 radius: page.c.itemRadius
                 color: page.c.mono ? page.c.bg : page.c.card
                 border.width: x_.casting ? 2 : 1
                 border.color: page.c.mono ? page.c.text : x_.casting ? page.hueColor : page.c.cardBorder
                 Accessible.role: Accessible.StaticText
-                Accessible.name: x_.name + ", " + page.kindWords(x_)
+                Accessible.name: label + ", " + page.kindWords(x_)
                 Rectangle {
                     id: pic
                     x: 10; y: 10
@@ -427,7 +432,7 @@ Column {
                     x: 14; y: pic.y + pic.height + 10
                     width: parent.width - 28
                     spacing: 2
-                    Text { width: parent.width; elide: Text.ElideRight; text: tile.x_.name; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                    Text { width: parent.width; elide: Text.ElideRight; text: tile.label; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                     Text { width: parent.width; elide: Text.ElideRight
                            text: (tile.x_.model && tile.x_.model !== page.kindWords(tile.x_) ? tile.x_.model + " · " : "") + page.kindWords(tile.x_)
                            color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
@@ -440,7 +445,7 @@ Column {
                     Pill { visible: tile.x_.genuine === "no"; text: qsTr("Not proven"); kind: "warn" }
                     Pill { visible: tile.x_.genuine === "unknown"; text: qsTr("Checking…") }
                     Pill { visible: tile.x_.casting; text: qsTr("Casting now"); kind: "rose" }
-                    Pill { visible: !tile.x_.video; text: qsTr("Sound only") }
+                    Pill { visible: tile.x_.video === false || tile.x_.group === true; text: qsTr("Sound only") }
                     Pill { visible: tile.x_.kind === "miracast"; text: qsTr("Direct link"); kind: "info" }
                     Pill { visible: tile.x_.kind === "mice"; text: qsTr("Network"); kind: "info" }
                     Text {
@@ -448,7 +453,7 @@ Column {
                         height: 22; verticalAlignment: Text.AlignVCenter
                         text: qsTr("Forget"); color: page.c.bad; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium
                         font.underline: forgetMouse.containsMouse || page.c.mono
-                        Accessible.role: Accessible.Button; Accessible.name: qsTr("Forget %1").arg(tile.x_.name)
+                        Accessible.role: Accessible.Button; Accessible.name: qsTr("Forget %1").arg(tile.label)
                         MouseArea { id: forgetMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: CastSettings.forgetScreen(tile.x_.id) }
                     }
                 }

@@ -122,6 +122,7 @@
  "%1 free drivers, %2 non-free": "%1 مشغّل حر، %2 غير حر",
  "%1 free of %2": "%1 متاح من %2",
  "%1 free, %2 non-free": "%1 حر، %2 غير حر",
+ "%1 from %2": "%1 من %2",
  "%1 from %2 · since %3": "%1 من %2 · منذ %3",
  "%1 has more in it than a VPN’s files.": "يحتوي %1 على أكثر من ملفات VPN.",
  "%1 in Drivers": "%1 في برامج التشغيل",
