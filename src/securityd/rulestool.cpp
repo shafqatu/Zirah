@@ -64,7 +64,9 @@ int newKey(const QString &dir)
 {
     const QString priv = dir + QStringLiteral("/company.key"), pub = dir + QStringLiteral("/company.pub");
     if (QFile::exists(priv) || QFile::exists(pub)) return say(QStringLiteral("%1 has a key already: a new one would leave every Zirah refusing the rules signed with it. Use another folder.").arg(dir), 1);
+    const bool made = !QFileInfo::exists(dir);
     if (!QDir().mkpath(dir)) return say(QStringLiteral("%1 can’t be made").arg(dir), 1);
+    if (made) ::chmod(QFile::encodeName(dir).constData(), 0700);
     EVP_PKEY *k = EVP_PKEY_Q_keygen(nullptr, nullptr, "ED25519");
     if (!k) return say(QStringLiteral("OpenSSL couldn’t make a key"), 1);
     unsigned char raw[32];
@@ -162,6 +164,11 @@ int check(const QString &rulesPath, QString pubPath)
 
 int main(int argc, char **argv)
 {
+    // Everything it makes is its user's alone from the moment it's made: the
+    // folder 0700, the private key 0600 (never wider, even for a moment
+    // before its permissions are set), the public key made readable after
+    // (review L6)
+    ::umask(077);
     QCoreApplication app(argc, argv);
     const QStringList a = app.arguments().mid(1);
     const QString what = a.value(0);
