@@ -5,10 +5,16 @@
 //
 //   Look(b on)                         look for screens while on (per caller; ends when the caller goes)
 //   AddScreen(s address) → s id        a Google Cast device by its address ("192.168.1.20" or ":8009"),
-//                                      for networks that block discovery; checked like any other
+//                                      for networks that block discovery; checked like any other, and
+//                                      kept for next time in ~/.config/zirah/cast.json ("addresses")
+//   ForgetScreen(s id)                 one added by its address: no longer kept or listed
+//   On() → b, SetOn(b on)              Control Panel › Casting's switch, kept in cast.json ("on"; none
+//                                      there is on, as before the switch was). Off: nothing is looked
+//                                      for and no screen is listed or checked, every cast is refused
+//                                      (.Off) and the ones going stop, so their firewall doors close
 //   Screens() → s                      [{id, kind, name, model, status, genuine: "yes"|"no"|"unknown",
 //                                        video, group, casting}]
-//   Status() → s                       {looking, sessions: [GoogleCastSession::status()...]}
+//   Status() → s                       {on, looking, sessions: [GoogleCastSession::status()...], wifiDirect}
 //   CastFile(s screen, s path, a{sv}) → s session
 //                                      options: position (d), subtitle (s id; "" = a file beside it or the
 //                                      default track, "none" = off), audio (i stream), autoplay (b),
@@ -28,12 +34,13 @@
 //   signal Changed()                   anything above changed
 //
 // Errors: org.zirah.Cast.Error.NotProven (ask the person, then again with
-// trust), .NoScreen, .Refused, .Failed.
+// trust), .Off (casting is turned off), .NoScreen, .Refused, .Failed.
 #include "discovery.h"
 
 #include <QDBusContext>
 #include <QDBusUnixFileDescriptor>
 #include <QHash>
+#include <QJsonObject>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -60,6 +67,9 @@ class CastService : public QObject, protected QDBusContext
     Q_SCRIPTABLE void Look(bool on);
     Q_SCRIPTABLE QString Screens();
     Q_SCRIPTABLE QString AddScreen(const QString &address);
+    Q_SCRIPTABLE void ForgetScreen(const QString &id);
+    Q_SCRIPTABLE bool On() const { return m_on; }
+    Q_SCRIPTABLE void SetOn(bool on);
     Q_SCRIPTABLE QString Status();
     Q_SCRIPTABLE QString CastFile(const QString &screen, const QString &path, const QVariantMap &options);
     Q_SCRIPTABLE QString CastPhotos(const QString &screen, const QStringList &paths, int index, const QVariantMap &options);
@@ -89,6 +99,11 @@ class CastService : public QObject, protected QDBusContext
     GoogleCastSession *session(const QString &id);
     GoogleCastSession *open(const QString &screenId, const QVariantMap &options);
     bool callerIsShell() const;
+    /** Casting is off: says so to the caller (true) */
+    bool refusedOff();
+    /** ~/.config/zirah/cast.json, read whole; written back whole, so each key keeps what others put */
+    static QJsonObject config();
+    static void saveConfig(const QJsonObject &o);
     static QStringList savedAddresses();
     void sendError(const QString &name, const QString &text);
 
@@ -103,4 +118,5 @@ class CastService : public QObject, protected QDBusContext
     QSet<QString> m_lookers;             // bus names that asked to look
     QTimer m_changed, m_idle;
     int m_next = 1;
+    bool m_on = true;
 };

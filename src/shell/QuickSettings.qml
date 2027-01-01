@@ -136,7 +136,7 @@ Item {
     }
     // An odd number of tiles leaves a place beside the last: Block all network
     // takes it. With an even number it has a row of its own, with more words
-    readonly property int tileCount: 5 + (NetExtras.present ? 1 : 0) + (btTile ? 1 : 0) + (hotspotTile ? 1 : 0) + pluginTileIds.length
+    readonly property int tileCount: 4 + (Cast.castingOn ? 1 : 0) + (NetExtras.present ? 1 : 0) + (btTile ? 1 : 0) + (hotspotTile ? 1 : 0) + pluginTileIds.length
     readonly property bool canBlock: Security.status.level !== undefined
     readonly property bool hotspotFace: NetExtras.present && NetExtras.hotspot.on === true
     function toggleHotspot() {
@@ -533,8 +533,10 @@ Item {
                    : (st.network && st.network.id && !st.network.trusted) ? qsTr("Shut on this network") : qsTr("Devices you know")
                 onClicked: Nearby.setMode(mode === "off" ? "known" : "off")
             }
-            // Cast: opens the Cast panel (what to show, which TV); rose while casting
+            // Cast: opens the Cast panel (what to show, which TV); rose while casting.
+            // Not there while casting is off (Control Panel › Casting)
             Tile {
+                visible: Cast.castingOn
                 readonly property var live: Cast.sessions.filter(s => s.phase !== "ended" && s.phase !== "not-proven")
                 label: qsTr("Cast")
                 icon: "M3 5h18v12H3z M8 21h8 M12 17v4 M10 8.5l5 2.5-5 2.5z"   // Zirah's own (TV and play), not Google's Cast symbol

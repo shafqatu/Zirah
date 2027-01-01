@@ -72,7 +72,9 @@ qt_add_qml_module(zirah-control-panel
         WallpaperAbout.qml
         CertificatesPage.qml
         PlannedPage.qml
-        SharingPage.qml
+        RemotePage.qml
+        CastingPage.qml
+        SplitNote.qml
         WebAppsPage.qml
         BrowserPage.qml
         BrowserTile.qml
@@ -299,6 +301,8 @@ qt_add_qml_module(zirah-control-panel
         diaryinfo.cpp diaryinfo.h
         fingerprints.cpp fingerprints.h
         sharing.cpp sharing.h
+        # Casting's switch and choices (cast.json), the screens and casts from the Cast service
+        castsettings.cpp castsettings.h
         webapps.cpp webapps.h
         # Your browser (Browser page): browsers.h's registry, as the QML singleton Browsers
         ${CMAKE_SOURCE_DIR}/common/browsers.cpp ${CMAKE_SOURCE_DIR}/common/browsers.h

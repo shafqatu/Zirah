@@ -69,11 +69,11 @@ PageBody {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: Asked.farWhy === "off" ? qsTr("This code works on the same network only: help between two homes is turned off in Control Panel › Sharing.")
+                text: Asked.farWhy === "off" ? qsTr("This code works on the same network only: help between two homes is turned off in Control Panel › Remote access.")
                                              : qsTr("The meeting point isn’t available just now, so this code works on the same network only.")
                 color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
             }
-            LinkText { visible: Asked.farWhy === "off"; text: qsTr("Open Sharing"); property string command: "openSharing"; onClicked: Asked.openSharing() }
+            LinkText { visible: Asked.farWhy === "off"; text: qsTr("Open Remote access"); property string command: "openSharing"; onClicked: Asked.openSharing() }
         }
     }
     RowLayout {

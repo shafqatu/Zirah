@@ -40,6 +40,12 @@ class CastAgent : public QObject
     Q_PROPERTY(QVariantList recent READ recent NOTIFY recentChanged)
     // While the window picker shows: {viewId: "file:///…png?n"}
     Q_PROPERTY(QVariantMap thumbnails READ thumbnails NOTIFY thumbnailsChanged)
+    // Control Panel › Casting (~/.config/zirah/cast.json, the Cast service's):
+    // its switch (off: no Cast tile, and the panel sends there instead), and
+    // what each cast starts with: where the sound plays (tv | both | here), the pointer
+    Q_PROPERTY(bool castingOn READ castingOn NOTIFY settingsChanged)
+    Q_PROPERTY(QString startSound READ startSound NOTIFY settingsChanged)
+    Q_PROPERTY(bool pointer READ pointer NOTIFY settingsChanged)
 
   public:
     explicit CastAgent(QObject *parent = nullptr);
@@ -51,6 +57,9 @@ class CastAgent : public QObject
     QVariantMap problem() const { return m_problem; }
     QVariantList recent() const { return m_recent; }
     QVariantMap thumbnails() const { return m_thumbs; }
+    bool castingOn() const { return m_on; }
+    QString startSound() const { return m_startSound; }
+    bool pointer() const { return m_pointer; }
 
     /** Look for screens while the panel shows (starts the service). */
     Q_INVOKABLE void watch(bool on);
@@ -83,6 +92,7 @@ class CastAgent : public QObject
     void changed();
     void recentChanged();
     void thumbnailsChanged();
+    void settingsChanged();
 
   private slots:
     void onChanged();
@@ -97,6 +107,7 @@ class CastAgent : public QObject
         int restoreMute = -1;   // sink id muted for "On the TV", or -1
     };
     void refresh();
+    void readSettings();
     bool serviceGenuine();
     void startMirror(const QString &screenId, const QStringList &target, const QString &what, const QString &title, const QString &sound,
                      bool pointer, bool trust);
@@ -129,4 +140,7 @@ class CastAgent : public QObject
     int m_thumbRound = 0;
     bool m_watching = false;
     bool m_refreshing = false;
+    bool m_on = true, m_pointer = true;
+    QString m_startSound = QStringLiteral("tv");
+    class QFileSystemWatcher *m_settingsWatch = nullptr;
 };

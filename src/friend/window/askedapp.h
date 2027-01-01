@@ -83,7 +83,7 @@ public:
     Q_INVOKABLE void lookForWindows();              // fills "windows"
     Q_INVOKABLE void putBack(int row);              // "Change back"
     Q_INVOKABLE void openSecurity();
-    Q_INVOKABLE void openSharing();                 // Control Panel › Sharing
+    Q_INVOKABLE void openSharing();                 // Control Panel › Remote access › Help from a friend
     Q_INVOKABLE void openNetwork();                 // Control Panel › Network
     Q_INVOKABLE void helpAFriend();                 // the other window instead; this one goes when it's there
     Q_INVOKABLE void cancel();                      // and closes the window

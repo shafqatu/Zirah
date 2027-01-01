@@ -260,7 +260,7 @@ function build(d) {
         if (rem.on)
             out.push(solid(P.warn, [cell({ parts: white([lit("M4 5h16v14H4z M7.5 9.5l3 2.5-3 2.5 M12.5 15h4", P.warn)], onHue(P.warn)),
                                           text: level < 2 ? qsTr("Remote", "remote access is on") + (rem.count > 0 ? " · " + rem.count : "") : "",
-                                          fg: onHue(P.warn), bold: true, action: "sharing", tip: tips.remote })]));
+                                          fg: onHue(P.warn), bold: true, action: "remote", tip: tips.remote })]));
         return out;
     }
     // The assistant's light: an outline sparkle while on and waiting, filled

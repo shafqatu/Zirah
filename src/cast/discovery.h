@@ -38,6 +38,8 @@ class Discovery : public QObject
     const Screen *screen(const QString &id) const;
     /** Adds a screen by hand (tests, or an address the person typed). */
     void addManual(const Screen &s);
+    /** Takes one added by hand away again. */
+    void removeManual(const QString &id);
 
   signals:
     void changed();

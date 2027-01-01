@@ -79,7 +79,7 @@ body{margin:0}
   </svg>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"iconId":{"editor":"enum","options":["files","allapps","notes","terminal","controlpanel","taskmanager","console","diskusage","software","store","trash","nearby","cast","home","documents","downloads","pictures","mail","calculator","passwords","pdf","paint","installer","netmonitor","downloadmanager","screenshot","whiteboard","jobs","workflows","calendar","contacts","accounts","reader","book","scan","phone","chat","clocks","weather","dictionary","help","once","viruscheck","office","doctext","docsheet","docslides"],"default":"files"},"theme":{"editor":"enum","options":["Frosted","Glass","Gel","Unix Classic","Gray Classic","Mono"],"default":"Frosted"},"size":{"editor":"int","min":16,"max":256,"default":128},"$preview":{"width":160,"height":160}}'>
+<script type="text/x-dc" data-dc-script data-props='{"iconId":{"editor":"enum","options":["files","allapps","notes","terminal","controlpanel","taskmanager","console","diskusage","software","store","trash","nearby","remote","cast","home","documents","downloads","pictures","mail","calculator","passwords","pdf","paint","installer","netmonitor","downloadmanager","screenshot","whiteboard","jobs","workflows","calendar","contacts","accounts","reader","book","scan","phone","chat","clocks","weather","dictionary","help","once","viruscheck","office","doctext","docsheet","docslides"],"default":"files"},"theme":{"editor":"enum","options":["Frosted","Glass","Gel","Unix Classic","Gray Classic","Mono"],"default":"Frosted"},"size":{"editor":"int","min":16,"max":256,"default":128},"$preview":{"width":160,"height":160}}'>
 class Component extends DCLogic {
   mix(hex, other, amount) {
     const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -151,6 +151,16 @@ class Component extends DCLogic {
         ['body', 'M39 20h19a2 2 0 0 1 2 2v20H37V22a2 2 0 0 1 2-2z'],
         ['dark', 'M33 44h31l-3 6H36z'],
         ['accentLine', 'M28 25c3 4 3 10 0 14 M31.5 21.5c5 6 5 15 0 21', 2.6]] },
+      // Control Panel › Remote access: a computer reached from a laptop, a prompt and a pointer on it
+      remote: { label: 'Remote access', hue: '#0D9488', accent: '#F59E0B', gloss: 'M22 11h34v7H22z', layers: [
+        ['body', 'M22 7h34a4 4 0 0 1 4 4v25a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4z'],
+        ['dark', 'M22 11h34v25H22z'],
+        ['line', 'M33 47h12 M39 40v7', 3],
+        ['glow', 'M26 17l5 4-5 4 M33 27h6', 2.6],
+        ['accent', 'M42 15.5l13.5 7.6-6.2 1.8-2.9 5.8z'],
+        ['body', 'M6 33h21a2 2 0 0 1 2 2v15H4V35a2 2 0 0 1 2-2z'],
+        ['dark', 'M0 50h33l-2.5 5H2.5z'],
+        ['accentLine', 'M7 29c3-5 7-8 11-9.5 M9.5 24.5c1.8-2.2 4-3.8 6.5-4.8', 2.4]] },
       cast: { label: 'Cast', hue: '#DB2777', accent: '#DB2777', gloss: 'M8 8h48v10H8z', layers: [
         ['dark', 'M6 10a4 4 0 0 1 4-4h44a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z'],
         ['body2', 'M10 10h44v30H10z'],

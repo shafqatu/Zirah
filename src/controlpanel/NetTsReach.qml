@@ -215,7 +215,7 @@ Column {
             padding: 14
             spacing: 8
             Heading { text: rp.reach ? qsTr("These answer on the tailnet now") : qsTr("With it on, these answer on the tailnet") }
-            Item2 { icon: F.icons.key; lead: qsTr("Remote login"); rest: qsTr("only if it’s on in Sharing, and still with your password or key") }
+            Item2 { icon: F.icons.key; lead: qsTr("Remote login"); rest: qsTr("only if it’s on in Remote access, and still with your password or key") }
             Item2 { icon: F.icons.down; lead: qsTr("Nearby Share"); rest: qsTr("so your other devices can send you files and links") }
             Item2 { icon: F.icons.check; lead: qsTr("Ports you allowed"); rest: qsTr("for apps in the firewall, such as a game server") }
             Item2 { icon: F.icons.lock; lead: qsTr("Nothing else"); rest: qsTr("what you don’t share stays shut, like on a Wi-Fi you trust") }

@@ -238,7 +238,7 @@ void SecurityStatus::refresh()
         add(tr("USB devices"), strict ? tr("Every new device asks. Blocked while locked.") : tr("New keyboards and network adapters ask. Blocked while locked."), tr("Ask"), "ok");
     else
         add(tr("USB devices"), tr("USB control isn’t running, so any device works when plugged in."), tr("Off"), "warn");
-    // Remote access (Control Panel › Sharing): off, or on with until when and
+    // Remote access (Control Panel › Remote access): off, or on with until when and
     // who is connected. It's amber while on, but not counted as a problem:
     // someone here turned it on.
     if (service) {
@@ -246,7 +246,7 @@ void SecurityStatus::refresh()
         const QVariantMap login = remote.value(QStringLiteral("login")).toMap(), desk = remote.value(QStringLiteral("desktop")).toMap();
         const bool lo = login.value(QStringLiteral("on")).toBool(), de = desk.value(QStringLiteral("on")).toBool();
         if (strict || (!lo && !de)) {
-            items << QVariantMap{{"key", "remote"}, {"title", tr("Remote access")}, {"value", tr("Off")}, {"kind", "ok"}, {"link", tr("Sharing")}, {"page", "sharing"},
+            items << QVariantMap{{"key", "remote"}, {"title", tr("Remote access")}, {"value", tr("Off")}, {"kind", "ok"}, {"link", tr("Remote access")}, {"page", "remote"},
                                  {"detail", strict ? tr("Strict keeps remote login and remote desktop off.") : tr("Nobody can log in or see the screen from another computer.")}};
         } else {
             QStringList parts;
@@ -259,7 +259,7 @@ void SecurityStatus::refresh()
                 parts << tr("Remote login") + until(login) + (n > 0 ? tr(" · %1 connected").arg(n) : QString());
             }
             if (de) parts << tr("Remote desktop") + until(desk) + (desk.value(QStringLiteral("ask"), true).toBool() ? tr(", asks first") : QString());
-            items << QVariantMap{{"key", "remote"}, {"title", tr("Remote access")}, {"value", tr("On")}, {"kind", "attention"}, {"link", tr("Open Sharing")}, {"page", "sharing"},
+            items << QVariantMap{{"key", "remote"}, {"title", tr("Remote access")}, {"value", tr("On")}, {"kind", "attention"}, {"link", tr("Open Remote access")}, {"page", "remote"},
                                  {"detail", parts.join(QStringLiteral("; "))}};
         }
     }

@@ -24,7 +24,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Text { text: qsTr("Who can send you files"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
-            Text { text: qsTr("Also in Quick settings and Control Panel › Sharing & Casting"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
+            Text { text: qsTr("Also in Quick settings. Control Panel › Nearby Share opens this window."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
         }
     }
 
