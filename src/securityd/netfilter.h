@@ -30,13 +30,15 @@ bool setRemoteWeb(bool on, bool *missing = nullptr);
 // otherwise); only taken (each look: false when another program owns it);
 // made again from nothing with these scopes and fence, in one go (when a
 // set there has another type); the line's scopes, added to remote_line
-// (never emptied first); and where it may start connections (remote_line4,
-// remote_line6, filled again). Each in one go: one scope nft can't take,
-// and it takes none of them
+// (never emptied first), or remote_line emptied and these put in again
+// (gone ones taken out: linerules::rescopedScript); and where it may start
+// connections (remote_line4, remote_line6, filled again). Each in one go:
+// one scope nft can't take, and it takes none of them
 bool makeLineTable();
 bool takeLineTable();
 bool remakeLineTable(const QStringList &scopes, const linerules::Fence &fence);
 bool addRemoteLineScopes(const QStringList &scopes);
+bool setRemoteLineScopes(const QStringList &scopes);
 bool setRemoteLineFence(const linerules::Fence &fence);
 // Whether this scope (a path below /sys/fs/cgroup, there now) is in
 // remote_line: nft asked for that element, by the cgroup's number, not by

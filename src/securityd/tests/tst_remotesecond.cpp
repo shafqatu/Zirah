@@ -1692,6 +1692,38 @@ private slots:
         ::close(route);
     }
 
+    // Gone scopes in remote_line, as nft -j lists them (by number: it can't
+    // name them), taken out; the ones still there put back in the same go
+    void goneScopes()
+    {
+        const QString a = QStringLiteral("user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-123456.scope");
+        const QString b = QStringLiteral("user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-654321.scope");
+        const auto listing = [](const QJsonArray &elem) {
+            QJsonObject set{{"family", "inet"}, {"name", "remote_line"}, {"table", "zirah_line"}, {"type", "cgroupsv2"}, {"handle", 3}};
+            if (!elem.isEmpty()) set.insert(QStringLiteral("elem"), elem);
+            return QJsonDocument(QJsonObject{{"nftables", QJsonArray{QJsonObject{{"metainfo", QJsonObject{{"version", "1.1.3"}}}}, QJsonObject{{"set", set}}}}})
+                .toJson(QJsonDocument::Compact);
+        };
+        QStringList there;
+        QVERIFY(linerules::goneListed(listing({a, QStringLiteral("8123"), b}), &there));
+        QCOMPARE(there, (QStringList{a, b}));
+        QVERIFY(linerules::goneListed(listing({8123, 9001}), &there));
+        QCOMPARE(there, QStringList());
+        // Nothing gone, or nothing there: as it is
+        QVERIFY(!linerules::goneListed(listing({a, b}), &there));
+        QVERIFY(!linerules::goneListed(listing({}), &there));
+        // A listing it can't read all of, or none: nothing taken out
+        QVERIFY(!linerules::goneListed(listing({a, QStringLiteral("8123"), QJsonObject{{"elem", QJsonObject{{"val", a}}}}}), &there));
+        QVERIFY(!linerules::goneListed(listing({QStringLiteral("8123"), QString()}), &there));
+        QVERIFY(!linerules::goneListed({}, &there));
+        QVERIFY(!linerules::goneListed("not json", &there));
+        // Emptied and put back in one go; with none to put back, just emptied
+        QCOMPARE(linerules::rescopedScript({a, b}), QByteArray("flush set inet zirah_line remote_line\nadd element inet zirah_line remote_line { \"")
+                                                        + a.toLatin1() + "\", \"" + b.toLatin1() + "\" }\n");
+        QCOMPARE(linerules::rescopedScript({}), QByteArray("flush set inet zirah_line remote_line\n"));
+        QCOMPARE(linerules::rescopedScript({QStringLiteral("x\"; flush ruleset")}), QByteArray("flush set inet zirah_line remote_line\n"));
+    }
+
     // The line's table made so again once a minute at most
     void remakeOncePerMinute()
     {

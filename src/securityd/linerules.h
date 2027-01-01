@@ -338,8 +338,9 @@ inline bool fenceIs(const Fence &f, const QByteArray &four, const QByteArray &si
 // SCOPES: paths scopeOf gave (anything else is left out), added to
 // remote_line. Never emptied first: a scope in it stays held, whatever else
 // is added or isn't. (A gone scope's number matches nothing, and cgroup
-// numbers aren't used again; nft can't name it to take it out, so it stays
-// until the firewall is loaded again.) "" when there's nothing to add
+// numbers aren't used again. nft can't name it to take it out, and loading
+// the firewall again leaves this table as it is, so the service's looks
+// take gone ones out: rescopedScript.) "" when there's nothing to add
 inline QByteArray scopesScript(const QStringList &scopes)
 {
     static const QRegularExpression plain(QStringLiteral("^[A-Za-z0-9@._/-]+$"));
@@ -348,6 +349,36 @@ inline QByteArray scopesScript(const QStringList &scopes)
         if (plain.match(s).hasMatch() && !s.contains(QLatin1String("..")) && !quoted.contains('"' + s.toLatin1() + '"')) quoted << '"' + s.toLatin1() + '"';
     if (quoted.isEmpty()) return {};
     return "add element inet zirah_line remote_line { " + quoted.join(", ") + " }\n";
+}
+
+// remote_line as nft -j lists it (nft -j list set inet zirah_line
+// remote_line): whether a scope in it is gone (nft can't name a gone
+// cgroup, so it gives its number), with the ones still there, by path, in
+// THERE. No: nothing gone, or a listing it can't read all of (then nothing
+// is taken out)
+inline bool goneListed(const QByteArray &json, QStringList *there)
+{
+    static const QRegularExpression number(QStringLiteral("^[0-9]+$"));
+    QStringList paths;
+    bool gone = false, set = false;
+    for (const QJsonValue &v : QJsonDocument::fromJson(json).object().value(QLatin1String("nftables")).toArray()) {
+        const QJsonObject o = v.toObject().value(QLatin1String("set")).toObject();
+        if (o.isEmpty()) continue;
+        set = true;
+        for (const QJsonValue &e : o.value(QLatin1String("elem")).toArray()) {
+            if (e.isDouble() || (e.isString() && number.match(e.toString()).hasMatch())) gone = true;
+            else if (e.isString() && !e.toString().isEmpty()) paths << e.toString();
+            else return false;
+        }
+    }
+    if (there) *there = paths;
+    return set && gone;
+}
+// remote_line emptied and SCOPES put in again, in one go (nothing passes
+// in between; nft takes none of it if one isn't there any more, so all stay)
+inline QByteArray rescopedScript(const QStringList &scopes)
+{
+    return "flush set inet zirah_line remote_line\n" + scopesScript(scopes);
 }
 
 // The two chains that hold it, as nft lists them (nft list chain inet

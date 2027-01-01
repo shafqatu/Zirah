@@ -1706,6 +1706,7 @@ void Service::checkFence()
     const QStringList there = lineScopesThere();
     m_lineScopes = there;
     const QString why = lineTableWhy();
+    if (why.isEmpty()) dropGoneScopes(there);
     if (there.isEmpty()) return;
     if (!why.isEmpty()) {
         qWarning("zirah-securityd: the firewall isn't as Zirah has it (%s), so it can't hold Zirah Remote's line", qPrintable(why));
@@ -1731,6 +1732,21 @@ void Service::checkFence()
     if (all) return;
     qWarning("zirah-securityd: Zirah Remote's line wasn't held in the firewall any more: held again");
     stopUnheld(refence());
+}
+
+void Service::dropGoneScopes(const QStringList &there)
+{
+    // remote_line without its gone scopes (nft gives a gone one's number: it
+    // can't name it, or take it out by it), else they'd stay till the
+    // computer starts again: emptied and put back in one go, with the ones
+    // still there as it lists them, and THERE, the lines' scopes now. (One
+    // gone meanwhile: nft takes none of it, so all stay till the next look)
+    QStringList keep;
+    if (!linerules::goneListed(netfilter::listLineSet(QStringLiteral("remote_line")), &keep)) return;
+    for (const QString &s : there)
+        if (!keep.contains(s)) keep << s;
+    if (netfilter::setRemoteLineScopes(keep))
+        qInfo("zirah-securityd: gone scopes of Zirah Remote's lines were taken out of the firewall (%lld there now)", static_cast<long long>(keep.size()));
 }
 
 void Service::stopUnheld(const QStringList &scopes)

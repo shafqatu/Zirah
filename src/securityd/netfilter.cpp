@@ -172,6 +172,11 @@ bool addRemoteLineScopes(const QStringList &scopes)
     return script.isEmpty() || lineNftRun(script);
 }
 
+bool setRemoteLineScopes(const QStringList &scopes)
+{
+    return lineNftRun(linerules::rescopedScript(scopes));
+}
+
 bool setRemoteLineFence(const linerules::Fence &fence)
 {
     return lineNftRun(linerules::fenceScript(fence));

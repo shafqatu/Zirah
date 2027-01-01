@@ -381,8 +381,11 @@ private:
     QString fenceLine(uint pid, uint uid, uint shell);
     // The scopes it put in remote_line, while they're there; put back when
     // they aren't in the set (checkFence, refence: a line that can't be held
-    // there again is stopped). Only ever added to the set, never emptied first
+    // there again is stopped). Only ever added to the set, never emptied
+    // first, but by dropGoneScopes: the set emptied and put back without the
+    // gone ones, in one go, at each look
     QStringList m_lineScopes;
+    void dropGoneScopes(const QStringList &there);
     QStringList lineScopesThere();
     bool holdsLine(const QString &scope) const;
     QStringList holdScopes(const QStringList &scopes);
