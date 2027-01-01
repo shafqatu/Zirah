@@ -106,7 +106,8 @@ A stream: each message is a u32 big-endian length (of kind + body), a kind
 byte, then the body.
 
 From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps"}` ·
-`0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
+`0x02` FRAME u32 frame, u8 (bit 0: a key frame; bit 1: as big as the
+encoder's speed lets it: "The picture", the speed), then the frame (see "The picture") ·
 `0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
 `0x05` CLIPBOARD text · `0x06` FEED_FRAME, `0x07` FEED_TILES, `0x08`
 FEED_SCREEN (u8 feed, then as FRAME, TILES and SCREEN: another of the app's
@@ -864,11 +865,40 @@ The Zirah follows the delay (`line/src/rate.rs`):
   queue is going down, and not while more gets through than 1.3 times the
   speed: that queue isn't one the speed made (what QUIC had before a cut,
   or someone else's traffic), and slowing more wouldn't empty it sooner.
+  When everything sent got through and well under the speed was sent (under
+  70%), the queue is the frames' own time on the line: it slows to 70% of
+  the speed instead (smaller frames), never below 85% of what got through.
+  The speed at a cut is remembered for 60 s.
 - Not while the screen is still: below a tenth of the speed sent, a long
   trip isn't a queue of ours (a dozing Wi-Fi radio) and what got through
   says nothing about the line, so the speed holds.
-- Otherwise every 250 ms (and 1 s after a cut) it goes up by 8% while what
-  gets through keeps up (70% of the speed).
+- Otherwise (1 s after a cut) it goes up. By a quarter, every 90 ms or
+  more, while the screen waits for the speed (the screen's program had a
+  frame held back, or said its frames were as big as the encoder's speed
+  lets them be, FRAME's bit 1, for 0.2 s), the trip is the line's own to within max(8 ms, an eighth of
+  it), 40% of the speed or more got through in the last 0.3 s, and the
+  speed is under half the one remembered at a cut: on a fast line it finds
+  its speed in a second or two (1 Jan 2027: 3.8 Mbit/s a session had kept
+  for minutes went to 24 in 2 s). By 8% every 250 ms while what gets
+  through keeps up (70% of the speed), or while the screen waits and either
+  40% got through or the speed is under 90% of the remembered one.
+  (An encoder sizes each frame at the speed's share of the frames a second
+  it was opened for, so a screen with fewer frames sends only a share of
+  the speed: what got through alone never said the line could carry more.
+  The screen's program says it, each window against its own share and the
+  speed its encoder works at: NVIDIA's and the chip's take a new one only
+  now and then, below, and make frames of three quarters of it on average.
+  It doesn't say it while that encoder is at under half its share, so the
+  speed waits for the encoder, and each time the encoder takes it, it can
+  go twice as high.)
+- Not up, and a queue after all, when what was handed to QUIC waits there:
+  QUIC's own congestion control sends less than the speed (a line that
+  drops what goes over its speed, where the trip stays short because
+  nothing waiting in QUIC is on the line yet). Over 40 ms of the speed
+  waiting there, it doesn't go up; over 150 ms for 0.3 s, and not going
+  down, it slows as for any queue. The screen gets no credit while more
+  than max(96 KiB, 0.3 s of the speed) waits (before 0.9.14: 3 MiB, seconds
+  on a slow line).
 - Above 12% loss in 5 s (with 100 fragments or more, while sending) it
   slows by 8%, at most every 0.5 s.
 

@@ -72,6 +72,8 @@ private:
         int64_t askedAt = 0;          // the beat: when the last picture was asked for
         double bank = 0;              // bytes its tiles may send now (bank())
         int64_t bankAt = 0;
+        double moving = 0;            // its frames' bytes lately, halving every quarter of a second (bank())
+        int64_t movingAt = 0;
     };
 
     void fromLine(const media::Message &m);
@@ -84,7 +86,7 @@ private:
     void fromShell();
     void want();                       // asks for the next pictures when there's credit for them
     void want(Feed &f);
-    void bank(Feed &f, double bytes);  // the tiles' share of the line, less what was sent
+    void bank(Feed &f, double bytes, bool frame = false);  // the tiles' share of the line, less what was sent (frame: a frame's)
     void ready(Feed &f, const Frame &frame);
     void sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &damage, bool key);
     void sendTiles(Feed &f);

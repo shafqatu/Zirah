@@ -11,6 +11,7 @@
 #include <poll.h>
 
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <cstdio>
 
@@ -669,8 +670,12 @@ void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &dam
     std::vector<uint8_t> body;
     const size_t count = std::min<size_t>(damage.size(), 512);
     body.reserve(5 + 2 + count * 8 + bits.size());
+    // (bit 1: as big as the encoder's speed lets it, the door's sign that the
+    // screen wants more: not while NVIDIA's or the chip's is still well below
+    // the line's share, waiting for its turn to take it, H264::behind())
+    const bool full = !key && double(bits.size()) >= 0.85 * f.h264->frameBytes() && !f.h264->behind();
     media::put32(body, ++f.number);
-    body.push_back(key ? 1 : 0);
+    body.push_back(uint8_t((key ? 1 : 0) | (full ? 2 : 0)));
     media::put16(body, uint16_t(count));
     for (size_t i = 0; i < count; ++i) {
         const Rect &r = damage[i];
@@ -686,7 +691,7 @@ void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &dam
     // (the time it went, after the encoding)
     const int64_t sent = nowMs();
     f.lastFrame = sent;
-    bank(f, -double(body.size()));
+    bank(f, -double(body.size()), true);
     for (const Rect &r : damage) {
         f.tiles.stillComing(r, sent);
         f.tiles.touch(r, sent);
@@ -699,11 +704,24 @@ void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &dam
 // so the two together stay within the line's speed (beyond it, a slow line's
 // queue would fill and every move would wait behind the tiles, seconds on
 // 1 Mbit/s)
-void Stream::bank(Feed &f, double bytes)
+//
+// While the picture moves (its frames a tenth of the line or more lately), the
+// tiles get a third of the line at most: they came out of what the frames had
+// just left, so a window dragged over a photo made the uncovered photo's tiles,
+// they took the line the next frames needed, and the frames stood at 6 or 7 a
+// second (1 Jan 2027, a Mac and an Acer on one home network)
+void Stream::bank(Feed &f, double bytes, bool frame)
 {
     const int64_t now = nowMs();
     const double perMs = double(f.h264->rate()) / 8.0;   // kbps → bytes a millisecond
-    f.bank = std::min(f.bank + perMs * double(now - f.bankAt), perMs * 250) + bytes;
+    f.moving *= std::exp2(-double(now - f.movingAt) / 250.0);
+    f.movingAt = now;
+    if (frame) f.moving -= bytes;
+    const double share = f.moving >= perMs * 250 * 0.1 ? 1.0 / 3.0 : 1.0;
+    // (owing a quarter of a second of the line at most: while a window is dragged
+    // the frames take more than the tiles' share, and the debt they left kept
+    // the sharp tiles back for seconds after it stopped)
+    f.bank = std::max(std::min(f.bank + perMs * share * double(now - f.bankAt), perMs * 250 * share) + bytes, -perMs * 250);
     f.bankAt = now;
 }
 
