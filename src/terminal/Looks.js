@@ -29,16 +29,21 @@ function look(theme, level, accent, night) {
             font: "DejaVu Sans Mono", size: 13, lineHeight: 1.2, cursorShape: "block",
             bg: "#FFFFFF", alpha: 0.96, fg: "#111827", cursor: "#2F72DA", cursorText: "#FFFFFF",
             selection: "#B3D4FF", selectionText: "",
-            palette: ["#000000", "#C91B00", "#00A600", "#A68A00", "#0225C7", "#C930C7", "#00A6B2", "#8A8A8A",
-                      "#686868", "#E5352B", "#22B33B", "#B58900", "#3B5BDB", "#D63AD6", "#0AA5B8", "#3A3A3A"]
+            // Green, yellow, cyan and magenta darkened on 2 January 2027, the
+            // same hues: each at least 4.5:1 on the white page, the bright ones
+            // (bold type) too, and still lighter than the normal ones
+            palette: ["#000000", "#C91B00", "#067905", "#7B6609", "#0225C7", "#B613B5", "#04737C", "#8A8A8A",
+                      "#686868", "#DF2E25", "#038824", "#936F00", "#3B5BDB", "#C727C8", "#088190", "#3A3A3A"]
         },
         "Unix Classic": {
             // A workstation terminal: IBM 3270 type on dark slate, block cursor
             font: "IBM 3270", size: 16, lineHeight: 1.1, cursorShape: "block",
             bg: "#1C2B31", alpha: 1, fg: "#D9E3E6", cursor: "#8FD6A8", cursorText: "#1C2B31",
             selection: "#5D6F99", selectionText: "#FFFFFF",
-            palette: ["#000000", "#CD3131", "#5CC26B", "#D7C24A", "#6C8DD5", "#C678DD", "#4FB6C2", "#C9D1D9",
-                      "#6E7681", "#F05D5D", "#8FD6A8", "#F0DA6E", "#93B1F0", "#DDA0F5", "#7FD3DC", "#FFFFFF"]
+            // Red and blue lightened on 2 January 2027, the same hues: at least
+            // 4.5:1 on the slate, the bright red still brighter than the red
+            palette: ["#000000", "#F85C55", "#5CC26B", "#D7C24A", "#6F90D8", "#C678DD", "#4FB6C2", "#C9D1D9",
+                      "#6E7681", "#FE8984", "#8FD6A8", "#F0DA6E", "#93B1F0", "#DDA0F5", "#7FD3DC", "#FFFFFF"]
         },
         "Gray Classic": {
             font: "DejaVu Sans Mono", size: 13, lineHeight: 1.2, cursorShape: "block",
