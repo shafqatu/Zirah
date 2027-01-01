@@ -35,6 +35,7 @@ bool Keys::load(const std::string &layout, const std::string &variant, const std
         us.rules = "evdev";
         us.model = "pc105";
         us.layout = "us";
+        us.options = options.c_str();   // (the options it was asked for still hold)
         map = xkb_keymap_new_from_names(m_ctx, &us, XKB_KEYMAP_COMPILE_NO_FLAGS);
         madeLayout = "us";
         madeVariant.clear();
@@ -46,6 +47,7 @@ bool Keys::load(const std::string &layout, const std::string &variant, const std
     m_state = xkb_state_new(m_map);
     m_layout = madeLayout;
     m_variant = madeVariant;
+    m_options = options;
     return m_state != nullptr && madeLayout == (layout.empty() ? "us" : layout);
 }
 

@@ -317,6 +317,45 @@ private slots:
         QVERIFY(!other.keymapText().empty());
     }
 
+    // A Mac's keypad (the app asks for "numpad:mac" with its layout): digits and
+    // the point with Num Lock off, as the Remote keyboard starts; without it, a
+    // PC's keypad: Delete, End, nothing
+    void macKeypad()
+    {
+        xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_ENVIRONMENT_NAMES);
+        const auto sym = [ctx](const zrd::Keys &k, uint32_t evdev) {
+            xkb_keymap *map = xkb_keymap_new_from_string(ctx, k.keymapText().c_str(), XKB_KEYMAP_FORMAT_TEXT_V1, XKB_KEYMAP_COMPILE_NO_FLAGS);
+            xkb_state *state = map ? xkb_state_new(map) : nullptr;
+            const xkb_keysym_t s = state ? xkb_state_key_get_one_sym(state, evdev + 8) : XKB_KEY_NoSymbol;
+            if (state) xkb_state_unref(state);
+            if (map) xkb_keymap_unref(map);
+            return s;
+        };
+        zrd::Keys keys;
+        QVERIFY(keys.load("us", "mac", ""));
+        QCOMPARE(sym(keys, KEY_KPDOT), xkb_keysym_t(XKB_KEY_KP_Delete));
+        QCOMPARE(sym(keys, KEY_KP1), xkb_keysym_t(XKB_KEY_KP_End));
+        QVERIFY(keys.load("us", "mac", "numpad:mac"));
+        QCOMPARE(keys.options(), std::string("numpad:mac"));
+        QCOMPARE(sym(keys, KEY_KPDOT), xkb_keysym_t(XKB_KEY_KP_Decimal));
+        QCOMPARE(sym(keys, KEY_KP1), xkb_keysym_t(XKB_KEY_KP_1));
+        QCOMPARE(sym(keys, KEY_KP5), xkb_keysym_t(XKB_KEY_KP_5));
+        QCOMPARE(sym(keys, KEY_KP0), xkb_keysym_t(XKB_KEY_KP_0));
+        // (the keys around it as ever)
+        QCOMPARE(sym(keys, KEY_KPPLUS), xkb_keysym_t(XKB_KEY_KP_Add));
+        QCOMPARE(sym(keys, KEY_A), xkb_keysym_t(XKB_KEY_a));
+        // A layout it doesn't have: US, with the options still
+        zrd::Keys other;
+        QVERIFY(!other.load("nosuchlayout", "", "numpad:mac"));
+        QCOMPARE(other.layout(), std::string("us"));
+        QCOMPARE(sym(other, KEY_KPDOT), xkb_keysym_t(XKB_KEY_KP_Decimal));
+        // Back to none: a PC's keypad again
+        QVERIFY(keys.load("us", "mac", ""));
+        QCOMPARE(keys.options(), std::string());
+        QCOMPARE(sym(keys, KEY_KPDOT), xkb_keysym_t(XKB_KEY_KP_Delete));
+        xkb_context_unref(ctx);
+    }
+
     void tiles()
     {
         zrd::Tiles t;

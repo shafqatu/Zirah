@@ -96,6 +96,12 @@ pub fn xkb_name(s: &str, most: usize, empty_ok: bool) -> bool {
     (empty_ok || !s.is_empty()) && s.len() <= most && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
+/// The XKB options an app may ask for with its layout (LAYOUT "options"),
+/// only these, whole: "numpad:mac", the keypad always types digits as a Mac's
+/// does (a Mac has no Num Lock; the Zirah's keyboard for the app starts with
+/// it off, when the keypad is arrows, Home, End and Delete)
+pub const XKB_OPTIONS: &[&str] = &["numpad:mac"];
+
 /// What may go on from text an input method composed: no control
 /// characters (Enter and Tab are keys), MOST_TEXT bytes at most
 pub fn clean_text(body: &[u8]) -> Option<String> {
@@ -264,7 +270,12 @@ impl Desk {
                 if !xkb_name(layout, 32, false) || !xkb_name(variant, 48, true) || !self.layout.take(now) {
                     return None;
                 }
-                Some((to_screen::LAYOUT, json!({"layout": layout, "variant": variant}).to_string().into_bytes()))
+                // (options: one of XKB_OPTIONS, or none; another is left out, the layout still goes)
+                let mut out = json!({"layout": layout, "variant": variant});
+                if let Some(o) = v["options"].as_str().filter(|o| XKB_OPTIONS.contains(o)) {
+                    out["options"] = json!(o);
+                }
+                Some((to_screen::LAYOUT, out.to_string().into_bytes()))
             }
             kind::TEXT if self.agreed.has(TEXT) => {
                 let text = clean_text(body)?;
@@ -353,6 +364,22 @@ mod tests {
         assert!(d.from_app(kind::TEXT, "你好".as_bytes(), now).is_none());
         assert!(d.from_app(kind::ASK, br#"{"what":"power"}"#, now).is_none());
         assert!(d.from_app(kind::LAYOUT, br#"{"layout":"fr","variant":"mac"}"#, now).is_some());
+    }
+
+    #[test]
+    fn layout_options_only_known_ones_whole() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        let (_, b) = d.from_app(kind::LAYOUT, br#"{"layout":"us","variant":"mac","options":"numpad:mac"}"#, now).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&b).unwrap();
+        assert_eq!(v, json!({"layout": "us", "variant": "mac", "options": "numpad:mac"}));
+        // Another, a list, a piece of one or not a string: left out, and the layout still goes
+        for (i, other) in [r#""terminate:ctrl_alt_bksp""#, r#""numpad:mac,ctrl:nocaps""#, r#""numpad:ma""#, r#""""#, "7", r#"["numpad:mac"]"#].iter().enumerate() {
+            let at = now + Duration::from_secs(i as u64 + 1);
+            let (_, b) = d.from_app(kind::LAYOUT, format!(r#"{{"layout":"us","variant":"mac","options":{other}}}"#).as_bytes(), at).unwrap();
+            let v: serde_json::Value = serde_json::from_slice(&b).unwrap();
+            assert_eq!(v, json!({"layout": "us", "variant": "mac"}), "{other}");
+        }
     }
 
     #[test]

@@ -115,7 +115,7 @@ LAYOUT_SET `{"layout", "variant", "ok"}` · `0x26` SOUND one Opus packet of
 20 ms · `0x27` MIC `{"on", "why"}` · `0x28` CLIP u8 what, the copy · `0x29`
 CLIP_SET u32 n, u8 ok.
 
-To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"}` · `0x0b` TEXT
+To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"[, "options"]}` · `0x0b` TEXT
 UTF-8 · `0x0c` ASK u8 (1: the lock and power menu, 2: the microphone on,
 3: off) · `0x0d` SOUND u8 (1: the app plays the sound) · `0x0e` MIC (a MIC
 datagram as it came, checked) · `0x0f` CLIP (a CLIP body, checked) · `0x10` CREDIT u16 (frames it may make now; it waits for
@@ -1177,11 +1177,17 @@ streams of their own (as TILES `0x70`) `0x75`–`0x7e`; line ↔ screen's progra
 `0x0a`–`0x0f`, `0x25`–`0x2f`, `0x38`–`0x3f`.
 
 **layout** (W6). The Zirah types with the app computer's layout while that
-person is in: app → Zirah `0x34` LAYOUT `{"layout", "variant"}` (XKB names,
+person is in: app → Zirah `0x34` LAYOUT `{"layout", "variant"[, "options"]}` (XKB names,
 letters, digits, `_` and `-`, 32 and 48 at most; 4 at once, then 2 a second),
 at GO and whenever the app's computer switches (it looks every 1.5 s:
 macOS's keyboard layout under the input source, Windows' KLID, a Linux's XKB
-setting; a layout with no match isn't sent). The screen's program gives its
+setting; a layout with no match isn't sent). "options" (0.9.14) is one XKB
+option the app asks for too, only one the line knows, whole (`desk.rs`
+XKB_OPTIONS): `numpad:mac`, which an app on a Mac sends, so the keypad types
+digits and the point as a Mac's does (a Mac has no Num Lock, and the Zirah's
+keyboard for the app starts with it off, when the keypad is arrows, Home,
+End and Delete). Another the line leaves out, and the layout still goes; a
+Zirah before 0.9.14 takes the layout without it. The screen's program gives its
 own virtual keyboard that keymap (its keys let go first) and answers
 `0x35` LAYOUT_SET `{"layout", "variant", "ok"}` (ok false: the Zirah has none
 of that name and kept the one it had). The Zirah's own keyboard keeps its
