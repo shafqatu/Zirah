@@ -6,9 +6,9 @@
 # /run/zirah-remote-print, which it hands to the shell job by job. It looks at
 # the shell (its status) and at each backend that connects (its program,
 # namespaces, environment, AppArmor label), and knows the computer's own
-# namespaces by PID 1's mount table (which anyone may read) and its own user
-# namespace. It touches no process: no ptrace but reading the backend's, no
-# process's memory.
+# namespaces by PID 1's root mount, which the backend's mount table must
+# have (anyone may read one), and its own user namespace. It touches no
+# process: no ptrace but reading the backend's, no process's memory.
 # Its unit's walls say the rest: CAP_CHOWN and CAP_SYS_PTRACE alone, no
 # network, no home, no devices.
 # --tidy (at start and after each connection) is the same program.
@@ -55,7 +55,8 @@ profile zirah-remote-printer /usr/libexec/zirah/zirah-remote-printer flags=(atta
 
   # Who connected (src/capture/trust.cpp): the shell's status, the backend's
   # program, user namespace (and its own), environment and label, the
-  # backend's and PID 1's mount tables; /usr's layers to know the backend's file
+  # backend's and PID 1's mount tables (PID 1's root mount in the backend's);
+  # /usr's layers to know the backend's file
   @{PROC}/@{pid}/status r,
   @{PROC}/@{pid}/environ r,
   @{PROC}/@{pid}/ns/user r,

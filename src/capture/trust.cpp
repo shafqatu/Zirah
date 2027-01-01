@@ -6,6 +6,7 @@
 #include <cstring>
 #include <fcntl.h>
 #include <fstream>
+#include <functional>
 #include <grp.h>
 #include <linux/openat2.h>
 #include <map>
@@ -488,38 +489,84 @@ bool runs_plainly(pid_t pid, const char *path)
     return env.size() > 1 && runs(pid, path);
 }
 
-namespace
+std::string root_mount(std::istream& table)
 {
-// A process's mount table as it sees it (each mount's id, its parent's, the
-// device, where it is and what it is, from that process's root); "" if it
-// can't be read, or if it's bigger than any real one
-std::string mount_table(pid_t pid)
-{
-    constexpr size_t most = size_t(4) << 20;
-    std::string table = (pid > 0) ? read_file(proc(pid) + "/mountinfo", most) : std::string();
-    return table.size() < most ? table : std::string();
-}
-}
-
-bool same_mounts(pid_t reference, pid_t pid)
-{
-    for (int look = 0; look < 3; ++look)
+    for (std::string line; std::getline(table, line);)
     {
-        const std::string before = mount_table(reference);
-        const std::string theirs = mount_table(pid);
-        const std::string after = mount_table(reference);
-        if (before.empty() || theirs.empty())
+        // id, parent's id, device, the mount's own root, where it is (from the
+        // process's root; a space in a name is "\040", so none splits a field)
+        size_t at = 0;
+        for (int field = 0; field < 4 && at != std::string::npos; ++field)
         {
-            return false;
+            at = line.find(' ', at);
+            at = (at == std::string::npos) ? at : at + 1;
         }
-
-        if (before == after)
+        if ((at != std::string::npos) && (line.compare(at, 2, "/ ") == 0))
         {
-            return theirs == before;
+            return line;
+        }
+    }
+
+    return "";
+}
+
+bool has_mount(std::istream& table, const std::string& mount)
+{
+    for (std::string line; !mount.empty() && std::getline(table, line);)
+    {
+        if (line == mount)
+        {
+            return true;
         }
     }
 
     return false;
+}
+
+bool same_root_mount(const std::function<std::string()>& reference_root, const std::function<bool(const std::string&)>& theirs_have)
+{
+    for (int look = 0; look < 5; ++look)
+    {
+        if (look > 0)
+        {
+            // (10, 20, 40, 80 ms: a remount of "/" changes its line for a moment)
+            usleep(useconds_t(10000) << (look - 1));
+        }
+
+        const std::string before = reference_root();
+        if (before.empty())
+        {
+            return false;
+        }
+
+        const bool have = theirs_have(before);
+        if (have && (reference_root() == before))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool same_mounts(pid_t reference, pid_t pid)
+{
+    if ((reference <= 0) || (pid <= 0))
+    {
+        return false;
+    }
+
+    const std::string theirs = proc(pid) + "/mountinfo";
+    const std::string ours = proc(reference) + "/mountinfo";
+    return same_root_mount(
+        [&] {
+            std::ifstream table(ours);
+            return root_mount(table);
+        },
+        [&](const std::string& mount) {
+            std::ifstream table(theirs);
+            return has_mount(table, mount);
+        });
 }
 
 bool runs_plainly_by_mounts(pid_t pid, const char *path)

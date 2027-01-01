@@ -27,9 +27,10 @@
 // itself in. (Looking at a root process's /proc takes CAP_SYS_PTRACE all the
 // same: the kernel lets one process read another's only with all of that
 // one's capabilities, or that one; this one's AppArmor profile lets it read
-// the backend's alone. The computer's namespaces it knows without reading
-// any other process's: PID 1's mount table, which anyone may read, and its
-// own user namespace, zirah_trust::runs_plainly_by_mounts.) Before each job the
+// the backend's alone. The computer's namespaces it knows without
+// reading any other process's /proc but the backend's: PID 1's root mount,
+// which the backend's mount table must have (anyone may read those), and
+// its own user namespace, zirah_trust::runs_plainly_by_mounts.) Before each job the
 // printer is looked at again (zrp::queueChanged: still printing to its own
 // socket, for this person alone, the "authenticated" policy, not shared): an
 // administrator's program could change it over IPP without a password. A

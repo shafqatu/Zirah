@@ -1528,8 +1528,10 @@ capabilities CAP_CHOWN and CAP_SYS_PTRACE only: the kernel lets a process
 read another's /proc only with all of that one's capabilities, or this one,
 so looking at a root backend takes it; its own AppArmor profile,
 `zirah-remote-printer`, lets it read the backend's alone, never trace it or
-read its memory; the computer's own namespaces it knows by PID 1's mount
-table, which anyone may read, and its own user namespace) takes only the protected shell
+read its memory; the computer's own namespaces it knows by PID 1's root
+mount, which the backend's mount table must have (anyone may read one;
+nothing else in it counts, so mounts anyone makes change nothing), and its
+own user namespace) takes only the protected shell
 (src/capture/trust.hpp, its saved group). Shell → helper `on {"name",
 "computer"}` (once); helper → shell `ready {"queue"}` or `no {"why"}`, then
 `job {}` with each job's connection; shell → helper `off {}`, or its
@@ -1547,8 +1549,9 @@ own. It hands on only connections from cupsd's backend: root's (lp can make
 none: a program of lp's, a filter, a driver or the backend after it's
 broken into, never brings it a job), that very file
 (`/usr/lib/cups/backend/zirah-remote`, not one put in its place), in the
-computer's namespaces (it sees PID 1's very mounts), not traced, in its
-AppArmor profile, still the process it looked at (its pidfd), bringing
+computer's namespaces (it sees PID 1's very root mount, as "/"), not
+traced, in its AppArmor profile, still the process it looked at (its pidfd),
+bringing
 a job (its first packet, peeked) that cupsd is printing on that printer for
 that person, each job once. Before each job it looks at the printer again
 (Get-Printer-Attributes: device-uri, printer-op-policy,

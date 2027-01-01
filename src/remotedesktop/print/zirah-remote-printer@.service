@@ -17,9 +17,15 @@ StandardError=journal
 # root (print/backend.cpp; SYS_PTRACE: the kernel lets a process read
 # another's /proc only with all of that one's capabilities, or this one). Its
 # own AppArmor profile (zirah.remote-printer) lets it read the backend's alone
-# (never trace it, never its memory); the shell's status and PID 1's mount
-# table, which tell the rest, are anyone's to read
+# (never trace it, never its memory); the shell's status and PID 1's root
+# mount in the backend's mount table, which tell the rest, are anyone's to
+# read
 CapabilityBoundingSet=CAP_CHOWN CAP_SYS_PTRACE
+# (No ProtectProc=invisible, nor any /proc with hidepid: a process this one may
+# not ptrace-read is hidden then, and its AppArmor profile lets it read the
+# backend's alone, so PID 1's /proc would be gone, and the shell's: PID 1's
+# root mount is what tells the computer's mount namespace, and every job would
+# be refused)
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/run/zirah-remote-print

@@ -12,6 +12,8 @@
 // the gate recognises those by the group the kernel recorded when they
 // connected instead.
 
+#include <functional>
+#include <istream>
 #include <string>
 #include <sys/types.h>
 
@@ -145,23 +147,47 @@ std::string distrust(pid_t pid, const std::string& exe);
 bool runs_plainly(pid_t pid, const char *path);
 
 /**
- * @pid sees exactly the mounts @reference sees, from the same root (their
- * /proc/<pid>/mountinfo, which the kernel lets anyone read, without the
- * ptrace access a namespace's link takes): so it's in the same mount
- * namespace. A mount's id is its own while it's mounted, and another
- * namespace's mounts are other mounts (a namespace copied gets copies, each
- * with an id of its own), so no other namespace's table is the same.
- * @reference's is read before and after @pid's: a mount made or taken away
- * meanwhile (a stick, a share) only means looking again, three times at most.
+ * The line of a mountinfo table (/proc/<pid>/mountinfo) for the first mount
+ * it shows at "/": the root the process was given, which stays mounted while
+ * anything has it as its root (PID 1's, for as long as the computer runs).
+ * "" if there's none. Reads no further than that line.
+ */
+std::string root_mount(std::istream& table);
+
+/** @table has a line that is exactly @mount (read until it's found). */
+bool has_mount(std::istream& table, const std::string& mount);
+
+/**
+ * same_mounts() with its readers given (to test it): the root mount's line
+ * (reference_root, read before and after), which the other table must have
+ * (theirs_have). A moment's difference (a remount of "/") means looking
+ * again, a little later each time, five times at most.
+ */
+bool same_root_mount(const std::function<std::string()>& reference_root, const std::function<bool(const std::string&)>& theirs_have);
+
+/**
+ * @pid is in @reference's mount namespace and has the same root: its
+ * /proc/<pid>/mountinfo (which the kernel lets anyone read, without the
+ * ptrace access a namespace's link takes) has @reference's root mount,
+ * exactly as @reference's shows it. A mount's id is its own while it's
+ * mounted, and a mount is in one namespace only (a namespace copied gets
+ * copies, each with an id of its own), so no other namespace has it. Its
+ * place, "/", is where it is from the reading process's root: a process with
+ * another root (chroot) sees it elsewhere, or not at all. @reference's line is
+ * read before and after, so it stayed mounted, and its id wasn't anyone
+ * else's meanwhile. Nothing else in the tables counts: anyone may mount
+ * (FUSE, through the setuid fusermount3), a stick or a share may come and
+ * go, and none of that changes the answer, however many or long the lines.
  */
 bool same_mounts(pid_t reference, pid_t pid);
 
 /**
  * runs_plainly() for a helper that may read no process's /proc but @pid's
  * (its AppArmor profile: PID 1's would take ptrace access to every process
- * that isn't confined): the computer's mount namespace told by PID 1's mount
- * table (same_mounts(1, @pid)), and its user namespace by this process's
- * own, which must be the computer's (every user id mapped as it is).
+ * that isn't confined): the computer's mount namespace and root told by PID
+ * 1's root mount in @pid's mount table (same_mounts(1, @pid)), and its user
+ * namespace by this process's own, which must be the computer's (every user
+ * id mapped as it is).
  */
 bool runs_plainly_by_mounts(pid_t pid, const char *path);
 

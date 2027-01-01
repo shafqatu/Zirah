@@ -18,6 +18,7 @@
 #include <climits>
 #include <cmath>
 #include <cstring>
+#include <sstream>
 #include <string>
 #include <opus/opus.h>
 #include <linux/input-event-codes.h>
@@ -614,6 +615,99 @@ private slots:
         here.waitForFinished();
         apart.waitForFinished();
         if (!own) QSKIP("No mount namespace of its own for a program here (unshare refused)");
+    }
+
+    // PID 1's root mount is the one line that counts, however big the tables
+    // (anyone may mount through the setuid fusermount3: 600 dead FUSE mounts
+    // with long names, a space written \040, are more than 4 MiB), wherever
+    // the line is, and only exactly that line
+    void rootMountInHugeTables()
+    {
+        const std::string root = "22 1 254:0 / / ro,relatime shared:1 - erofs /dev/mapper/root ro";
+        std::string name;
+        for (int i = 0; i < 1000; ++i) name += "\\040";
+        std::string fuse;
+        for (int i = 0; i < 600; ++i) {
+            const std::string n = std::to_string(1000 + i);
+            fuse += n + " 22 0:" + n + " / /home/dev/m/" + name + n + " rw,nosuid,nodev,relatime shared:" + n + " - fuse." + name + " " + name + n
+                  + " rw,user_id=1000,group_id=1000\n";
+        }
+        QVERIFY(fuse.size() > (size_t(4) << 20));
+        const std::string home = "30 22 254:1 / /home rw,relatime shared:2 - ext4 /dev/mapper/home rw\n";
+
+        std::istringstream first(root + "\n" + home + fuse);
+        QCOMPARE(QString::fromStdString(zirah_trust::root_mount(first)), QString::fromStdString(root));
+        // (the first at "/" is the root; "/home" isn't "/")
+        std::istringstream later(home + fuse + root + "\n31 22 0:40 / / rw - tmpfs tmpfs rw\n");
+        QCOMPARE(QString::fromStdString(zirah_trust::root_mount(later)), QString::fromStdString(root));
+        std::istringstream none(home + fuse);
+        QVERIFY(zirah_trust::root_mount(none).empty());
+
+        std::istringstream last(fuse + home + root + "\n");
+        QVERIFY(zirah_trust::has_mount(last, root));
+        // Another namespace's copy (its own id), the root mount somewhere else, a line not quite it, no line
+        std::istringstream copy(fuse + "4127 4126 254:0 / / ro,relatime shared:1 - erofs /dev/mapper/root ro\n");
+        QVERIFY(!zirah_trust::has_mount(copy, root));
+        std::istringstream chrooted(fuse + "22 1 254:0 / /srv/jail ro,relatime shared:1 - erofs /dev/mapper/root ro\n");
+        QVERIFY(!zirah_trust::has_mount(chrooted, root));
+        std::istringstream longer(root + " \n");
+        QVERIFY(!zirah_trust::has_mount(longer, root));
+        std::istringstream any(root + "\n");
+        QVERIFY(!zirah_trust::has_mount(any, ""));
+    }
+
+    // Mounts made and taken away between the reads change nothing; a remount
+    // of "/" (its line changes) means looking again, a little later; a table
+    // without PID 1's root mount never passes
+    void rootMountThroughChurn()
+    {
+        const std::string root = "22 1 254:0 / / ro,relatime shared:1 - erofs /dev/mapper/root ro";
+        int reads = 0, looks = 0;
+        // (each read of either table has other mounts than the one before)
+        const auto churned = [](int n, const std::string &line) {
+            std::string t;
+            for (int i = 0; i < n % 7; ++i) t += std::to_string(500 + n * 10 + i) + " 22 0:9" + std::to_string(i) + " / /media/s" + std::to_string(i) + " rw - vfat /dev/sdb1 rw\n";
+            return t + line + "\n" + std::to_string(900 + n) + " 22 0:99 / /run/user/1000/f" + std::to_string(n) + " rw - fuse.x x rw\n";
+        };
+        const auto ours = [&] {
+            std::istringstream t(churned(++reads, root));
+            return zirah_trust::root_mount(t);
+        };
+        const auto theirs = [&](const std::string &line) {
+            std::istringstream t(churned(++looks + 3, root));
+            return zirah_trust::has_mount(t, line);
+        };
+        QVERIFY(zirah_trust::same_root_mount(ours, theirs));
+        QCOMPARE(reads, 2);
+        QCOMPARE(looks, 1);
+
+        // "/" remounted between the first reads: its options, then as they stay
+        const std::string rw = "22 1 254:0 / / rw,relatime shared:1 - erofs /dev/mapper/root rw";
+        reads = looks = 0;
+        const auto remounted = [&] {
+            ++reads;
+            std::istringstream t(churned(reads, reads < 2 ? root : rw));
+            return zirah_trust::root_mount(t);
+        };
+        const auto theirsNow = [&](const std::string &line) {
+            std::istringstream t(churned(++looks, rw));
+            return zirah_trust::has_mount(t, line);
+        };
+        QVERIFY(zirah_trust::same_root_mount(remounted, theirsNow));
+        QCOMPARE(looks, 2);
+
+        // Another namespace: five looks, then no
+        reads = looks = 0;
+        const auto elsewhere = [&](const std::string &line) {
+            std::istringstream t(churned(++looks, "4127 4126 254:0 / / ro,relatime shared:1 - erofs /dev/mapper/root ro"));
+            return zirah_trust::has_mount(t, line);
+        };
+        QVERIFY(!zirah_trust::same_root_mount(ours, elsewhere));
+        QCOMPARE(looks, 5);
+        // Nothing of PID 1's to read: no at once
+        looks = 0;
+        QVERIFY(!zirah_trust::same_root_mount([] { return std::string(); }, theirs));
+        QCOMPARE(looks, 0);
     }
 
     void h264()
