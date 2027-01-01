@@ -122,6 +122,7 @@ Item {
                 Text {
                     anchors.left: search.left; anchors.verticalCenter: parent.verticalCenter
                     visible: search.text === "" && !search.activeFocus
+                    width: search.width; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                     text: qsTr("Search people")
                     color: Theme.c.muted; font.family: side.t.font; font.pixelSize: Theme.fs(12)
                 }

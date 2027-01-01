@@ -46,6 +46,7 @@ Item {
         }
         Text {
             visible: searchInput.text === "" && !searchInput.activeFocus
+            width: parent.width - 41; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
             x: 31; anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Search music")
             color: Tokens.sideMuted
