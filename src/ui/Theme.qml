@@ -460,9 +460,10 @@ QtObject {
                 folderC1: "#3C7FDB", folderC2: "#6AA6F5", docStroke: "#7D8A94", imageC1: "#1E3A3A",
                 winBg: rgba(10, 20, 18, 0.43), winSolid: "#0C1614", winText: "#EEF7F4", winMuted: rgba(230, 244, 240, 0.6),
                 panelBorder: rgba(0, 20, 16, 0.55), panelShadow: k(0.3),
-                wbFill: [rgba(255, 255, 255, 0.55), rgba(140, 200, 184, 0.25), rgba(60, 120, 106, 0.3)],
+                // Beads dimmer than drawn on the board, so their light signs read at night
+                wbFill: [rgba(255, 255, 255, 0.3), rgba(120, 190, 170, 0.14), rgba(40, 100, 86, 0.26)],
                 wbFillOff: [w(0.3), w(0.08), w(0.06)], wbBorder: rgba(140, 210, 190, 0.6), wbBorderOff: w(0.2),
-                wbGlyph: "#EAF6F2", wbGlyphOff: w(0.5),
+                wbGlyph: "#EAF6F2", wbGlyphOff: w(0.5), wbGlossAlpha: 0.2,
                 paneEdge: [rgba(170, 236, 212, 0.92), rgba(84, 172, 146, 0.82), rgba(38, 114, 94, 0.86), rgba(16, 74, 60, 0.95)],
                 panePolish: w(0.16),
                 panelEdge: [rgba(150, 222, 198, 0.7), rgba(50, 130, 108, 0.6), rgba(20, 80, 64, 0.8)],

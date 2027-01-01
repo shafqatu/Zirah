@@ -259,11 +259,12 @@ static void apply_night(style_t& s)
         s.title    = hex(0xEEF7F4);
         s.title_inactive = hex(0xEEF7F4, 0.5);
         s.button_fill = {paint_t::RADIAL,
-            {{0.0, hex(0xFFFFFF, 0.55)}, {0.6, hex(0x8CC8B8, 0.25)}, {1.0, hex(0x3C786A, 0.3)}}};
+            {{0.0, hex(0xFFFFFF, 0.3)}, {0.45, hex(0x78BEAA, 0.14)}, {1.0, hex(0x28645A, 0.26)}}};
         s.button_fill_inactive = solid(hex(0xFFFFFF, 0.12));
         s.button_border_color = hex(0x8CD2BE, 0.6);
         s.glyph = hex(0xEAF6F2);
         s.glyph_inactive = hex(0xFFFFFF, 0.5);
+        s.gloss_alpha = 0.2;
     } else if (s.name == "Gel")
     {
         s.outline_color = hex(0x000000, 0.6);
@@ -640,7 +641,7 @@ cairo_surface_t*decoration_theme_t::get_button_surface(button_type_t button,
         cairo_scale(cr, w * 0.32, h * 0.2);
         cairo_arc(cr, 0, 0, 1, 0, 2 * M_PI);
         cairo_restore(cr);
-        cairo_set_source_rgba(cr, 1, 1, 1, 0.65);
+        cairo_set_source_rgba(cr, 1, 1, 1, s.gloss_alpha);
         cairo_fill(cr);
     }
 

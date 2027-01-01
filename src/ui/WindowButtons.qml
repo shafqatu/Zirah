@@ -117,11 +117,11 @@ Row {
                     GradientStop { position: 1; color: b.fill[b.fill.length - 1] }
                 }
             }
-            // Gloss cap (Gel)
+            // Gloss cap (Gel, Glass; dim on Glass at night, so the light signs read)
             Rectangle {
                 visible: b.t.wbGloss && buttons.active
                 x: b.s * 0.18; y: b.s * 0.1; width: b.s * 0.64; height: b.s * 0.4; radius: height / 2
-                color: Qt.rgba(1, 1, 1, 0.65)
+                color: Qt.rgba(1, 1, 1, b.t.wbGlossAlpha ?? 0.65)
             }
             // Bevel (Unix Classic): raised, sunken while pressed
             Item {

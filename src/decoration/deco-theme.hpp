@@ -50,6 +50,7 @@ struct style_t
     bool button_bevel = false;         // Motif-style raised edges
     wf::color_t bevel_light{1, 1, 1, 1}, bevel_dark{0, 0, 0, 1};
     bool button_gloss = false;         // a bright top highlight, for Gel
+    double gloss_alpha = 0.65;         // how bright it is (Glass at night: dim, so light signs read)
     wf::color_t glyph{0, 0, 0, 1}, glyph_inactive{0, 0, 0, 0.6};
 };
 
