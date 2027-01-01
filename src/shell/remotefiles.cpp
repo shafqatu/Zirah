@@ -312,6 +312,7 @@ void RemoteFiles::notify(const QString &id)
     it->gotNames.clear();
     it->gotCount = 0;
     it->gotBytes = 0;
+    emit came(id, count, bytes);
     NotificationServer *n = NotificationServer::instance();
     if (!n) return;
     const QString from = plainComputer(computer);

@@ -55,6 +55,11 @@ public:
     // A size as the shell and Files say it elsewhere: "38 MB", "4.2 MB"
     static QString sizeText(qint64 bytes);
 
+signals:
+    // Files that came together, once they're here (for the company's log:
+    // how many and how big, never their names)
+    void came(const QString &id, int count, qint64 bytes);
+
 private:
     explicit RemoteFiles(QObject *parent) : QObject(parent) {}
     struct Keeper {

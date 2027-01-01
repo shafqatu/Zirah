@@ -169,10 +169,12 @@ void RemoteClip::put(const QString &id, const QByteArray &body)
         if (utf8.hasError() || text.isEmpty()) return answer(false);
         w->setText(text, QStringLiteral("remote"));
         RemoteFonts::instance()->came(id, text);   // (letters with no font here: offered once)
+        emit carried(id, true, false, data.size());
         return answer(true);
     }
     if (what == kPng && goodPicture(data)) {
         w->setData({{QStringLiteral("image/png"), data}}, QStringLiteral("remote"));
+        emit carried(id, true, true, data.size());
         return answer(true);
     }
     answer(false);
@@ -193,5 +195,8 @@ void RemoteClip::copied(const QHash<QString, QByteArray> &data, bool secret)
     }
     if (out.isEmpty() && goodPicture(data.value(QStringLiteral("image/png")))) out = char(kPng) + data.value(QStringLiteral("image/png"));
     if (out.isEmpty()) return;
-    for (const QString &id : m_conns.keys()) send(id, kCopied, out);
+    for (const QString &id : m_conns.keys()) {
+        send(id, kCopied, out);
+        emit carried(id, false, out.at(0) == char(kPng), out.size() - 1);
+    }
 }

@@ -1,4 +1,5 @@
 #include "remoteprint.h"
+#include "remoteparts.h"
 #include "notifications.h"
 #include "remotechecks.h"
 #include "remotefiles.h"
@@ -315,6 +316,7 @@ void Courier::carry(Item &it)
     QByteArray piece(int(kPiece), Qt::Uninitialized);
     qint64 sent = 0;
     bool first = true;
+    remoteparts::PageCount pages;
     for (;;) {
         if (stopping()) return dropped(QStringLiteral("gone"));
         if (locked) return dropped(QStringLiteral("locked"));
@@ -338,6 +340,7 @@ void Courier::carry(Item &it)
             if (first && (got < 6 || memcmp(piece.constData() + 1, "%PDF-", 5) != 0)) return dropped(QStringLiteral("error"));
             first = false;
             sent += got - 1;
+            pages.add(piece.constData() + 1, got - 1);
             if (sent > kMostPrint) return dropped(QStringLiteral("big"));
             if (!put(frame(kData, n, piece.constData() + 1, size_t(got - 1)), nowMs() + 300000)) return dropped(QString::fromLatin1(stopping() ? "gone" : "error"));
         } else {
@@ -352,6 +355,7 @@ void Courier::carry(Item &it)
         }
     }
     r.bytes = sent;
+    if (it.print && pages.pages > 0) r.pages = pages.pages;
     if (!put(frame(kEnd, n, nullptr, 0), nowMs() + 300000)) return dropped(QString::fromLatin1(stopping() ? "gone" : "error"));
     // The app's word (or the line's), within 10 minutes of the end
     const int64_t until = nowMs() + 600000;
@@ -747,6 +751,7 @@ QString RemotePrint::queueLooked(const QString &id, const QStringList &paths, co
 
 void RemotePrint::done(const QString &id, const Result &r)
 {
+    if (r.why != QLatin1String("cancelled") && r.why != QLatin1String("gone")) emit went(id, r.print, r.ok, r.bytes, r.pages);
     auto it = m_conns.find(id);
     const QString computer = RemoteFiles::plainComputer(it == m_conns.end() ? QString() : it->computer);
     NotificationServer *n = NotificationServer::instance();
@@ -844,6 +849,34 @@ void RemotePrint::watchLock()
         });
     }
     if (!m_lock->isActive()) m_lock->start();
+}
+
+void RemotePrint::limit(const QString &id, bool print, bool send)
+{
+    auto it = m_conns.find(id);
+    if (it == m_conns.end()) return;
+    if ((!print || !it->print) && (!send || !it->send)) {
+        ended(id);
+        return;
+    }
+    if (it->print && !print) {
+        it->print = false;
+        // (its printer goes with the helper's connection)
+        if (it->helperRead) {
+            it->helperRead->setEnabled(false);
+            it->helperRead->deleteLater();
+            it->helperRead = nullptr;
+        }
+        if (it->helper >= 0) {
+            ::send(it->helper, "off {}", 6, MSG_NOSIGNAL | MSG_DONTWAIT);
+            ::close(it->helper);
+            it->helper = -1;
+        }
+    }
+    if (it->send && !send) {
+        it->send = false;
+        emit computersChanged();
+    }
 }
 
 void RemotePrint::ended(const QString &id)

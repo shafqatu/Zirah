@@ -36,6 +36,11 @@ public:
     // the copy): on this clipboard if it may be. Public for the tests
     static bool goodPicture(const QByteArray &png);
 
+signals:
+    // A copy went across (for the company's log: how many and how big, never
+    // what): to this Zirah's clipboard (toHere), or to the app's; a picture or text
+    void carried(const QString &id, bool toHere, bool picture, qint64 bytes);
+
 private:
     explicit RemoteClip(QObject *parent);
     struct Conn {

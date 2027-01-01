@@ -125,7 +125,15 @@ private:
         QString from() const;
         QStringList twins;                 // covered: the twins it was last named (--screens, then "screens")
         QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
+        // For the company's log: copies both ways (text and pictures), told
+        // once at the session's end, never what they were; its microphone as last said
+        int copiesIn = 0, copiesOut = 0, picturesIn = 0, picturesOut = 0;
+        qint64 copyBytesIn = 0, copyBytesOut = 0, pictureBytesIn = 0, pictureBytesOut = 0;
+        bool micWas = false;
     };
+    // (the lines of it: the parts it works with, the copies summed up)
+    void logParts(const QString &id);
+    void logCopies(const Conn &c);
 
     // the line
     void fetchDoor(bool start);
@@ -180,7 +188,10 @@ private:
     void wrongTry(const QString &id, bool numbers);
     // the security service
     void tellSecurity();
-    void log(const QString &text);
+    // A line for Security Center (and the company's log, with what it's
+    // about: in, out, refused, dropped, rules, files, send, print, clipboard,
+    // sound, mic; the security service's remotelog.h)
+    void log(const QString &text, const QString &kind = QStringLiteral("door"));
 
     bool m_wanted = false, m_on = false, m_fetching = false;
     qint64 m_until = 0;
@@ -191,6 +202,13 @@ private:
     QString m_can = QStringLiteral("use"), m_network, m_appsSeen, m_print;
     int m_keep = 600;                      // seconds a dropped session is kept (the security service's comeBack)
     int m_endAfter = 0;                    // seconds after sign-in a session ends (endAfter; 0: never)
+    // Zirah Remote's rules for work (the security service's desktop.rules,
+    // CONTRACT.md "Rules"): the parts off, as the line names them. The line
+    // hears them ("start", "rules") and offers none of them; here none of
+    // them starts for anyone, and turned off while someone is in, theirs
+    // stop at once. A part turned on again is for connections from then
+    QStringList m_off;
+    void rulesNow(const QStringList &off);
     QTimer *m_limit = nullptr;             // at the next session's end (limits())
     bool m_secondSet = false;              // a second step is set up for this person (the security service's)
     quint64 m_asked = 0;                   // the last asking (Conn::asking)
