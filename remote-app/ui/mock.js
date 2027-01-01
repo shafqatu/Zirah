@@ -513,6 +513,7 @@ window.ZirahMock = (function () {
         case 'Files':
         case 'Back':
         case 'Ended':
+        case 'Reconnecting':
         case 'NoCodec': {
           const z = (q.get('see') ? zirahs[2] : zirahs[0]) || zirahs[0];
           app.connect(z.id);
