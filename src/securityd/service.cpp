@@ -33,11 +33,16 @@
 #include <QNetworkInterface>
 #include <QProcess>
 #include <QSaveFile>
+#include <QSocketNotifier>
 #include <QUuid>
 
 #include <algorithm>
 #include <climits>
+#include <cerrno>
+#include <cstring>
 #include <fcntl.h>
+#include <linux/netfilter/nfnetlink.h>
+#include <linux/netlink.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -402,6 +407,12 @@ bool Service::start()
 
     m_blockedIn = netfilter::blockedIn();
     m_firewallOn = m_blockedIn >= 0;   // the firewall's table is there
+    // The firewall as it is now, and the line held as it was (this service
+    // may have stopped while the firewall was loaded again: then at once,
+    // not in a minute); its changes heard from now on
+    m_firewallTable = netfilter::firewallTable();
+    checkFence();
+    watchFirewall();
     connect(&m_tick, &QTimer::timeout, this, [this] {
         ++m_ticks;
         m_traffic.poll();
@@ -431,7 +442,7 @@ bool Service::start()
         }
         if (m_ticks % 30 == 0) {   // every minute
             checkChangedApps();
-            checkFence();
+            checkFirewall();
             const qint64 blocked = netfilter::blockedIn();
             if (m_blockedIn >= 0 && blocked > m_blockedIn)
                 log(QStringLiteral("blocked"), blocked - m_blockedIn == 1 ? QStringLiteral("A connection from outside")
@@ -1565,6 +1576,11 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
     if (!cgroup.open(QIODevice::ReadOnly)) return QStringLiteral("the line isn't running");
     const QString scope = linerules::scopeOf(cgroup.readAll(), uid);
     if (scope.isEmpty()) return QStringLiteral("wait");
+    // (the rules that hold it by its scope there, as Zirah has them: a set
+    // alone holds nothing)
+    if (const QString why = linerules::chainsWhy(netfilter::listChain(QStringLiteral("output")), netfilter::listChain(QStringLiteral("remote_line_out")));
+        !why.isEmpty())
+        return QStringLiteral("the firewall isn't as Zirah has it: ") + why;
     // Added to the ones in remote_line (never emptied: another line's scope,
     // one stopping while this one starts, stays held)
     if (!netfilter::addRemoteLineScopes({scope})) return QStringLiteral("the firewall didn't take its scope");
@@ -1645,38 +1661,106 @@ QStringList Service::refence()
 
 void Service::checkFence()
 {
-    // A minute's look (the firewall loaded again without saying so, nft -f
-    // by hand): the scopes it holds the line by still in remote_line?
+    // A look (the firewall loaded again or changed without saying so): the
+    // rules that hold the line by its scope as Zirah has them, and each of
+    // its scopes in remote_line?
     const QStringList there = lineScopesThere();
     m_lineScopes = there;
     if (there.isEmpty()) return;
-    const QByteArray set = netfilter::remoteLineSet();
-    bool all = !set.isEmpty();
-    for (const QString &s : std::as_const(there)) all = all && set.contains('"' + s.toLatin1() + '"');
+    if (const QString why = linerules::chainsWhy(netfilter::listChain(QStringLiteral("output")), netfilter::listChain(QStringLiteral("remote_line_out")));
+        !why.isEmpty()) {
+        // (the rules aren't this service's to write: nftables.conf's, loaded again)
+        qWarning("zirah-securityd: the firewall isn't as Zirah has it (%s), so it can't hold Zirah Remote's line", qPrintable(why));
+        stopUnheld(there);
+        return;
+    }
+    bool all = true;
+    for (const QString &s : there) all = all && netfilter::remoteLineHas(s);
     if (all) return;
-    qWarning("zirah-securityd: Zirah Remote's line wasn't held to its relay in the firewall any more: held again");
-    const QStringList unheld = refence();
-    if (unheld.isEmpty()) return;
-    // Never through the relay without it: the line stops (all of its scope;
-    // the shell starts it again, and it starts only once it holds)
-    for (const QString &s : unheld) {
+    qWarning("zirah-securityd: Zirah Remote's line wasn't held in the firewall any more: held again");
+    stopUnheld(refence());
+}
+
+void Service::stopUnheld(const QStringList &scopes)
+{
+    // Never out without its hold: the line stops (all of its scope; the
+    // shell starts it again, and it starts only once it's held)
+    if (scopes.isEmpty()) return;
+    for (const QString &s : scopes) {
         QFile kill(QStringLiteral("/sys/fs/cgroup/") + s + QStringLiteral("/cgroup.kill"));
         if (kill.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) kill.write("1");
         m_lineScopes.removeAll(s);
     }
-    qWarning("zirah-securityd: Zirah Remote's line couldn't be held to its relay in the firewall again: it was stopped");
+    qWarning("zirah-securityd: Zirah Remote's line couldn't be held in the firewall again: it was stopped");
 }
 
-void Service::refillFirewall()
+void Service::refillSets()
 {
-    netfilter::setOffline(m_offline);
-    if (!refence().isEmpty()) checkFence();
+    // What this service keeps in the firewall's sets besides the line's
+    // (an empty one when it's loaded again), as it is now
     netfilter::setOpenPorts(m_openTcp, m_openUdp);
     if (m_remoteWebSet) netfilter::setRemoteWeb(m_remoteWeb);
     if (m_tailSet) netfilter::setTailnet(m_tailReach, m_tailTcp, m_tailUdp);
     QList<QPair<QString, quint16>> cast;
     for (const QString &k : std::as_const(m_castOpen)) cast.append({k.section(u'|', 0, 0), quint16(k.section(u'|', 1).toUInt())});
     netfilter::setCastPeers(cast);
+}
+
+void Service::refillFirewall()
+{
+    m_firewallTable = netfilter::firewallTable();
+    netfilter::setOffline(m_offline);
+    stopUnheld(refence());
+    refillSets();
+}
+
+void Service::checkFirewall()
+{
+    // Loaded again without saying so (nft -f by hand: nftables.service says
+    // so itself, FirewallLoaded): a new table, with empty sets
+    const qint64 table = netfilter::firewallTable();
+    if (table >= 0 && table != m_firewallTable) {
+        qInfo("zirah-securityd: the firewall was loaded again: its sets are filled again");
+        refillFirewall();
+    }
+    checkFence();
+}
+
+void Service::watchFirewall()
+{
+    // The kernel says each change to the firewall (nfnetlink's nftables
+    // group): a load by hand, a rule taken out or a scope taken out of
+    // remote_line is looked at within a moment, not at the next minute
+    // (linerules::worthALook: not this service's own writes to its sets)
+    const int fd = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC | SOCK_NONBLOCK, NETLINK_NETFILTER);
+    sockaddr_nl a{};
+    a.nl_family = AF_NETLINK;
+    a.nl_groups = 1u << (NFNLGRP_NFTABLES - 1);
+    if (fd < 0 || ::bind(fd, reinterpret_cast<sockaddr *>(&a), sizeof a) != 0) {
+        qWarning("zirah-securityd: can't hear the firewall's changes (%s): they're looked for each minute", strerror(errno));
+        if (fd >= 0) ::close(fd);
+        return;
+    }
+    m_firewallLook.setSingleShot(true);
+    m_firewallLook.setInterval(50);   // (one load is many messages: looked at once)
+    connect(&m_firewallLook, &QTimer::timeout, this, &Service::checkFirewall);
+    auto *heard = new QSocketNotifier(fd, QSocketNotifier::Read, this);
+    connect(heard, &QSocketNotifier::activated, this, [this, fd] {
+        alignas(nlmsghdr) static char buf[32768];
+        bool changed = false;
+        for (;;) {
+            const ssize_t got = ::recv(fd, buf, sizeof buf, MSG_DONTWAIT);
+            if (got < 0 && errno == EINTR) continue;
+            // (more than it could keep: something changed, whatever it was)
+            if (got < 0 && errno == ENOBUFS) {
+                changed = true;
+                continue;
+            }
+            if (got <= 0) break;
+            changed = changed || linerules::worthALook(buf, int(got));
+        }
+        if (changed && !m_firewallLook.isActive()) m_firewallLook.start();
+    });
 }
 
 void Service::FirewallLoaded()

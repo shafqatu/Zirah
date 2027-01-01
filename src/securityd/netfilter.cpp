@@ -93,13 +93,37 @@ bool setRemoteLineFence(const linerules::Fence &fence)
 {
     return nft(linerules::fenceScript(fence));
 }
-QByteArray remoteLineSet()
+bool remoteLineHas(const QString &scope)
+{
+    // (only a path scopesScript would add: nothing else is asked)
+    if (linerules::scopesScript({scope}).isEmpty()) return false;
+    QProcess p;
+    p.start(QStringLiteral("/usr/sbin/nft"), {QStringLiteral("get"), QStringLiteral("element"), QStringLiteral("inet"), QStringLiteral("zirah"),
+                                              QStringLiteral("remote_line"), QStringLiteral("{ \"%1\" }").arg(scope)});
+    if (!p.waitForStarted(3000)) return false;
+    p.closeWriteChannel();
+    if (!p.waitForFinished(10000)) { p.kill(); return false; }
+    // (not there: nft says "No such file or directory" and exits 1, which isn't a failure to warn of)
+    return p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+}
+
+QByteArray listChain(const QString &name)
 {
     QByteArray out;
-    if (!nft({}, &out, {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"),
-                        QStringLiteral("remote_line")}))
-        return {};
+    if (!nft({}, &out, {QStringLiteral("list"), QStringLiteral("chain"), QStringLiteral("inet"), QStringLiteral("zirah"), name})) return {};
     return out;
+}
+
+qint64 firewallTable()
+{
+    QByteArray out;
+    if (!nft({}, &out, {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("tables"), QStringLiteral("inet")})) return -1;
+    for (const QJsonValue &v : QJsonDocument::fromJson(out).object().value(QLatin1String("nftables")).toArray()) {
+        const QJsonObject t = v.toObject().value(QLatin1String("table")).toObject();
+        if (t.value(QLatin1String("name")).toString() == QLatin1String("zirah") && t.value(QLatin1String("handle")).isDouble())
+            return t.value(QLatin1String("handle")).toInteger();
+    }
+    return -1;
 }
 
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)

@@ -386,7 +386,19 @@ private:
     QStringList holdScopes(const QStringList &scopes);
     QStringList refence();
     void checkFence();
+    void stopUnheld(const QStringList &scopes);
+    // The firewall loaded again (nftables.service says so; or by hand, nft -f:
+    // its table is a new one) or changed (its rules): everything in its sets
+    // filled again, and the line's hold looked at. checkFirewall looks, at
+    // start, each minute and soon after the kernel says inet zirah changed
+    // (watchFirewall, linerules::worthALook); refillFirewall fills, and never looks
+    // again itself (a look may fill; a fill never starts another look)
+    void watchFirewall();
+    void checkFirewall();
     void refillFirewall();
+    void refillSets();
+    qint64 m_firewallTable = -1;
+    QTimer m_firewallLook;
     // The relay's host looked up by resolved, without waiting for it here
     void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;

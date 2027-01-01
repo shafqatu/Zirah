@@ -883,6 +883,8 @@ private slots:
         QCOMPARE(r.ownKey(m_uid + 104), QString());
     }
 
+    // Why the door couldn't open (the shell's one word, I9): kept as said,
+    // nothing else, and only while remote desktop is on
     void lineRules()
     {
         // Go's way of writing an address
@@ -1086,6 +1088,102 @@ private slots:
                                 "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
                                 "\t\tcounter drop\n"
                                 "\t}"));
+
+        // The rules the service looks at before it holds a line, and in its
+        // looks: nftables.conf's, and as nft 1.1.3 lists them (Debian 13's;
+        // its counters' numbers left out)
+        QCOMPARE(linerules::chainRules(nft, QStringLiteral("output")), linerules::outputChain());
+        QCOMPARE(linerules::chainRules(nft, QStringLiteral("remote_line_out")), linerules::lineOutChain());
+        const QByteArray listedOut = "table inet zirah {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n"
+                                     "\t\tsocket cgroupv2 level 5 @remote_line jump remote_line_out\n\t}\n}\n";
+        const QByteArray listedLine = "table inet zirah {\n\tchain remote_line_out {\n\t\tct direction reply accept\n"
+                                      "\t\tmeta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
+                                      "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
+                                      "\t\tcounter packets 12 bytes 3456 drop\n\t}\n}\n";
+        QCOMPARE(linerules::chainsWhy(listedOut, listedLine), QString());
+        // Anything else: not held (a rule before the jump, the jump taken out,
+        // another level, a rule let through, a chain or the table not there)
+        QByteArray out = listedOut;
+        QVERIFY(!linerules::chainsWhy(out.replace("\t\tsocket cgroupv2", "\t\taccept\n\t\tsocket cgroupv2"), listedLine).isEmpty());
+        out = listedOut;
+        QVERIFY(!linerules::chainsWhy(out.replace("\t\tsocket cgroupv2 level 5 @remote_line jump remote_line_out\n", ""), listedLine).isEmpty());
+        out = listedOut;
+        QVERIFY(!linerules::chainsWhy(out.replace("level 5", "level 4"), listedLine).isEmpty());
+        out = listedOut;
+        QVERIFY(!linerules::chainsWhy(out.replace("hook output priority filter", "hook output priority 10"), listedLine).isEmpty());
+        QByteArray line = listedLine;
+        QVERIFY(!linerules::chainsWhy(listedOut, line.replace("\t\tcounter packets", "\t\tudp dport 53 accept\n\t\tcounter packets")).isEmpty());
+        line = listedLine;
+        QVERIFY(!linerules::chainsWhy(listedOut, line.replace(" drop\n", " accept\n")).isEmpty());
+        line = listedLine;
+        QVERIFY(!linerules::chainsWhy(listedOut, line.replace("\t\tct direction reply accept\n", "")).isEmpty());
+        QVERIFY(!linerules::chainsWhy(listedOut, QByteArray()).isEmpty());
+        QVERIFY(!linerules::chainsWhy(QByteArray(), listedLine).isEmpty());
+        QVERIFY(!linerules::chainsWhy("table inet zirah {\n\tchain output {\n", listedLine).isEmpty());   // (cut short)
+    }
+
+    void firewallChanges()
+    {
+        // What the kernel says of the firewall's changes, as it writes them:
+        // a message's head, nfgenmsg, then its attributes
+        const auto message = [](int type, int family, const QList<QPair<int, QByteArray>> &attrs) {
+            QByteArray body(NLMSG_ALIGN(sizeof(nfgenmsg)), '\0');
+            reinterpret_cast<nfgenmsg *>(body.data())->nfgen_family = quint8(family);
+            for (const auto &[kind, value] : attrs) {
+                QByteArray a(NLA_HDRLEN, '\0');
+                auto *h = reinterpret_cast<nlattr *>(a.data());
+                h->nla_type = quint16(kind);
+                h->nla_len = quint16(NLA_HDRLEN + value.size() + 1);
+                a += value;
+                a += '\0';
+                a.append(NLA_ALIGN(a.size()) - a.size(), '\0');
+                body += a;
+            }
+            QByteArray m(NLMSG_HDRLEN, '\0');
+            auto *h = reinterpret_cast<nlmsghdr *>(m.data());
+            h->nlmsg_type = quint16((NFNL_SUBSYS_NFTABLES << 8) | type);
+            h->nlmsg_len = quint32(NLMSG_HDRLEN + body.size());
+            return m + body;
+        };
+        const auto look = [](const QByteArray &d) { return linerules::worthALook(d.constData(), int(d.size())); };
+        const QList<QPair<int, QByteArray>> line{{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}};
+        const QList<QPair<int, QByteArray>> zirah{{NFTA_TABLE_NAME, "zirah"}};
+        // inet zirah loaded, a rule or chain of it taken out or put in, a set
+        // of it gone: looked at; the same of another table (the service's own
+        // zirah_offline, a VPN's, OpenSnitch's) or family isn't
+        for (const int t : {NFT_MSG_NEWTABLE, NFT_MSG_DELTABLE, NFT_MSG_NEWCHAIN, NFT_MSG_DELCHAIN, NFT_MSG_NEWRULE, NFT_MSG_DELRULE, NFT_MSG_DELSET}) {
+            QVERIFY(look(message(t, NFPROTO_INET, zirah)));
+            QVERIFY(look(message(t, NFPROTO_INET, {{NFTA_RULE_TABLE, "zirah"}, {NFTA_RULE_CHAIN, "output"}})));
+            QVERIFY(!look(message(t, NFPROTO_INET, {{NFTA_TABLE_NAME, "zirah_offline"}})));
+            QVERIFY(!look(message(t, NFPROTO_INET, {{NFTA_TABLE_NAME, "opensnitch"}})));
+            QVERIFY(!look(message(t, NFPROTO_IPV4, zirah)));
+            QVERIFY(!look(message(t, NFPROTO_INET, {})));
+        }
+        // A scope taken out of remote_line (never the service itself): looked at
+        QVERIFY(look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, line)));
+        // The service's own writes: elements put in, or out of its other sets
+        QVERIFY(!look(message(NFT_MSG_NEWSETELEM, NFPROTO_INET, line)));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_line4"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "open_tcp"}})));
+        QVERIFY(!look(message(NFT_MSG_NEWSET, NFPROTO_INET, {})));
+        QVERIFY(!look(message(NFT_MSG_NEWGEN, NFPROTO_UNSPEC, {})));
+        // Another table's set of that name, another family, a name that only starts so
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "opensnitch"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_IPV4, line)));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_l"}})));
+        // Another subsystem's message (conntrack's) isn't the firewall's
+        QByteArray other = message(NFT_MSG_NEWRULE, NFPROTO_INET, zirah);
+        reinterpret_cast<nlmsghdr *>(other.data())->nlmsg_type = quint16((NFNL_SUBSYS_CTNETLINK << 8) | NFT_MSG_NEWRULE);
+        QVERIFY(!look(other));
+        // Several in one datagram: the one worth it is found after others
+        QVERIFY(look(message(NFT_MSG_NEWSETELEM, NFPROTO_INET, line) + message(NFT_MSG_NEWGEN, NFPROTO_UNSPEC, {}) + message(NFT_MSG_DELRULE, NFPROTO_INET, zirah)));
+        // Cut short or lying about its lengths: read no further than it is
+        QByteArray cut = message(NFT_MSG_DELSETELEM, NFPROTO_INET, line);
+        QVERIFY(!look(cut.left(cut.size() - 8)));
+        reinterpret_cast<nlattr *>(cut.data() + NLMSG_LENGTH(NLMSG_ALIGN(sizeof(nfgenmsg))))->nla_len = 0xffff;
+        QVERIFY(!look(cut));
+        QVERIFY(!look(QByteArray(3, '\xff')));
+        QVERIFY(!look(QByteArray()));
     }
 
     void removing()

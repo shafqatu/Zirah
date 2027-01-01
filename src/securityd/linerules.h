@@ -37,6 +37,12 @@
 #include <QRegularExpression>
 #include <QStringList>
 
+#include <cstring>
+#include <linux/netfilter.h>
+#include <linux/netfilter/nf_tables.h>
+#include <linux/netfilter/nfnetlink.h>
+#include <linux/netlink.h>
+
 namespace linerules {
 
 inline QJsonObject simple(const QString &operand, const QString &data)
@@ -230,6 +236,106 @@ inline QByteArray scopesScript(const QStringList &scopes)
         if (plain.match(s).hasMatch() && !s.contains(QLatin1String("..")) && !quoted.contains('"' + s.toLatin1() + '"')) quoted << '"' + s.toLatin1() + '"';
     if (quoted.isEmpty()) return {};
     return "add element inet zirah remote_line { " + quoted.join(", ") + " }\n";
+}
+
+// The two chains that hold it, as nft lists them (nft list chain inet zirah
+// NAME; tests/tst_remotesecond.cpp checks they're nftables.conf's): the
+// output chain's jump for the line's scope first, and remote_line_out
+// whole. Looked at before a line is held and in the service's looks, as a
+// rule taken out or put before the jump by hand lets the line out unheld.
+// (Not nft -j: it leaves the jump's level out.)
+inline const QStringList &outputChain()
+{
+    static const QStringList l{QStringLiteral("type filter hook output priority filter; policy accept;"),
+                               QStringLiteral("socket cgroupv2 level %1 @remote_line jump remote_line_out").arg(kScopeLevel)};
+    return l;
+}
+inline const QStringList &lineOutChain()
+{
+    static const QStringList l{QStringLiteral("ct direction reply accept"),
+                               QStringLiteral("meta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept"),
+                               QStringLiteral("meta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept"),
+                               QStringLiteral("counter drop")};
+    return l;
+}
+// A chain's rules from what nft lists (its counters' numbers left out, as
+// they change), or from nftables.conf's text (its comments left out): the
+// lines between "chain NAME {" and its "}"; {} when it isn't there
+inline QStringList chainRules(const QString &text, const QString &name)
+{
+    static const QRegularExpression counts(QStringLiteral("\\bcounter packets [0-9]+ bytes [0-9]+\\b"));
+    QStringList out;
+    bool in = false;
+    for (const QString &raw : text.split(u'\n')) {
+        QString l = raw.trimmed();
+        if (!in) {
+            in = l == QStringLiteral("chain ") + name + QStringLiteral(" {");
+            continue;
+        }
+        if (l == QLatin1String("}")) return out;
+        if (l.startsWith(u'#') || l.isEmpty()) continue;
+        l.replace(counts, QStringLiteral("counter"));
+        out << l;
+    }
+    return {};
+}
+// Whether the line is held by them: "" yes, else what isn't as Zirah has it
+inline QString chainsWhy(const QByteArray &output, const QByteArray &lineOut)
+{
+    if (chainRules(QString::fromUtf8(output), QStringLiteral("output")) != outputChain()) return QStringLiteral("the output chain's jump for it");
+    if (chainRules(QString::fromUtf8(lineOut), QStringLiteral("remote_line_out")) != lineOutChain()) return QStringLiteral("the chain remote_line_out");
+    return {};
+}
+
+// What the kernel says of the firewall's changes (nfnetlink's nftables
+// group; Service::watchFirewall): whether one is worth a look. Only inet
+// zirah's (no other table can let the line out: its drop holds whatever
+// another table's chains accept): the table made or gone (a load), a chain or
+// rule put in or taken out, a set gone; of the sets' elements, only any taken
+// out of remote_line, which this service never does itself (its scopes stay),
+// so that's someone else's. Its other writes to its sets aren't looked at
+inline bool worthALook(const char *data, int len)
+{
+    // Whether a message's attributes say TABLE (type 1 in each kind the
+    // nftables group sends: NFTA_TABLE_NAME, NFTA_CHAIN_TABLE, NFTA_RULE_TABLE,
+    // NFTA_SET_TABLE, NFTA_SET_ELEM_LIST_TABLE) and, for SET, that set
+    // (type 2: NFTA_SET_NAME, NFTA_SET_ELEM_LIST_SET)
+    const auto says = [](const nlmsghdr *h, const char *table, const char *set) {
+        const auto named = [](const nlattr *a, const char *want) {
+            const int n = int(a->nla_len) - NLA_HDRLEN;
+            const int w = int(std::strlen(want)) + 1;
+            return n >= w && std::memcmp(reinterpret_cast<const char *>(a) + NLA_HDRLEN, want, size_t(w)) == 0;
+        };
+        const int head = int(NLMSG_LENGTH(NLMSG_ALIGN(sizeof(nfgenmsg))));
+        if (int(h->nlmsg_len) < head) return false;
+        if (reinterpret_cast<const nfgenmsg *>(NLMSG_DATA(h))->nfgen_family != NFPROTO_INET) return false;
+        bool isTable = false, isSet = !set;
+        int rest = int(h->nlmsg_len) - head;
+        for (auto *a = reinterpret_cast<const nlattr *>(reinterpret_cast<const char *>(h) + head);
+             rest >= NLA_HDRLEN && int(a->nla_len) >= NLA_HDRLEN && int(a->nla_len) <= rest;
+             rest -= NLA_ALIGN(a->nla_len), a = reinterpret_cast<const nlattr *>(reinterpret_cast<const char *>(a) + NLA_ALIGN(a->nla_len))) {
+            const int type = a->nla_type & NLA_TYPE_MASK;
+            if (type == 1) isTable = named(a, table);
+            else if (type == 2 && set) isSet = named(a, set);
+        }
+        return isTable && isSet;
+    };
+    int left = len;
+    for (auto *h = reinterpret_cast<const nlmsghdr *>(data); NLMSG_OK(h, left); h = NLMSG_NEXT(h, left)) {
+        if (NFNL_SUBSYS_ID(h->nlmsg_type) != NFNL_SUBSYS_NFTABLES) continue;
+        switch (NFNL_MSG_TYPE(h->nlmsg_type)) {
+        case NFT_MSG_NEWTABLE: case NFT_MSG_DELTABLE: case NFT_MSG_NEWCHAIN: case NFT_MSG_DELCHAIN:
+        case NFT_MSG_NEWRULE: case NFT_MSG_DELRULE: case NFT_MSG_DELSET:
+            if (says(h, "zirah", nullptr)) return true;
+            break;
+        case NFT_MSG_DELSETELEM:
+            if (says(h, "zirah", "remote_line")) return true;
+            break;
+        default:
+            break;
+        }
+    }
+    return false;
 }
 
 }   // namespace linerules

@@ -23,14 +23,22 @@ bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp
 // (false and *missing: the firewall has no remote_web set, one from before
 // 0.9.13; false alone: nft failed this time, so try again)
 bool setRemoteWeb(bool on, bool *missing = nullptr);
-// Zirah Remote's line through a relay, held to it in the kernel too
-// (linerules.h): its scopes, added to remote_line (never emptied first), and
-// where it may start connections (remote_line4, remote_line6, filled again).
-// Each in one go: one scope nft can't take, and it takes none of them
+// Zirah Remote's line, held in the kernel too (linerules.h): its scopes,
+// added to remote_line (never emptied first), and where it may start
+// connections (remote_line4, remote_line6, filled again). Each in one go:
+// one scope nft can't take, and it takes none of them
 bool addRemoteLineScopes(const QStringList &scopes);
 bool setRemoteLineFence(const linerules::Fence &fence);
-// remote_line as nft says it (JSON; empty if it isn't there)
-QByteArray remoteLineSet();
+// Whether this scope (a path below /sys/fs/cgroup, there now) is in
+// remote_line: nft asked for that element, by the cgroup's number, not by
+// how it prints the set
+bool remoteLineHas(const QString &scope);
+// A chain of the firewall's table as nft lists it (text; empty if it isn't there)
+QByteArray listChain(const QString &name);
+// The firewall's table's number (nft's handle: a new one each time the
+// firewall is loaded again, as nftables.conf empties the whole ruleset
+// first); -1 if it isn't there or nft didn't say
+qint64 firewallTable();
 // Cast: these screens may reach these ports, and only they (cast_peers)
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers);
 // New connections from outside the firewall blocked since it started
