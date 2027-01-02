@@ -131,6 +131,21 @@ QList<QByteArray> soundPlaces()
     return places;
 }
 
+// NVIDIA's device files that are here (the control file, mode setting, CUDA's
+// memory files, the cards), each looked for by its name: nothing in /dev is
+// listed (its wall lets it read no folder there)
+QList<QByteArray> nvidiaFiles()
+{
+    QList<QByteArray> names{"nvidiactl", "nvidia-modeset", "nvidia-uvm", "nvidia-uvm-tools"};
+    for (int n = 0; n < 16; ++n) names << "nvidia" + QByteArray::number(n);
+    QList<QByteArray> here;
+    for (const QByteArray &name : names) {
+        struct stat st{};
+        if (stat(("/dev/" + name).constData(), &st) == 0 && S_ISCHR(st.st_mode)) here << "/dev/" + name;
+    }
+    return here;
+}
+
 QList<QByteArray> readablePlaces()
 {
     const QByteArray home = qgetenv("HOME");
@@ -146,6 +161,13 @@ QList<QByteArray> readablePlaces()
     if (home.startsWith('/') && home != "/") {
         places << home + "/.fonts" << xdg("XDG_DATA_HOME", "/.local/share") + "/fonts" << xdg("XDG_CACHE_HOME", "/.cache") + "/fontconfig"
                << xdg("XDG_CONFIG_HOME", "/.config") + "/fontconfig";
+    }
+    // NVIDIA's card (the NVIDIA add-on): what its driver and CUDA say about
+    // themselves and the kernel's memory (encoder.cpp, NVENC)
+    if (access("/dev/nvidiactl", F_OK) == 0) {
+        // (AppArmor keeps /sys/module to NVIDIA's own modules)
+        places << "/proc/driver/nvidia" << "/proc/modules" << "/proc/devices" << "/proc/sys/vm/mmap_min_addr"
+               << "/proc/sys/vm/max_map_count" << "/etc/nvidia" << "/sys/module";
     }
     return places;
 }
@@ -246,6 +268,11 @@ bool landlock(For who, int folder)
     // The graphics chip, for H.264 made there (VA-API): its render nodes, read, written, asked
     if (who == For::Screen)
         ok = allow("/dev/dri", read | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev) && ok;
+    // NVIDIA's card, for H.264 made there (NVENC, through CUDA): its device
+    // files, as the chip's (the control file, the cards, mode setting, CUDA's
+    // memory files; the NVIDIA add-on makes them all at start-up)
+    if (who == For::Screen)
+        for (const QByteArray &file : nvidiaFiles()) ok = allow(file, 0, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev) && ok;
     if (!ok) {
         close(ruleset);
         return false;

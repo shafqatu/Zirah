@@ -5,7 +5,9 @@
 // (zirah-capture-v1.xml) instead, to Zirah's capture programs only (gate.cpp),
 // paints protected windows black in captures and leaves out the capture
 // tools' own overlays (render.cpp), refuses while the session is locked, and
-// hides wlr-screencopy from everything but Zirah Remote's screen program (remote desktop).
+// hides wlr-screencopy from everything but Zirah Remote's screen program (remote desktop),
+// to which it gives the pointer's picture too (pointer.hpp), so the other
+// computer shows one pointer, its own, in the Zirah's shape.
 //
 // It also serves Wayfire's IPC socket in place of Wayfire's ipc plugin, to
 // Zirah's own programs only, each for the methods it uses (ipc-server.cpp).
@@ -24,6 +26,7 @@
 #include "guard.hpp"
 #include "hand.hpp"
 #include "ipc-server.hpp"
+#include "pointer.hpp"
 #include "render.hpp"
 #include "trust.hpp"
 
@@ -213,6 +216,8 @@ class plugin_t : public wf::plugin_interface_t
         gate   = std::make_unique<gate_t>(display);
         guard  = std::make_unique<ipc_guard_t>();
         global = wl_global_create(display, &zirah_capture_manager_v1_interface, 1, this, bind_manager);
+        // The pointer's picture, for Zirah Remote (pointer.hpp)
+        pointer = std::make_unique<pointer_shapes_t>(display, *gate);
 
         ipc->register_method("zirah-capture/protect", ipc_protect);
         ipc->register_method("zirah-capture/sessions", ipc_sessions);
@@ -273,6 +278,7 @@ class plugin_t : public wf::plugin_interface_t
             global = nullptr;
         }
 
+        pointer.reset();
         guard.reset();
         gate.reset();
         server.reset();
@@ -298,6 +304,7 @@ class plugin_t : public wf::plugin_interface_t
   private:
     std::unique_ptr<ipc_server_t> server;
     std::unique_ptr<gate_t> gate;
+    std::unique_ptr<pointer_shapes_t> pointer;
     std::unique_ptr<ipc_guard_t> guard;
     std::unique_ptr<friend_hand_t> hand;   // a friend who helps (src/friend)
     std::unique_ptr<cover_t> cover;        // the covered screen (Zirah Remote)

@@ -68,6 +68,15 @@ add_custom_command(OUTPUT ${RD_WL_GEN}/xdg-output-unstable-v1-client-protocol.h 
     DEPENDS ${RD_XDG_OUTPUT_XML}
     COMMENT "wayland-scanner xdg-output-unstable-v1")
 list(APPEND RD_WL_SOURCES ${RD_WL_GEN}/xdg-output-unstable-v1-client-protocol.h ${RD_WL_GEN}/xdg-output-unstable-v1-protocol.c)
+# The pointer's picture and place (the capture plugin's, src/capture/pointer.hpp):
+# the other computer shows it as its own pointer
+set(RD_POINTER_XML ${CMAKE_SOURCE_DIR}/capture/zirah-pointer-v1.xml)
+add_custom_command(OUTPUT ${RD_WL_GEN}/zirah-pointer-v1-client-protocol.h ${RD_WL_GEN}/zirah-pointer-v1-protocol.c
+    COMMAND ${RD_WAYLAND_SCANNER} client-header ${RD_POINTER_XML} ${RD_WL_GEN}/zirah-pointer-v1-client-protocol.h
+    COMMAND ${RD_WAYLAND_SCANNER} private-code ${RD_POINTER_XML} ${RD_WL_GEN}/zirah-pointer-v1-protocol.c
+    DEPENDS ${RD_POINTER_XML}
+    COMMENT "wayland-scanner zirah-pointer-v1")
+list(APPEND RD_WL_SOURCES ${RD_WL_GEN}/zirah-pointer-v1-client-protocol.h ${RD_WL_GEN}/zirah-pointer-v1-protocol.c)
 
 add_executable(zirah-remote-desktop
     main.cpp

@@ -4,18 +4,22 @@
 #include "wlr-screencopy-unstable-v1-client-protocol.h"
 #include "wlr-virtual-pointer-unstable-v1-client-protocol.h"
 #include "xdg-output-unstable-v1-client-protocol.h"
+#include "zirah-pointer-v1-client-protocol.h"
+#include "tilepng.h"
 
 #include <linux/input-event-codes.h>
 #include <wayland-client.h>
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <ctime>
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
 
@@ -62,6 +66,21 @@ void onDmabuf(void *, zwlr_screencopy_frame_v1 *, uint32_t, uint32_t, uint32_t) 
 void onBufferDone(void *data, zwlr_screencopy_frame_v1 *) { shotOf(data).screen->frameBufferDone(shotOf(data)); }
 const zwlr_screencopy_frame_v1_listener kFrame{onBuffer, onFlags, onReady, onFailed, onDamage, onDmabuf, onBufferDone};
 
+void onPointerShape(void *data, zirah_pointer_v1 *p, int32_t fd, uint32_t w, uint32_t h, uint32_t sw, uint32_t sh, int32_t hx, int32_t hy, uint32_t scale)
+{
+    static_cast<Screen *>(data)->pointerShape(p, fd, w, h, sw, sh, hx, hy, scale);
+}
+void onPointerHidden(void *data, zirah_pointer_v1 *p) { static_cast<Screen *>(data)->pointerHidden(p); }
+void onPointerDrawn(void *data, zirah_pointer_v1 *p, uint32_t in) { static_cast<Screen *>(data)->pointerDrawn(p, in != 0); }
+void onPointerAt(void *data, zirah_pointer_v1 *p, int32_t x, int32_t y) { static_cast<Screen *>(data)->pointerAt(p, x, y); }
+const zirah_pointer_v1_listener kPointerLook{onPointerShape, onPointerHidden, onPointerDrawn, onPointerAt};
+
+// (the stream's clock: stream.cpp nowMs)
+int64_t monotonicMs()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
 uint32_t pixelsOf(uint32_t shm)
 {
     switch (shm) {
@@ -85,6 +104,8 @@ Screen::Screen() = default;
 Screen::~Screen()
 {
     stopInput();
+    watchPointer(false);
+    if (m_pointerWatch) zirah_pointer_manager_v1_destroy(m_pointerWatch);
     for (std::unique_ptr<Shot> &s : m_shots) {
         if (!s) continue;
         endFrame(*s);
@@ -143,6 +164,7 @@ void Screen::global(wl_registry *registry, uint32_t name, const char *interface,
         out.global = name;
         m_outputs.push_back(out);
         place(m_outputs.back());
+        if (m_watching) watch(m_outputs.back());
     } else if (i == zxdg_output_manager_v1_interface.name && !m_placer) {
         // (version 2 at most: its logical position and size come with each
         // change, and xdg_output.done after them; no more is needed here)
@@ -155,6 +177,8 @@ void Screen::global(wl_registry *registry, uint32_t name, const char *interface,
         m_pointerMakerVersion = std::min(version, 2u);
         m_pointerMaker = static_cast<zwlr_virtual_pointer_manager_v1 *>(
             wl_registry_bind(registry, name, &zwlr_virtual_pointer_manager_v1_interface, m_pointerMakerVersion));
+    } else if (i == zirah_pointer_manager_v1_interface.name && !m_pointerWatch) {
+        m_pointerWatch = static_cast<zirah_pointer_manager_v1 *>(wl_registry_bind(registry, name, &zirah_pointer_manager_v1_interface, 1));
     } else if (i == zwp_virtual_keyboard_manager_v1_interface.name) {
         m_keyboardMaker = static_cast<zwp_virtual_keyboard_manager_v1 *>(wl_registry_bind(registry, name, &zwp_virtual_keyboard_manager_v1_interface, 1));
     }
@@ -166,6 +190,7 @@ void Screen::globalRemoved(uint32_t name)
 {
     for (auto it = m_outputs.begin(); it != m_outputs.end(); ++it) {
         if (it->global != name) continue;
+        if (it->pointer) zirah_pointer_v1_destroy(it->pointer);
         if (it->xdg) zxdg_output_v1_destroy(it->xdg);
         wl_output_destroy(it->output);
         m_outputs.erase(it);
@@ -376,7 +401,7 @@ void Screen::capture(int feed, const std::string &screen, FrameReady ready, std:
     s.bufferAsked = false;
     s.yInvert = false;
     s.whole = whole;
-    s.frame = zwlr_screencopy_manager_v1_capture_output(m_copier, 1 /* the pointer drawn in */, o->output);
+    s.frame = zwlr_screencopy_manager_v1_capture_output(m_copier, m_pointerIn ? 1 : 0, o->output);
     zwlr_screencopy_frame_v1_add_listener(s.frame, &kFrame, &s);
     wl_display_flush(m_display);
 }
@@ -563,32 +588,35 @@ void Screen::modifiers(uint32_t depressed, uint32_t latched, uint32_t locked, ui
 
 // One pointer for the whole desktop, made without a screen of its own (the
 // compositor ignores one: place.h), moved to a spot inside the screen shown
-void Screen::move(const std::string &screen, int x, int y, int w, int h)
+bool Screen::move(const std::string &screen, int x, int y, int w, int h)
 {
     const Output *o = has(screen) ? output(screen) : nullptr;
-    if (!o || !m_keyboard || !m_pointerMaker) return;
+    if (!o || !m_keyboard || !m_pointerMaker) return false;
     if (w <= 0 || h <= 0) {
         w = o->width;
         h = o->height;
     }
     const std::optional<Place> in = placeOf(*o);
-    if (!in) return;
+    if (!in) return false;
     // Every screen in the desktop (twins, this computer's own, another's cover):
     // the compositor counts the pointer's moves across all of them
     std::vector<Place> all;
     for (const Output &other : m_outputs) {
         const std::optional<Place> p = placeOf(other);
         if (!p) {
-            if (other.width > 0) return;   // one whose place isn't known yet: nowhere rather than wrong
+            if (other.width > 0) return false;   // one whose place isn't known yet: nowhere rather than wrong
             continue;
         }
         all.push_back(*p);
     }
     const std::optional<Spot> spot = spotOf(all, *in, x, y, w, h);
-    if (!spot) return;
+    if (!spot) return false;
+    m_moved = Moved{screen, int(std::lround((std::clamp(x, 0, w - 1) + 0.5) * o->width / w - 0.5)), int(std::lround((std::clamp(y, 0, h - 1) + 0.5) * o->height / h - 0.5)),
+                    monotonicMs()};
     if (!m_pointer) m_pointer = zwlr_virtual_pointer_manager_v1_create_virtual_pointer(m_pointerMaker, m_seat);
     zwlr_virtual_pointer_v1_motion_absolute(m_pointer, now(), spot->x, spot->y, spot->xExtent, spot->yExtent);
     zwlr_virtual_pointer_v1_frame(m_pointer);
+    return true;
 }
 
 void Screen::button(uint32_t button, bool down)
@@ -619,5 +647,117 @@ void Screen::scroll(bool horizontal, double steps)
         zwlr_virtual_pointer_v1_axis(p, now(), axis, wl_fixed_from_double(steps * 15.0));
     }
     zwlr_virtual_pointer_v1_frame(p);
+}
+
+// ---- the pointer's picture -----------------------------------------------------------------
+
+void Screen::watchPointer(bool on, bool leaveOut)
+{
+    if (!m_pointerWatch) return;
+    m_watching = on;
+    m_leaveOut = leaveOut;
+    for (Output &o : m_outputs) {
+        if (on) {
+            watch(o);
+        } else if (o.pointer) {
+            zirah_pointer_v1_destroy(o.pointer);
+            o.pointer = nullptr;
+            o.look = PointerLook{};
+        }
+    }
+    if (m_display) wl_display_flush(m_display);
+}
+
+void Screen::watch(Output &o)
+{
+    if (o.pointer || !o.output || !m_pointerWatch) return;
+    // (2: kept in the pictures, and nothing told: a session whose app shows the
+    // pictures' own pointer has no use for its shape, and the compositor reads none)
+    o.pointer = zirah_pointer_manager_v1_get_pointer(m_pointerWatch, o.output, m_leaveOut ? 1 : 2);
+    zirah_pointer_v1_add_listener(o.pointer, &kPointerLook, this);
+}
+
+Screen::Output *Screen::outputOf(zirah_pointer_v1 *p)
+{
+    for (Output &o : m_outputs)
+        if (o.pointer == p) return &o;
+    return nullptr;
+}
+
+const PointerLook *Screen::pointerLook(const std::string &screen) const
+{
+    const Output *o = output(screen);
+    return o && o->pointer ? &o->look : nullptr;
+}
+
+// Its picture, premultiplied ARGB8888 (B G R A in memory), as PNG (RGBA). No
+// picture (0 × 0, or one that can't be read here): its size and hot spot
+// alone, and the app shows an arrow of its own, rather than the shape before
+void Screen::pointerShape(zirah_pointer_v1 *p, int fd, uint32_t w, uint32_t h, uint32_t sw, uint32_t sh, int hx, int hy, uint32_t scale)
+{
+    Output *o = outputOf(p);
+    if (!o || sw == 0 || sh == 0) {
+        close(fd);
+        return;
+    }
+    const size_t size = size_t(w) * size_t(h) * 4;
+    struct stat st{};
+    const bool fits = w > 0 && h > 0 && w <= 256 && h <= 256 && fstat(fd, &st) == 0 && st.st_size >= off_t(size);
+    void *m = fits ? mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
+    close(fd);
+    std::vector<uint8_t> out;
+    if (m != MAP_FAILED) {
+        std::vector<uint8_t> rgba(size);
+        const uint8_t *s = static_cast<const uint8_t *>(m);
+        for (size_t i = 0; i < size; i += 4) {
+            const unsigned a = s[i + 3];
+            // (back from premultiplied; a colour brighter than its alpha allows is as bright as it can be)
+            auto un = [a](unsigned c) { return uint8_t(a ? std::min(255u, (c * 255 + a / 2) / a) : 0); };
+            rgba[i] = un(s[i + 2]);
+            rgba[i + 1] = un(s[i + 1]);
+            rgba[i + 2] = un(s[i]);
+            rgba[i + 3] = uint8_t(a);
+        }
+        munmap(m, size);
+        if (!pngRgba(rgba.data(), int(w), int(h), out)) out.clear();
+    }
+    // (at most 512 of the screen's pixels: a bigger one shown that big, its hot spot where it falls)
+    const int most = 512;
+    const double shrink = std::min(1.0, double(most) / double(std::max(sw, sh)));
+    PointerLook &l = o->look;
+    l.shown = true;
+    l.png = std::move(out);
+    l.width = std::max(1, int(std::lround(sw * shrink)));
+    l.height = std::max(1, int(std::lround(sh * shrink)));
+    l.hotX = std::clamp(int(std::lround(hx * shrink)), 0, l.width - 1);
+    l.hotY = std::clamp(int(std::lround(hy * shrink)), 0, l.height - 1);
+    l.scale = int(std::clamp<uint32_t>(scale, 60, 960));
+    ++l.number;
+}
+
+void Screen::pointerHidden(zirah_pointer_v1 *p)
+{
+    Output *o = outputOf(p);
+    if (!o || (!o->look.shown && o->look.number)) return;
+    o->look.shown = false;
+    o->look.png.clear();
+    o->look.x = o->look.y = -1;
+    ++o->look.number;
+}
+
+void Screen::pointerDrawn(zirah_pointer_v1 *p, bool drawn)
+{
+    Output *o = outputOf(p);
+    if (!o || o->look.drawn == drawn) return;
+    o->look.drawn = drawn;
+    ++o->look.number;
+}
+
+void Screen::pointerAt(zirah_pointer_v1 *p, int x, int y)
+{
+    if (Output *o = outputOf(p)) {
+        o->look.x = x;
+        o->look.y = y;
+    }
 }
 }

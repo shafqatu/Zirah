@@ -106,14 +106,17 @@ A stream: each message is a u32 big-endian length (of kind + body), a kind
 byte, then the body.
 
 From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps"}` ·
-`0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
+`0x02` FRAME u32 frame, u8 (bit 0: a key frame; bit 1: as big as the
+encoder's speed lets it: "The picture", the speed), then the frame (see "The picture") ·
 `0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
 `0x05` CLIPBOARD text · `0x06` FEED_FRAME, `0x07` FEED_TILES, `0x08`
 FEED_SCREEN (u8 feed, then as FRAME, TILES and SCREEN: another of the app's
 windows) · `0x09` SCREENS JSON ("Several screens") · for work: `0x25`
 LAYOUT_SET `{"layout", "variant", "ok"}` · `0x26` SOUND one Opus packet of
 20 ms · `0x27` MIC `{"on", "why"}` · `0x28` CLIP u8 what, the copy · `0x29`
-CLIP_SET u32 n, u8 ok.
+CLIP_SET u32 n, u8 ok · `0x2a` POINTER_LOOK u8 feed, then as the app gets it
+("One pointer"; the door checks it and sends it on only to an app that
+offered `"pointer"`).
 
 To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"[, "options"]}` · `0x0b` TEXT
 UTF-8 · `0x0c` ASK u8 (1: the lock and power menu, 2: the microphone on,
@@ -125,7 +128,8 @@ text, 1 smooth motion) · `0x14` VIEW u16 width, u16 height, u16 scale in
 120ths (the app's window, "The app's window") · `0x15` SHOW u8 count, then
 each window's screen · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
-use, 0 see only) · `0x31` STOP.
+use, 0 see only), u8 (1: the app offered `"pointer"`, "One pointer") ·
+`0x31` STOP.
 
 ## The seal
 
@@ -770,6 +774,7 @@ Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED 
 `0x25` COME_BACK_KEY `{"key", "seconds"}` · `0x27` COME_BACK_RESULT
 `{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x45` SCREENS (if it
 offers `"screens"`; an older app skips it) · `0x60` SCREEN · `0x61` STATS ·
+`0x62` POINTER_LOOK (to an app that offered `"pointer"`: "One pointer") ·
 `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET ·
 `0x38` MIC · `0x39` CLIP_SET · `0x3a` FILE_GOT. Of STATS the app's line keeps
 only its numbers, by name (`kbps`, `sentKbps`, `gotKbps`, `rttMs`, `tripMs`,
@@ -782,7 +787,9 @@ for both (`wire::OFFERS`): `"come-back"` and `"second-step"` ("Coming
 back", "A second step") are used only when both ends offer them; the app
 sends VIEW (`"view"`, "The app's window") and SHOW (`"screens"`: with
 SCREENS and the feed byte, "Several screens") only to a Zirah that offered
-them. An older app (remote-v0.1.0) offers none of them and an older Zirah
+them; the Zirah leaves its pointer out of the pictures and sends
+POINTER_LOOK only to an app that offered `"pointer"` ("One pointer"). An
+older app (remote-v0.1.0, 0.1.1) offers none of them and an older Zirah
 none, so both go on as before. What's for work has a list of its own,
 `"desk"` ("For work").
 
@@ -801,6 +808,14 @@ app's side of the handshake has finished (TLS 1.3): it comes back as a
 crypto close, alert 42, 46, 48 or 49, which the app takes as `not-paired`.
 
 ## The picture
+
+H.264 at the screen's own size (even: an odd width or height loses its last
+column or row), its crop in the stream, so a decoder gives exactly the
+screen's pixels, drawn 1:1 with the exact tiles. Before 0.9.14 the Zirah
+sent it rounded up to whole 16-pixel blocks with no crop (1080 rows as
+1088), and an app drawing all of it squeezed the video up to 8 rows above
+the tiles; an app from 0.9.14 on draws only the screen's part of a picture
+less than 16 pixels bigger than the screen.
 
 Frames go as QUIC datagrams, sealed like everything else. Each datagram has
 an 18-byte header (`line/src/fec.rs`), then a fragment of the frame or a
@@ -864,19 +879,70 @@ The Zirah follows the delay (`line/src/rate.rs`):
   queue is going down, and not while more gets through than 1.3 times the
   speed: that queue isn't one the speed made (what QUIC had before a cut,
   or someone else's traffic), and slowing more wouldn't empty it sooner.
+  When everything sent got through and well under the speed was sent (under
+  70%), the queue is the frames' own time on the line: it slows to 70% of
+  the speed instead (smaller frames), never below 85% of what got through.
+  The speed at a cut is remembered for 60 s.
 - Not while the screen is still: below a tenth of the speed sent, a long
   trip isn't a queue of ours (a dozing Wi-Fi radio) and what got through
   says nothing about the line, so the speed holds.
-- Otherwise every 250 ms (and 1 s after a cut) it goes up by 8% while what
-  gets through keeps up (70% of the speed).
+- Otherwise (1 s after a cut) it goes up. By a quarter, every 90 ms or
+  more, while the screen waits for the speed (the screen's program had a
+  frame held back, or said its frames were as big as the encoder's speed
+  lets them be, FRAME's bit 1, for 0.2 s), the trip is the line's own to within max(8 ms, an eighth of
+  it), 40% of the speed or more got through in the last 0.3 s, and the
+  speed is under half the one remembered at a cut: on a fast line it finds
+  its speed in a second or two (1 Jan 2027: 3.8 Mbit/s a session had kept
+  for minutes went to 24 in 2 s). By 8% every 250 ms while what gets
+  through keeps up (70% of the speed), or while the screen waits and either
+  40% got through or the speed is under 90% of the remembered one.
+  (An encoder sizes each frame at the speed's share of the frames a second
+  it was opened for, so a screen with fewer frames sends only a share of
+  the speed: what got through alone never said the line could carry more.
+  The screen's program says it, each window against its own share and the
+  speed its encoder works at: NVIDIA's and the chip's take a new one only
+  now and then, below, and make frames of three quarters of it on average.
+  It doesn't say it while that encoder is at under half its share, so the
+  speed waits for the encoder, and each time the encoder takes it, it can
+  go twice as high.)
+- Not up, and a queue after all, when what was handed to QUIC waits there:
+  QUIC's own congestion control sends less than the speed (a line that
+  drops what goes over its speed, where the trip stays short because
+  nothing waiting in QUIC is on the line yet). Over 40 ms of the speed
+  waiting there, it doesn't go up; over 150 ms for 0.3 s, and not going
+  down, it slows as for any queue. The screen gets no credit while more
+  than max(96 KiB, 0.3 s of the speed) waits (before 0.9.14: 3 MiB, seconds
+  on a slow line).
 - Above 12% loss in 5 s (with 100 fragments or more, while sending) it
   slows by 8%, at most every 0.5 s.
 
+Not every loss is the network's. The door's UDP socket and each of the
+app's ask for 4 MiB to receive and to send (from 0.9.14, as the relay
+already did; one that already has as much keeps it), so that packets that
+come while the program waits for the processor aren't dropped by the
+system: Linux's 208 KiB held only about a hundred of them (2 Jan 2027, a
+loaded test machine: RcvbufErrors). Linux gives at most
+`net.core.rmem_max` / `wmem_max`, which Zirah raises to 4 MiB
+(`/usr/lib/sysctl.d/60-zirah-remote.conf`; it reserves nothing). What the
+system gave is said once, on stderr (on Linux at the journal's debug level).
+
 A new speed reaches the encoder when it moved by 4% or more. The software
-encoder takes it at once. The chip's (VA-API) has to be made again for it,
-which costs a key frame: that's done only when the speed is off by more
-than 1.5 times or under 0.7 times, at most every 3 s, and that key frame
+encoder takes it at once. NVIDIA's (NVENC, with the NVIDIA add-on, 0.9.14)
+takes it only with a key frame, and the chip's (VA-API) has to be made
+again for it, which costs one too: either is done only when the speed is
+off by more than 1.5 times or under 0.7 times, NVIDIA's at most every
+1.5 s, the chip's every 3 s (checked at each frame, so a speed the line
+said while it waited is taken when its turn comes), and that key frame
 carries only what changed on screen, so the exact tiles the app has stay.
+An encoder that fails mid-session (a card reset, a driver gone wrong) gives
+way to the next one, from a whole picture: NVIDIA's, the chip's, x264; one
+that failed to open twice, or failed mid-session, isn't tried again. A
+window left with none open (none opened at a new speed, or after a
+failure) has one made again, as with a failure at most once a second, so
+its picture never stands still for good. The encoder is NVIDIA's where there's an NVIDIA card (any
+program may use it, the person's choice of 31 Dec 2026), else the chip's,
+else x264 on the processor at 30 frames a second at most;
+`zirah-remote-desktop --encoders` says which and why.
 
 Speed stays between 150 and 40,000 kbit/s and starts at 2,500. The screen's
 program makes a frame only when it has credit. The line gives credit from a
@@ -945,6 +1011,76 @@ theirs and the app doesn't scale the picture at all.
   make one at the old size; until 31 Dec 2026 that waited up to a second).
 - When someone here types the password, or the last one leaves, the twins
   go: this computer's own screens never changed.
+
+## One pointer
+
+From 0.9.14 (1 Jan 2027: "why do I see two cursors… other software like
+Citrix has a single cursor"). Before, the pictures had the Zirah's pointer
+drawn in them and the app's window had this computer's own over it: two,
+the drawn one a round trip behind. Now, as Citrix and other remote desktops
+do it, there is one: this computer's own pointer, in the Zirah's shape.
+
+- **Who.** In "see and use", with an app that offered `"pointer"` (GO's
+  second byte to the screen's program). See only, and an older app, keep
+  the pointer drawn in the pictures, as before (see only: the person at the
+  Zirah moves it).
+- **Its shape.** The compositor's capture plugin says each screen's pointer
+  picture, its size and its hot spot (`src/capture/zirah-pointer-v1.xml`,
+  `pointer.cpp`), to the screen's program alone (the gate, `gate.cpp`):
+  wlroots 0.18 has no protocol for it. It looks every 30 ms while the
+  screen's program watches (nothing runs otherwise), reads the picture back
+  only when it changed (its texture, size or hot spot, or the app whose
+  pointer it is drew it again: an animated one, at most every 100 ms) and
+  every 250 ms (a texture made again at the same address), and sends it
+  when its pixels differ, with the screen's scale. One it can't read (too
+  big, or the graphics won't) goes as its size alone. The screen's program
+  takes the pictures without the pointer (wlr-screencopy `overlay_cursor`
+  0) and sends POINTER_LOOK for each window whose screen's pointer changed.
+  Every session's screen program watches, saying whether its app shows the
+  pointer as its own (`leave_out` 1) or not (2: a vote to keep it in the
+  pictures, with no events and nothing read back, so a see-only session
+  costs the compositor nothing). A twin turned off and on again (Wayfire
+  makes its output anew) is hooked again.
+- **Where it can't be left out.** A screen whose pointer isn't on a plane
+  of its own has it painted into each frame. The covered screen's twins are
+  such screens, seen only from here: the plugin leaves the pointer out of
+  each of their frames while a screen's program whose app shows it watches,
+  and none whose app doesn't (see only, an older app) watches that twin
+  too. It's marked not visible after the frame's windows are drawn
+  (Wayfire's OVERLAY hook) and visible again when the frame is committed
+  (the output's precommit), so wlroots still tells the app whose pointer it
+  is that each frame was shown (X11 and animated pointers go on). A screen
+  someone at the Zirah looks at keeps it, and its pictures have it:
+  `drawn`, and the app shows none of its own over the picture (`drawn` 0
+  again only after half a second without it: another program's capture
+  that asks for the pointer has it painted in while that lasts).
+- **Moved by someone else.** When the Zirah's pointer isn't where the app
+  put it (3 of its pixels off, 250 ms after the app's last move: someone at
+  the Zirah, or an app there, moved it), `elsewhere` says where, and the app
+  draws the shape there over the picture, until its own pointer moves the
+  Zirah's again (`here`). Before the app's first move it's shown where it is.
+- **POINTER_LOOK** (`wire.rs` 0x62, not JSON; `media.rs` `pointer_look`
+  checks it, the door and the app both): u8 feed, u8 what, then
+  - 0 `none`: no pointer on that screen, or the app under it hid it: none over the picture;
+  - 1 `shape`: u16 width, u16 height (on the Zirah's screen, in its pixels,
+    1–512), u16 hot spot x, y (inside it), u16 the screen's scale in 120ths
+    (60–960), then a PNG (RGBA, at most 48 KiB) or nothing (too big to
+    send, or not read there: this computer's own arrow);
+  - 2 `drawn`: the pictures have it, none over the picture;
+  - 3 `elsewhere`: u16 x, y, the hot spot's place in the screen's pixels;
+  - 4 `here`.
+- **In the app** (`live.js`): the shape becomes the picture's CSS cursor,
+  at its size in the picture but never smaller than on the Zirah's own
+  screen (its pixels over the Zirah's scale: a 1920-wide screen in a
+  window 1040 wide would otherwise have a 13-point arrow), at most 128
+  points (WebKit's limit), drawn for this screen's scale (`image-set`), its
+  hot spot where the Zirah's is. A window of another screen has its own;
+  one opened in full screen gets the pointer as last said for it (main.rs
+  keeps each window's last shape and place till its page is there).
+- **Moving it.** The Zirah's pointer counts as the app's again (`here`)
+  only when the app's move reached the compositor (a screen whose place in
+  the desktop isn't known yet moves nothing, and the two would otherwise
+  take turns).
 
 ## Several screens
 

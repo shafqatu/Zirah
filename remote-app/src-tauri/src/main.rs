@@ -57,6 +57,8 @@ mod to_page {
     pub const FRAME: u8 = 1;
     pub const TILES: u8 = 2;
     pub const SOUND: u8 = 3;
+    /// The pointer over the picture (the line's media::pointer_look, after the feed)
+    pub const POINTER: u8 = 4;
     pub const JSON: u8 = 16;
 }
 
@@ -104,6 +106,10 @@ struct Feeds {
     screens: Option<serde_json::Value>,
     /// The screen full_screens gave each window (its name: "Screen 2")
     gave: Vec<u8>,
+    /// Each other window's latest pointer messages (its shape, then where the
+    /// Zirah's is), for the window whose page wasn't there yet when they came:
+    /// the Zirah says them once, when they change
+    pointers: [(Option<Vec<u8>>, Option<Vec<u8>>); MOST_FEEDS],
 }
 
 const MOST_FEEDS: usize = line::media::MOST_FEEDS;
@@ -118,6 +124,9 @@ fn close_feeds(app: &AppHandle, from: usize) {
     if let Ok(mut f) = app.state::<App>().feeds.lock() {
         for c in f.channels.iter_mut().skip(from.max(1)) {
             *c = None;
+        }
+        for p in f.pointers.iter_mut().skip(from.max(1)) {
+            *p = (None, None);
         }
     }
     for feed in from.max(1)..MOST_FEEDS {
@@ -903,6 +912,26 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 let here = st.live.lock().await.as_ref().filter(|l| l.generation == generation).and_then(|l| l.layout.lock().unwrap().clone());
                 let name = here.filter(|h| h.layout == layout && h.variant == variant).map(|h| h.name);
                 json_msg(json!({"type": "layout", "layout": layout, "variant": variant, "ok": ok, "name": name}))
+            }
+            Event::Pointer { feed, look } => {
+                let mut b = Vec::with_capacity(1 + look.len());
+                b.push(to_page::POINTER);
+                b.extend_from_slice(&look);
+                if feed > 0 {
+                    // (kept for a window whose page isn't there yet: feed_channel)
+                    if let Ok(mut f) = st.feeds.lock() {
+                        if f.generation == generation && (feed as usize) < MOST_FEEDS {
+                            let kept = &mut f.pointers[feed as usize];
+                            match look.first() {
+                                Some(3) | Some(4) => kept.1 = Some(b.clone()),
+                                _ => *kept = (Some(b.clone()), None),
+                            }
+                        }
+                    }
+                    to_feed(&st, generation, feed, InvokeResponseBody::Raw(b));
+                    continue;
+                }
+                InvokeResponseBody::Raw(b)
             }
             Event::Screen { feed, width, height } => {
                 let m = json_msg(json!({"type": "screen", "width": width, "height": height}));
@@ -1961,6 +1990,11 @@ async fn feed_channel(window: tauri::WebviewWindow, st: State<'_, App>, events: 
     let feed: usize = window.label().strip_prefix("feed-").and_then(|n| n.parse().ok()).filter(|&n| n >= 1 && n < MOST_FEEDS).ok_or(())?;
     let mut f = st.feeds.lock().map_err(|_| ())?;
     let Some(go) = f.go.clone() else { return Err(()) };
+    // (the pointer as the Zirah last said it for this window, said before its page was there)
+    let (look, at) = f.pointers[feed].clone();
+    for b in [look, at].into_iter().flatten() {
+        let _ = events.send(InvokeResponseBody::Raw(b));
+    }
     f.channels[feed] = Some(events);
     Ok(json!({"feed": feed, "go": go, "screen": f.gave.get(feed).copied()}))
 }

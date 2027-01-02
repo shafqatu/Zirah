@@ -382,11 +382,38 @@ async fn main() {
                             });
                         }
                     }
-                    Event::Frame { feed, key, data, .. } => {
+                    Event::Frame { feed, key, data, number } => {
                         frames += 1;
                         feed_frames[(feed as usize).min(3)] += 1;
                         keys += key as u32;
                         bytes += data.len();
+                        // (PROBE_SAVE: each window's H.264 one after the other in
+                        // feedN.h264, and each frame's number, time and changed
+                        // rectangles in frames.txt)
+                        if let Some(dir) = std::env::var_os("PROBE_SAVE") {
+                            if data.len() >= 2 {
+                                let count = u16::from_be_bytes([data[0], data[1]]) as usize;
+                                let at = 2 + count * 8;
+                                if data.len() >= at {
+                                    use std::io::Write;
+                                    let dir = std::path::Path::new(&dir);
+                                    let open = |name: String| std::fs::OpenOptions::new().create(true).append(true).open(dir.join(name));
+                                    if let Ok(mut f) = open(format!("feed{feed}.h264")) {
+                                        let _ = f.write_all(&data[at..]);
+                                    }
+                                    let rects: Vec<String> = (0..count)
+                                        .map(|i| {
+                                            let u = |j: usize| u16::from_be_bytes([data[2 + i * 8 + j], data[3 + i * 8 + j]]);
+                                            format!("{},{},{}x{}", u(0), u(2), u(4), u(6))
+                                        })
+                                        .collect();
+                                    let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+                                    if let Ok(mut f) = open("frames.txt".into()) {
+                                        let _ = writeln!(f, "{feed} {number} {} {unix:.3} {}", key as u8, rects.join(" "));
+                                    }
+                                }
+                            }
+                        }
                         if first_frame.is_none() {
                             first_frame = live_at.map(|t| t.elapsed());
                         }
@@ -431,6 +458,26 @@ async fn main() {
                     Event::Ended { why } => {
                         println!("ENDED {why}");
                         break;
+                    }
+                    // (1 Jan 2027, one pointer) POINTER_LOOK: printed; the shapes saved with PROBE_SAVE
+                    Event::Pointer { feed, look } => {
+                        let u = |i: usize| u16::from_be_bytes([look[i], look[i + 1]]);
+                        let t = live_at.map(|t| t.elapsed().as_millis()).unwrap_or(0);
+                        match look[0] {
+                            0 => println!("POINTER none (window {feed}, {t} ms)"),
+                            1 => {
+                                let png = &look[11..];
+                                println!("POINTER shape {}x{} hot {},{} scale {}/120 png {} B (window {feed}, {t} ms)", u(1), u(3), u(5), u(7), u(9), png.len());
+                                if let Some(dir) = std::env::var_os("PROBE_SAVE") {
+                                    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+                                    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                    let _ = std::fs::write(std::path::Path::new(&dir).join(format!("pointer-{n:03}.png")), png);
+                                }
+                            }
+                            2 => println!("POINTER drawn (window {feed}, {t} ms)"),
+                            3 => println!("POINTER elsewhere {},{} (window {feed}, {t} ms)", u(1), u(3)),
+                            _ => println!("POINTER here (window {feed}, {t} ms)"),
+                        }
                     }
                     // (what's for work: nothing the probe looks at)
                     _ => {}

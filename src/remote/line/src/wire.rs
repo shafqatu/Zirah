@@ -63,6 +63,9 @@ pub mod kind {
     /// JSON {"width", "height"[, "feed"]}: the picture's new size
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
+    /// The pointer over a window's picture, to an app that offered "pointer"
+    /// (media::pointer_look; CONTRACT.md "One pointer"): not JSON, its bytes
+    pub const POINTER_LOOK: u8 = 0x62;
     // the Zirah → the app, for work
     pub const LAYOUT_SET: u8 = 0x35;
     /// JSON {"on", "why"}: the microphone on the Zirah, now (desk "mic")
@@ -104,9 +107,13 @@ pub mod kind {
 ///     CONTRACT.md "The app's window"), only to a Zirah that offers it;
 ///   - "screens": it hears of the Zirah's screens (SCREENS) and may show
 ///     another, or more at once in more windows (SHOW, CONTRACT.md "Several
-///     screens"), only with a Zirah that offers it.
+///     screens"), only with a Zirah that offers it;
+///   - "pointer": the app shows the Zirah's pointer as its own, in the shape
+///     the Zirah says (POINTER_LOOK, CONTRACT.md "One pointer"), so the
+///     Zirah leaves it out of the pictures; an app that doesn't offer it
+///     gets it drawn in them, as before.
 /// What's for work has a list of its own, HELLO's "desk" (desk.rs)
-pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens"];
+pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens", "pointer"];
 
 /// The offers both sides make: the other side's list, kept to the ones known here
 pub fn offered(theirs: &serde_json::Value) -> Vec<String> {

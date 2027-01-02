@@ -5,6 +5,9 @@
 // keyboard and a pointer of its own (virtual-keyboard, wlr-virtual-pointer),
 // the pointer placed by where each screen is in the desktop (xdg-output,
 // place.h). Its own Wayland connection, apart from Qt (which draws off screen here).
+// The pointer's picture and place (zirah-pointer-v1, the capture plugin's),
+// while the other computer shows the pointer as its own: then the pictures
+// are taken without it.
 #include "place.h"
 
 #include <algorithm>
@@ -29,6 +32,8 @@ struct zwp_virtual_keyboard_manager_v1;
 struct zwp_virtual_keyboard_v1;
 struct zxdg_output_manager_v1;
 struct zxdg_output_v1;
+struct zirah_pointer_manager_v1;
+struct zirah_pointer_v1;
 
 namespace zrd
 {
@@ -62,6 +67,19 @@ struct Frame
     std::vector<Rect> damage;     // what changed since the frame before
 };
 
+// The pointer on one of the screens, as the compositor says (zirah-pointer-v1)
+struct PointerLook
+{
+    bool shown = false;          // a pointer on this screen now, with a picture
+    bool drawn = false;          // the screen's pictures have it drawn in, whatever is asked
+    std::vector<uint8_t> png;    // its picture (RGBA), while shown
+    int width = 0, height = 0;   // its size on the screen, in the screen's pixels
+    int hotX = 0, hotY = 0;      // its hot spot, in those
+    int scale = 120;             // the screen's scale, in 120ths
+    int x = -1, y = -1;          // where the hot spot is, in the screen's pixels (-1: not said)
+    uint32_t number = 0;         // one more at each change of shown, drawn or the picture
+};
+
 // One of the screens the other computer may see: the covered screen's twins
 // (--screens), else this computer's own, left to right
 struct ScreenInfo
@@ -88,6 +106,7 @@ public:
     bool canCapture() const { return m_copier != nullptr; }
     bool canType() const { return m_keyboardMaker != nullptr && m_pointerMaker != nullptr; }
     bool canPlace() const { return m_placer != nullptr; }   // where each screen is (xdg-output)
+    bool canWatchPointer() const { return m_pointerWatch != nullptr; }   // the pointer's picture (zirah-pointer-v1)
     int width() const;          // the first screen's size, in its own pixels
     int height() const;
 
@@ -114,6 +133,24 @@ public:
     void cancel(int feed);               // the picture asked for: not wanted any more
     void forget(int feed);               // that feed has gone: its memory too
     const Frame &latest(int feed) const;
+    // The pictures asked for from now on: with the pointer drawn in (as
+    // always), or without it (the other computer shows it as its own)
+    void setPointerIn(bool in) { m_pointerIn = in; }
+
+    // The pointer's picture and place on every screen, while on (at its
+    // first: each screen says it at once); none while off. leaveOut: the app
+    // shows the pointer as its own, so the covered screen's twins leave it
+    // out of their frames (while no other watcher of a twin keeps it in)
+    void watchPointer(bool on, bool leaveOut = true);
+    const PointerLook *pointerLook(const std::string &screen) const;
+    // Where move() put the pointer last: that screen's pixels, and when (ms, std::chrono::steady_clock; 0: never)
+    struct Moved
+    {
+        std::string screen;
+        int x = 0, y = 0;
+        int64_t at = 0;
+    };
+    const Moved &lastMove() const { return m_moved; }
 
     // A keyboard and a pointer of its own, for "see and use"; keymap is XKB text
     bool startInput(const std::string &keymap);
@@ -128,7 +165,8 @@ public:
     // On that screen, in a picture of w × h (its own pixels when none came yet),
     // never off it. With more than one screen in the desktop and no word where
     // they are (no xdg-output): nowhere
-    void move(const std::string &screen, int x, int y, int w, int h);
+    // (false: not moved: that screen isn't known, or where it is in the desktop)
+    bool move(const std::string &screen, int x, int y, int w, int h);
     void button(uint32_t button, bool down);      // where the pointer is
     void scroll(bool horizontal, double steps);   // steps: notches; + is down/right
     void flush();
@@ -139,6 +177,10 @@ public:
     void outputMode(wl_output *output, uint32_t flags, int w, int h);
     void outputName(wl_output *output, const char *name);
     void outputPlace(zxdg_output_v1 *xdg, int x, int y, bool size);
+    void pointerShape(zirah_pointer_v1 *p, int fd, uint32_t w, uint32_t h, uint32_t sw, uint32_t sh, int hx, int hy, uint32_t scale);
+    void pointerHidden(zirah_pointer_v1 *p);
+    void pointerDrawn(zirah_pointer_v1 *p, bool drawn);
+    void pointerAt(zirah_pointer_v1 *p, int x, int y);
     struct Shot;
     void frameBuffer(Shot &s, uint32_t format, uint32_t width, uint32_t height, uint32_t stride);
     void frameBufferDone(Shot &s);
@@ -182,7 +224,11 @@ private:
         Place place;
         bool placed = false, sized = false;
         std::string name;
+        zirah_pointer_v1 *pointer = nullptr;   // (while watchPointer is on)
+        PointerLook look;
     };
+    void watch(Output &o);
+    Output *outputOf(zirah_pointer_v1 *p);
     bool makeBuffer(Buffer &b, uint32_t format, int width, int height, int stride);
     void freeBuffer(Buffer &b);
     void endFrame(Shot &s);
@@ -207,6 +253,10 @@ private:
     zwp_virtual_keyboard_v1 *m_keyboard = nullptr;
     zwlr_virtual_pointer_v1 *m_pointer = nullptr;   // the desktop's (made at its first move)
     zxdg_output_manager_v1 *m_placer = nullptr;
+    zirah_pointer_manager_v1 *m_pointerWatch = nullptr;
+    bool m_watching = false, m_leaveOut = true;
+    bool m_pointerIn = true;
+    Moved m_moved;
     std::vector<std::unique_ptr<Shot>> m_shots;   // a feed's
 
     std::set<uint32_t> m_keysDown;

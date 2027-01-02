@@ -234,6 +234,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     let knock_keys = Arc::new(RwLock::new(vec![knock::paired_key(&cfg.identity.ed25519)]));
     let server = seal::server_config(&cfg.identity, apps.clone())?;
     let socket = bind_both(cfg.port).map_err(|e| format!("can't take UDP port {}: {e}", cfg.port))?;
+    crate::roomy(&socket);
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(|e| e.to_string())?;
     // (first packets already taken, over UDP or TCP: never taken again)
@@ -545,6 +546,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let system = plain_name(hello["system"].as_str().unwrap_or(""));
     let offers = wire::offered(&hello["offers"]);
     let come_back = offers.iter().any(|o| o == "come-back");
+    // (the app shows the pointer as its own: CONTRACT.md "One pointer")
+    let pointer = offers.iter().any(|o| o == "pointer");
     let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {
@@ -694,7 +697,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     }
     let agreed = desk::Agreed::of(&hello["desk"], desk::OFFER);
     st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone(), desk: agreed.names().to_vec() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, agreed).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, pointer, agreed).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -869,6 +872,7 @@ async fn live(
     group: &str,
     cipher: &str,
     come_back: bool,
+    pointer: bool,
     agreed: desk::Agreed,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
@@ -887,7 +891,7 @@ async fn live(
         &json!({"can": can, "width": hello["width"], "height": hello["height"], "codec": hello["codec"], "encoder": encoder, "group": group, "cipher": cipher}),
     )
     .await;
-    let _ = wire::write(&mut mwrite, to_screen::GO, &[(can == "use") as u8]).await;
+    let _ = wire::write(&mut mwrite, to_screen::GO, &[(can == "use") as u8, pointer as u8]).await;
     let mut rate = Rate::default();
     let _ = wire::write(&mut mwrite, to_screen::RATE, &rate.kbps.to_be_bytes()).await;
     let _ = wire::write(&mut mwrite, to_screen::CREDIT, &1u16.to_be_bytes()).await;
@@ -946,7 +950,9 @@ async fn live(
                     from_screen::FRAME | from_screen::FEED_FRAME if body.len() >= 5 + (k == from_screen::FEED_FRAME) as usize => {
                         let (feed, body) = if k == from_screen::FEED_FRAME { (body[0], &body[1..]) } else { (0, &body[..]) };
                         let number = u32::from_be_bytes([body[0], body[1], body[2], body[3]]);
-                        let key = body[4] != 0;
+                        // (bit 0: a key frame; bit 1: the encoder made it as big as its speed lets it)
+                        let key = body[4] & 1 != 0;
+                        let full = !key && body[4] & 2 != 0;
                         let payload = &body[5..];
                         let max = conn.max_datagram_size().unwrap_or(1200);
                         let g = rate.group();
@@ -965,7 +971,19 @@ async fn live(
                         let now = Instant::now();
                         budget.refill(rate.kbps, now);
                         budget.bytes -= n as f64;
-                        owed.frame(now + budget.wait(rate.kbps));
+                        let wait = budget.wait(rate.kbps);
+                        // The screen wants more than the aim gives (rate.rs): its next frame
+                        // waits for it, or the encoder made this one as big as its speed lets
+                        // it (the screen says so: a frame gets about the encoder's speed's
+                        // share of one of its frame times, so a screen with fewer frames than
+                        // that sends less than the aim, blurry, and the aim never went up:
+                        // 2.7 Mbit/s for a whole session on a home network, 1 Jan 2027. Its
+                        // speed, not the aim: NVIDIA's and the chip's take a new one only now
+                        // and then, and a window of two has half the aim)
+                        if !wait.is_zero() || full {
+                            rate.held_back();
+                        }
+                        owed.frame(now + wait);
                     }
                     from_screen::TILES | from_screen::FEED_TILES => {
                         let tiles_kind = if k == from_screen::FEED_TILES { kind::FEED_TILES } else { kind::TILES };
@@ -993,6 +1011,10 @@ async fn live(
                     from_screen::FEED_SCREEN if body.len() >= 5 => {
                         let (w, h) = (wire::u16_at(&body, 1), wire::u16_at(&body, 3));
                         let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h, "feed": body[0]})).await;
+                    }
+                    // The pointer over a window's picture, to an app that shows it
+                    from_screen::POINTER_LOOK if pointer && crate::media::pointer_look(&body) => {
+                        let _ = wire::write(&mut send, kind::POINTER_LOOK, &body).await;
                     }
                     // (an older app reads past a kind it doesn't know)
                     from_screen::SCREENS => {
@@ -1038,7 +1060,11 @@ async fn live(
             }
             _ = credit => {
                 // Room again in the bucket, and QUIC's own queue for datagrams isn't backing up
-                if conn.datagram_send_buffer_space() < (1 << 20) || pacer.waiting() > (2 << 20) {
+                // (at most 0.3 s of the aim handed to QUIC and not yet sent: QUIC's own
+                // speed below the aim, as on a line that drops what's over its speed,
+                // and frames would wait there, unseen by the trip, for seconds)
+                let waiting = pacer.in_quic(conn.datagram_send_buffer_space()) + pacer.waiting();
+                if waiting > (96 << 10).max(rate.kbps as usize * 125 * 3 / 10) {
                     owed.later(Instant::now() + Duration::from_millis(5));
                 } else {
                     let n = owed.take();
@@ -1095,12 +1121,22 @@ async fn live(
                             }
                         };
                         rate.trip_ms = trip.as_millis() as u32;
+                        rate.backlog = (pacer.in_quic(conn.datagram_send_buffer_space()) + pacer.waiting()) as u64;
                         let changed = rate.feedback(now, trip, interval, got, sent,
                                                     v["fragments"].as_u64().unwrap_or(0) as u32,
                                                     v["lostFragments"].as_u64().unwrap_or(0) as u32 + mended);
                         fb_at = now;
                         match changed {
-                            Some(kbps) => wire::write(&mut mwrite, to_screen::RATE, &kbps.to_be_bytes()).await,
+                            Some(kbps) => {
+                                // A credit waiting for the old aim comes back at the new one's
+                                // time (going up quickly: a big picture's wait would otherwise
+                                // hold the screen back at the aim it was sent at)
+                                if let Some(at) = owed.due() {
+                                    budget.refill(kbps, now);
+                                    owed.later(at.min(now + budget.wait(kbps)));
+                                }
+                                wire::write(&mut mwrite, to_screen::RATE, &kbps.to_be_bytes()).await
+                            }
                             None => Ok(()),
                         }
                     }
