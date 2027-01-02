@@ -1421,6 +1421,32 @@ private slots:
         r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "user-manager"}});
         QVERIFY(r.setDesktop(false, {}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
         QCOMPARE(trouble(), QString());
+        // Stopped, its line having stopped too often (the shell's linestops):
+        // said while it's on, as the shell says, and only by its owner's shell
+        const auto stopped = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("stopped")); };
+        QCOMPARE(stopped(), QJsonValue(false));
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QCOMPARE(stopped(), QJsonValue(false));
+        r.doorState(m_uid + 1, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        QCOMPARE(stopped(), QJsonValue(false));
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        QCOMPARE(stopped(), QJsonValue(true));
+        QCOMPARE(trouble(), QStringLiteral("stopped-often"));
+        // (a reason to mend kept with it)
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "firewall"}, {"stopped", true}});
+        QCOMPARE(stopped(), QJsonValue(true));
+        QCOMPARE(trouble(), QStringLiteral("firewall"));
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"stopped", "yes"}});
+        QCOMPARE(stopped(), QJsonValue(false));
+        // Try again: starting, then open
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}});
+        QCOMPARE(stopped(), QJsonValue(false));
+        QCOMPARE(trouble(), QString());
+        // Off: not stopped, whatever was said last
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        QVERIFY(r.setDesktop(false, {}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QCOMPARE(stopped(), QJsonValue(false));
     }
 
     void lineRules()

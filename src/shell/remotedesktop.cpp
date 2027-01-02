@@ -66,11 +66,6 @@ qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 
 QDBusMessage security(const QString &name) { return QDBusMessage::createMethodCall(kService, kPath, kInterface, name); }
 
-void prune(QList<qint64> &times)
-{
-    times.erase(std::remove_if(times.begin(), times.end(), [](qint64 t) { return now() - t > 600; }), times.end());
-}
-
 QString plainName(QString s)
 {
     // The app's own name for itself: shown, so letters and digits only
@@ -226,7 +221,10 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
     auto *w = new QDBusServiceWatcher(kService, QDBusConnection::systemBus(),
                                       QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
     connect(w, &QDBusServiceWatcher::serviceRegistered, this, [this] {
-        if (m_on) tellSecurity();
+        // (while it's turned on: the door's state, a stop included; the
+        // service being away is over)
+        if (m_trouble == QLatin1String("service-away")) m_trouble.clear();
+        if (m_on || m_wanted) tellSecurity();
         // Back: what it says now (on, off, the apps), asked at once rather than
         // waited for, so the door doesn't shut while it's there again
         if (m_serviceAway) m_serviceAway->stop();
@@ -376,10 +374,12 @@ void RemoteDesktop::apply(const QVariantMap &remote)
     if (on && !m_wanted) {
         m_wanted = true;
         m_lineStarts.clear();
+        m_stopped = false;
         m_trouble.clear();
         fetchDoor(true);
     } else if (!on && m_wanted) {
         m_wanted = false;
+        m_stopped = false;
         // (at the time chosen, or turned off)
         stopLine(m_until > 0 && now() >= m_until - 5 ? QStringLiteral("time") : QStringLiteral("off"), false);
     }
@@ -504,12 +504,17 @@ QString RemoteDesktop::mayOf(const QString &keyId) const
 
 void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
 {
-    // (started again if it stops by itself, but not over and over)
-    prune(m_lineStarts);
-    if (m_lineStarts.size() >= 5) {
-        qWarning("zirah-shell: remote desktop: its line stopped 5 times in ten minutes; it stays off until it's turned on again");
-        // (the last one's reason, if there was one: that's what to mend)
-        setTrouble(m_trouble.isEmpty() ? QStringLiteral("stopped-often") : m_trouble);
+    // (started again if it stops by itself, but not over and over: stopped
+    // then, still turned on, till Try again or off and on; linestops)
+    if (linestops::tooOften(m_lineStarts, now())) {
+        if (!m_stopped)
+            qWarning("zirah-shell: remote desktop: its line stopped %d times in ten minutes; it isn't started again till Try again in Control Panel, "
+                     "or till it's turned off and on", linestops::kMost);
+        m_stopped = true;
+        // (told each time: the security service may be a new one since.
+        // The last one's reason, if it's one to mend)
+        m_trouble = linestops::stoppedWhy(m_trouble);
+        tellSecurity();
         return;
     }
     m_lineStarts.append(now());
@@ -632,6 +637,8 @@ void RemoteDesktop::lineAwayForService()
     // at once), and is stopped, all of its scope, if it isn't gone in 3 s
     if (!m_line) return;
     dropHeld();
+    // (it didn't stop by itself: its start isn't one of linestops' five)
+    if (!m_lineStarts.isEmpty()) m_lineStarts.removeLast();
     for (Conn &c : m_conns)
         c.forService = (c.state == State::Live || c.state == State::Away) && c.comeBack && c.backHash.size() == 32;
     m_lineLeaving = true;
@@ -690,6 +697,21 @@ void RemoteDesktop::restartLine()
     };
     if (old->state() == QProcess::NotRunning) QTimer::singleShot(0, this, again);
     else connect(old, &QProcess::finished, this, again);
+}
+
+void RemoteDesktop::tryAgain()
+{
+    // Control Panel's Try again (org.zirah.Shell TryRemoteDesktopAgain), for a
+    // door stopped as linestops says and still turned on: five more starts.
+    // Nothing else changes (the administrator's choices stay as they are), so
+    // it asks no password
+    if (!m_wanted || !m_stopped || m_line || m_restarting) return;
+    qInfo("zirah-shell: remote desktop: trying again (Control Panel)");
+    m_stopped = false;
+    m_lineStarts.clear();
+    m_trouble.clear();
+    tellSecurity();
+    fetchDoor(true);
 }
 
 void RemoteDesktop::stopLine(const QString &why, bool atOnce)
@@ -1905,6 +1927,8 @@ void RemoteDesktop::tellSecurity()
     QJsonObject state{{"print", m_on ? m_print : QString()}, {"sessions", sessions}, {"away", away}};
     // (why the door couldn't open, while it's wanted and not open)
     if (m_wanted && !m_on && !m_trouble.isEmpty()) state.insert(QStringLiteral("trouble"), m_trouble);
+    // (and whether it's stopped for now, as linestops says, not starting again)
+    if (m_wanted && !m_on && m_stopped) state.insert(QStringLiteral("stopped"), true);
     // (the link to the relay, as the line said, and which relay that is)
     const QJsonObject relay = remoterelay::forSecurity(m_relayLink, m_relay);
     if (!relay.isEmpty()) state.insert(QStringLiteral("relay"), relay);

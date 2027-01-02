@@ -79,7 +79,7 @@ Control Panel never sees the keys or the six numbers.
 | `SaveRemoteKeys(json) → bool` | the line's new keys, saved once |
 | `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it |
 | `RemotePairingClosed(why)` | time or tries |
-| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `firewall-library` (it couldn't, as the library that writes its rules, libnftables, couldn't be loaded), `stopped-often` (5 starts in 10 minutes, none of them for one of those), `service-away` (the security service went from the bus, so its line was let go until it's back); any other word is left out |
+| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `firewall-library` (it couldn't, as the library that writes its rules, libnftables, couldn't be loaded), `stopped-often` (5 starts in 10 minutes, none of them for one of those), `service-away` (the security service went from the bus, so its line was let go until it's back); any other word is left out. `stopped: true` while its line isn't started again, having started 5 times in 10 minutes ("Why it's off"); it's left out when false |
 | `RemoteDoorLog(text)` | a line in Security Center |
 | `FenceRemoteLine(pid) → why` | the line, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Held in the firewall"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it (a why that starts "the firewall" is the firewall's refusal: `trouble` `firewall`) |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
@@ -100,8 +100,11 @@ makes it from the keys it saved, as keys.rs `print_of` does, for the
 one whose line it is, the caller while it's off; `""` only while no
 key was ever made), `sessions`, `away`,
 `comeBack` (600 unless the owner chose), `endAfter` (0 unless the owner
-chose) and `trouble` (the shell's, as above; `""` unless remote desktop is
-on, and Remote access shows it in the Remote desktop card). When pairing opens, the shell makes the six numbers
+chose), `trouble` (the shell's, as above; `""` unless remote desktop is
+on, and Remote access shows it in the Remote desktop card) and `stopped`
+(the shell's, as above; false unless remote desktop is on: Remote access
+says "Stopped · still turned on" with Try again, and the top bar's Remote
+isn't lit). When pairing opens, the shell makes the six numbers
 (`QRandomGenerator::system()`), shows them on its card at the top right
 with Stop pairing, and sends `pair-open` to the line.
 
@@ -615,9 +618,16 @@ table's chains accept.
   other answer: the line is stopped, never started without it, and
   started again in 5 s, as a line that stopped. It fails closed: a line
   that can't be held doesn't run.
-- **Why it's off.** After 5 starts in 10 minutes remote desktop stays off
-  until it's turned off and on again. The shell says why in
-  `RemoteDoorState`'s `trouble`, and Remote access shows it in the Remote
+- **Why it's off.** After 5 starts in 10 minutes its line isn't started
+  again (the shell's `linestops`, remoterelay.h): remote desktop is
+  stopped, still turned on, until Try again in Remote access (the shell's
+  `org.zirah.Shell.TryRemoteDesktopAgain` on the session bus, from its own
+  person's Control Panel: 5 more starts, and no password, as nothing else
+  changes) or until it's turned off and on. A line sent away for the
+  security service, or started again for another relay, didn't stop by
+  itself and isn't counted. The shell says so in `RemoteDoorState`
+  (`stopped`, told again when the security service comes back) and why in
+  its `trouble`, and Remote access shows it in the Remote
   desktop card with what to do: `user-manager` when systemd-run ended
   (status 1) before the line was held, as it does when it can't reach the
   person's own service manager (log out and back in); `firewall` when the
@@ -625,8 +635,10 @@ table's chains accept.
   `firewall-library` when it couldn't, as the firewall's library
   (libnftables) couldn't be loaded (restart the computer);
   `service-away` while the security service is away (below: it starts
-  again by itself); else `stopped-often`. It's cleared when the line is
-  ready, and when remote desktop is turned on.
+  again by itself; over once it's back); else `stopped-often`. Stopped,
+  the last reason is kept while it's one of the first three. It's cleared
+  when the line is ready, on Try again, and when remote desktop is turned
+  on.
 - **nft takes a cgroup's number when it's added**, so a path must be
   there then: the rule (`socket cgroupv2 level 5 @remote_line jump
   remote_line_out`, in the output chain) is made with the set empty, and

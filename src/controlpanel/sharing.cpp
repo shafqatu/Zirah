@@ -109,6 +109,15 @@ void SharingStatus::openCast()
     QDBusConnection::sessionBus().asyncCall(m);
 }
 
+void SharingStatus::tryDesktopAgain()
+{
+    // (this person's own shell: it runs their line; the security service then
+    // says it's starting, as the shell tells it)
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), QStringLiteral("TryRemoteDesktopAgain"));
+    QDBusConnection::sessionBus().asyncCall(m);
+}
+
 void SharingStatus::refresh()
 {
     m_remote = callJson(QStringLiteral("Remote")).toMap();

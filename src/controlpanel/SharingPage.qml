@@ -23,6 +23,8 @@ Column {
     readonly property var remote: Sharing.remote || ({})
     readonly property var login: remote.login || ({})
     readonly property var desk: remote.desktop || ({})
+    // Turned on, but its line stopped too often (the shell's linestops)
+    readonly property bool deskStopped: page.desk.on === true && page.desk.stopped === true
     readonly property bool canTurnOn: Sharing.service && !Sharing.strict && !Sharing.busy
     // (the shell's "service-away", and the service not answering: the same words)
     readonly property string waitsForService: qsTr("Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.")
@@ -53,6 +55,7 @@ Column {
     function brief(p, name) {
         if (Sharing.strict) return qsTr("Strict keeps it off")
         if (!p.on) return qsTr("Off")
+        if (name === "desktop" && page.deskStopped) return qsTr("Stopped · still turned on")
         const n = name === "login" ? (p.sessions || []).length : 0
         if (n > 0) return n === 1 ? qsTr("On · 1 connected") : qsTr("On · %1 connected").arg(n)
         return p.until ? qsTr("On until %1").arg(Sharing.clock(p.until)) : qsTr("On")
@@ -354,7 +357,7 @@ Column {
                             text: way.modelData.id === "nearby" ? (Sharing.nearbyMode === "off" ? qsTr("Off") : Sharing.nearbyMode === "everyone" ? qsTr("Everyone, 10 min") : qsTr("Devices you know"))
                                 : way.modelData.id === "cast" ? qsTr("In Quick settings")
                                 : way.built ? page.brief(way.info, way.modelData.id) : qsTr("Coming later")
-                            kind: way.isOn ? "warn" : "none"
+                            kind: way.modelData.id === "desktop" && page.deskStopped ? "bad" : way.isOn ? "warn" : "none"
                         }
                     }
                 }
@@ -599,7 +602,10 @@ Column {
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("See and use this screen from a Mac, a Windows PC or another Linux, with the Zirah Remote app.")
                        color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
                 Item { width: 1; height: 4 }
-                Pill { text: page.status(page.desk, "desktop"); kind: page.desk.on ? "warn" : "none" }
+                // (its line stopped too often: turned on, but nobody reaches it
+                // till Try again; the shell's linestops)
+                Pill { text: page.deskStopped ? qsTr("Stopped · still turned on") : page.status(page.desk, "desktop")
+                       kind: page.deskStopped ? "bad" : page.desk.on ? "warn" : "none" }
             }
             Toggle {
                 id: deskSwitch
@@ -645,8 +651,16 @@ Column {
                       : page.desk.trouble === "firewall" ? qsTr("Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.")
                       : page.desk.trouble === "firewall-library" ? qsTr("Remote desktop couldn’t start: the firewall’s library couldn’t be loaded, and remote desktop starts only behind the firewall. Restart the computer, then turn it off and on again.")
                       : page.desk.trouble === "service-away" ? page.waitsForService
+                      : page.deskStopped && page.desk.owner === Sharing.userName
+                        ? qsTr("Remote desktop stopped 5 times in 10 minutes, so it isn’t started again by itself. It’s still turned on: try again, or turn it off and on.")
                       : qsTr("Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.")
                 color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+            }
+            // (no password: nothing else changes. Only its owner's shell runs its line)
+            Item {
+                visible: page.deskStopped && page.desk.owner === Sharing.userName
+                width: parent.width; height: visible ? tryAgain.implicitHeight + 10 : 0
+                PushButton { id: tryAgain; fontSize: 12; text: qsTr("Try again"); onClicked: Sharing.tryDesktopAgain() }
             }
             // (the canvas board "Zirah Remote": one card, the app's three steps, the paired apps)
             DetailRow {

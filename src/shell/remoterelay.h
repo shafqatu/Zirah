@@ -25,6 +25,8 @@
 #include <QStringList>
 #include <QVariantMap>
 
+#include <algorithm>
+
 namespace remoterelay {
 
 inline bool isName(const QString &s)
@@ -181,3 +183,32 @@ inline QString pathWords(const QString &path)
 }
 
 }   // namespace remoterelay
+
+// A line that stops by itself starts again, but not over and over
+// (remotedesktop.cpp startLine): the 5th start in ten minutes is the last,
+// and the door stays shut after it ("stopped"), still turned on, till Try
+// again in Control Panel (no password: nothing else changes) or it's turned
+// off and on. A line sent away for the security service, or started again for
+// another relay, didn't stop by itself: it isn't counted
+namespace linestops {
+
+constexpr int kMost = 5;            // starts in kWindow
+constexpr qint64 kWindow = 600;     // seconds
+
+// Too many starts at now (those older than ten minutes let go)
+inline bool tooOften(QList<qint64> &starts, qint64 now)
+{
+    starts.erase(std::remove_if(starts.begin(), starts.end(), [now](qint64 t) { return now - t > kWindow; }), starts.end());
+    return starts.size() >= kMost;
+}
+
+// What Control Panel says of a door stopped so (RemoteDoorState's trouble):
+// the last line's reason while it's one to mend, else stopped-often
+// (service-away was the security service's, and it's back by then)
+inline QString stoppedWhy(const QString &last)
+{
+    return last == QLatin1String("user-manager") || last == QLatin1String("firewall") || last == QLatin1String("firewall-library")
+        ? last : QStringLiteral("stopped-often");
+}
+
+}   // namespace linestops

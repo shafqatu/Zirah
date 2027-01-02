@@ -65,6 +65,9 @@ public:
     Q_INVOKABLE void turnOn(const QString &which, const QVariantMap &choices);
     Q_INVOKABLE void turnOff(const QString &which);
     Q_INVOKABLE void keepOn(const QString &which);
+    // Remote desktop stopped, its line having stopped too often: the shell
+    // starts it again (no password: nothing else changes; remotedesktop.h)
+    Q_INVOKABLE void tryDesktopAgain();
     Q_INVOKABLE void disconnect(const QString &session);
     // Zirah Remote: pairing an app (the administrator password; the six
     // numbers show on the screen's own card, never here), stopping it,

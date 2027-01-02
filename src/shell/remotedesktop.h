@@ -78,6 +78,9 @@ public:
     // Pairing: the Pair question's answer; Stop pairing on the numbers' card
     void pairAnswer(const QString &question, bool ok);
     void closePairing();
+    // Control Panel's Try again, for a door whose line stopped too often
+    // (m_stopped): started again, nothing else changed
+    void tryAgain();
     // Ends one connection, or all of them
     Q_INVOKABLE void stop(const QString &id);
     Q_INVOKABLE void stopAll();
@@ -155,9 +158,13 @@ private:
     // "trouble"): user-manager (systemd-run couldn't start the line's scope:
     // the person's own services don't answer), firewall (it couldn't be held
     // there), firewall-library (the library that writes its rules there,
-    // libnftables, couldn't be loaded), stopped-often (5 times in 10 minutes: off until turned on
-    // again); "" while it's open or off
+    // libnftables, couldn't be loaded), stopped-often (5 times in 10 minutes,
+    // none of them for one of those); "" while it's open or off
     QString m_trouble;
+    // Its line stopped too often (linestops, remoterelay.h): not started
+    // again till tryAgain, or till it's turned off and on (RemoteDoorState's
+    // "stopped"; Control Panel says so, and the top bar's Remote isn't lit)
+    bool m_stopped = false;
     void setTrouble(const QString &why);
     void lineSaid(const QByteArray &kind, const QJsonObject &body, QByteArray &rest);
     QJsonArray peers() const;

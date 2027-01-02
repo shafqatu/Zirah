@@ -504,6 +504,7 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()},
             {"away", m_door.value(QLatin1String("away")).toArray()},
             {"trouble", m_desktop.on ? m_door.value(QLatin1String("trouble")).toString() : QString()},
+            {"stopped", m_desktop.on && m_door.value(QLatin1String("stopped")).toBool()},
             // (the relay: as set, what its lookups found, and its link as the line says)
             {"relay", QJsonObject{
                 {"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key},
@@ -975,6 +976,9 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
     if (trouble == QLatin1String("user-manager") || trouble == QLatin1String("firewall") || trouble == QLatin1String("firewall-library")
         || trouble == QLatin1String("stopped-often") || trouble == QLatin1String("service-away"))
         door.insert(QStringLiteral("trouble"), trouble);
+    // (and whether it's stopped for now, its line having stopped too often:
+    // Control Panel offers Try again, and the top bar's Remote isn't lit)
+    if (state.value(QLatin1String("stopped")).toBool()) door.insert(QStringLiteral("stopped"), true);
     const bool relayMoved = relayFromDoor(state.value(QLatin1String("relay")).toObject());
     if (door == m_door && !used && !relayMoved) return;
     m_door = door;
