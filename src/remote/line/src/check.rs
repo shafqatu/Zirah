@@ -1329,11 +1329,17 @@ async fn late_session(
     let _ = jobs.send(job);
     let _ = jobs.send((first + 1, "send", 20_000));
     let word = |n: u32| AT_PRINTER.lock().unwrap().iter().find(|l| l.starts_with(&format!("got {n} "))).cloned();
+    // (both words waited for, in whatever order they come: the next job is
+    // small, and its word reached the shell before the big one's once, on a
+    // loaded machine)
     let mut took = None;
     let until = crate::carry::back::send_wait() * 2 + wait;
-    while t.elapsed() < until && word(first + 1).is_none() {
+    loop {
         if took.is_none() && word(first).is_some() {
             took = Some(t.elapsed());
+        }
+        if (took.is_some() && word(first + 1).is_some()) || t.elapsed() >= until {
+            break;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
@@ -1349,7 +1355,8 @@ async fn late_session(
 /// a clock 60 times shorter (SEND_WAIT 10 s, PRINT_STALL 2 s): a 3 MB file
 /// accepted after 3 "minutes" comes whole; declined, or never answered, it
 /// ends (the latter once SEND_WAIT is over) and the next one still comes;
-/// pages not read for 5 "minutes" are given up at PRINT_STALL, as before
+/// pages not read for 5 "minutes" are given up at PRINT_STALL, as before.
+/// Each case waits for both jobs' words, in whatever order they come
 async fn send_waits(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
     use crate::carry::back;
     let mut out = Vec::new();
