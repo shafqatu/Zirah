@@ -5,18 +5,18 @@
                              [--repo OWNER/NAME] [--base-url URL] [--help-page]
 
 The pages are website/*.html, site.css and site.js, with the top bar and
-the footer from website/parts/ ({{nav}}, {{footer}}) and the list of features
-from website/features.txt ({{features}}). This adds what they show, from where
-it already lives in the repository, so nothing is kept twice:
-  - the site's own pictures from website/pictures/: the desktop in six looks,
-    its parts for the "taken apart" drawing, and what's new;
-  - the lockers picture as WebP (needs cwebp and webpmux, Debian/Homebrew
-    "webp"); the apps' screenshots are the site's own, in website/pictures/;
+the footer from website/parts/ ({{nav}}, {{footer}}), the list of features
+from website/features.txt ({{features}}) and the home page's screenshots from
+website/screenshots.txt ({{screenshot_tabs}}, {{screenshot_panels}}). This adds
+what they show, from where it already lives in the repository, so nothing is
+kept twice:
+  - the site's own pictures from website/pictures/: the screenshots
+    (s-NAME.webp and their thumbnails t-NAME.webp) and the install guide's
+    (i-NAME.webp), real ones of Zirah, made small already;
   - the professor from branding/professor/ (moving, and a still for
-    people who ask for less motion);
-  - app icons from branding/icons/ (Frosted's, and a few from every look),
-    and Zirah Doctor's, made here: his head on its teal tile;
-  - Zirah Doctor's pictures from branding/professor/doctor/;
+    people who ask for less motion; needs webpmux, Debian/Homebrew "webp");
+  - app icons from branding/icons/frosted, and Zirah Doctor's, made here: his
+    head on its teal tile (needs cwebp and dwebp);
   - the logo from branding/ (branding/mark.py: the round shield, and the
     crest with the helmet in front);
   - fonts from usb-maker/ui/fonts/ and website/fonts/ (cut down to the
@@ -63,14 +63,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FONTS = os.path.join(ROOT, "usb-maker/ui/fonts")
 
-# (source, name in img/, width or None to keep it)
-PICTURES = [(f"{HERE}/pictures/locker-day.jpg", "locker-day.webp", None)]
-LOOKS = ("frosted", "glass", "gel", "unix", "gray", "mono")
-# Shown once in every look ("Each icon is drawn six times")
-SIX_TIMES = ("files", "mail", "paint", "passwords", "weather")
 PROFESSOR = [("hello-ink.webp", "professor"), ("waiting-ink.webp", "professor-wait")]
-# The professor as Zirah Doctor (stills): its section on the home page
-DOCTOR = [("hello-ink.webp", "doctor"), ("reads-ink.webp", "doctor-reads")]
 # Icons features.txt may name that build.py makes, not branding/icons/frosted
 MADE_ICONS = ("doctor",)
 
@@ -127,11 +120,6 @@ def pictures(out):
     img = os.path.join(out, "img")
     os.makedirs(img, exist_ok=True)
     cwebp, webpmux = need("cwebp"), need("webpmux")
-    for src, name, width in PICTURES:
-        cmd = [cwebp, "-quiet", "-q", "80", "-m", "6", "-metadata", "none"]
-        if width:
-            cmd += ["-resize", str(width), "0"]
-        run(*cmd, src, "-o", os.path.join(img, name))
     for src, name in PROFESSOR:
         path = os.path.join(ROOT, "branding/professor", src)
         shutil.copyfile(path, os.path.join(img, name + ".webp"))
@@ -148,14 +136,8 @@ def pictures(out):
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-small.svg"), os.path.join(out, "favicon.svg"))
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-metal.svg"), os.path.join(img, "shield-metal.svg"))
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-crest.svg"), os.path.join(img, "crest.svg"))
-    for src, name in DOCTOR:
-        shutil.copyfile(os.path.join(ROOT, "branding/professor/doctor", src), os.path.join(img, name + ".webp"))
     shutil.copytree(os.path.join(ROOT, "branding/icons/frosted"), os.path.join(img, "icons"), dirs_exist_ok=True)
     doctor_icon(os.path.join(img, "icons", "doctor.svg"), cwebp)
-    for look in LOOKS:
-        os.makedirs(os.path.join(img, "six", look))
-        for icon in SIX_TIMES:
-            shutil.copyfile(os.path.join(ROOT, "branding/icons", look, icon + ".svg"), os.path.join(img, "six", look, icon + ".svg"))
 
 
 def doctor_icon(path, cwebp):
@@ -453,14 +435,58 @@ def fingerprints():
 
 # ---- Pages
 
-def icon_matrix():
-    return "".join(f'<img src="img/six/{look}/{icon}.svg" alt="" width="56" height="56" loading="lazy">'
-                   for icon in SIX_TIMES for look in LOOKS)
+# A tab's icon on the home page, from branding/icons/frosted
+SHOT_ICONS = {"looks": "appearance", "ai": "ai", "lockers": "containers", "windows": "installer", "together": "whiteboard",
+              "help": "friend", "safety": "security", "jobs": "jobs", "everyday": "search"}
+
+
+def screenshots():
+    """website/screenshots.txt as the home page's tabs: a button for each, and
+    its panel with the first picture big, its words beside it, and every
+    picture as a thumbnail under it.
+    Each thumbnail is a link to its picture, so without scripts it still shows."""
+    tabs = []
+    with open(os.path.join(HERE, "screenshots.txt")) as f:
+        for number, line in enumerate(f, 1):
+            line = line.strip()
+            if not line or line.startswith("# "):
+                continue
+            parts = [p.strip() for p in line.removeprefix("## ").split(" | ")]
+            if line.startswith("## ") and len(parts) == 4:
+                if not os.path.isfile(os.path.join(ROOT, "branding/icons/frosted", SHOT_ICONS.get(parts[0], "?") + ".svg")):
+                    die(f"screenshots.txt:{number}: the tab {parts[0]} has no icon in SHOT_ICONS")
+                tabs.append((*parts, []))
+            elif not line.startswith("#") and len(parts) == 4 and tabs:
+                for kind in ("s", "t"):
+                    if not os.path.isfile(os.path.join(HERE, "pictures", f"{kind}-{parts[0]}.webp")):
+                        die(f"screenshots.txt:{number}: website/pictures/{kind}-{parts[0]}.webp is missing")
+                tabs[-1][4].append(parts)
+            else:
+                die(f"screenshots.txt:{number}: {line!r} isn't a tab or a picture")
+    e = html.escape
+    bar, panels = [], []
+    for i, (tid, name, heading, about, pics) in enumerate(tabs):
+        first = i == 0
+        chosen = ' aria-selected="true"' if first else ' aria-selected="false" tabindex="-1"'
+        bar.append(f'<button type="button" role="tab" id="tab-{tid}" aria-controls="shots-{tid}"{chosen}>'
+                   f'<img src="img/icons/{SHOT_ICONS[tid]}.svg" alt="" width="24" height="24">{e(name)}</button>')
+        thumbs = ""
+        for j, (pic, title, text, alt) in enumerate(pics):
+            shown = ' aria-current="true"' if j == 0 else ""
+            thumbs += (f'<li><a href="img/s-{pic}.webp" data-title="{e(title)}" data-text="{e(text)}" data-alt="{e(alt)}"{shown}>'
+                       f'<img src="img/t-{pic}.webp" alt="" width="320" height="200" loading="lazy"><span class="sr">{e(title)}</span></a></li>')
+        pic, title, text, alt = pics[0]
+        panels.append(f'<div class="panel" role="tabpanel" id="shots-{tid}" aria-labelledby="tab-{tid}"{"" if first else " hidden"}>'
+                      f'<figure class="shot"><img data-big src="img/s-{pic}.webp" width="1600" height="1000" alt="{e(alt)}" loading="lazy"></figure>'
+                      f'<div class="side"><h3>{e(heading)}</h3><p class="about">{e(about)}</p>'
+                      f'<p class="cap" aria-live="polite"><b data-title>{e(title)}</b> <span data-text>{e(text)}</span></p></div>'
+                      f'<ul class="thumbs" aria-label="{e(heading)}: {len(pics)} pictures">{thumbs}</ul></div>')
+    return "".join(bar), "\n".join(panels)
 
 
 def features():
-    """website/features.txt as the sections of features.html, its side list,
-    and how many there are."""
+    """website/features.txt as the groups of features.html, each a section that
+    opens (one at a time; the first is open), and how many features there are."""
     groups = []
     with open(os.path.join(HERE, "features.txt")) as f:
         for number, line in enumerate(f, 1):
@@ -477,17 +503,18 @@ def features():
             else:
                 die(f"features.txt:{number}: {line!r} isn't a group or a feature")
     e = html.escape
-    body, side = [], []
-    for gid, colour, title, sub, items in groups:
-        side.append(f'<li><a href="#{gid}" style="--c: var(--{colour})">{e(title)}<span>{len(items)}</span></a></li>')
+    body = []
+    for n, (gid, colour, title, sub, items) in enumerate(groups):
         rows = ""
         for icon, name, text, tag in items:
             mark = f" <em>{e(tag)}</em>" if tag else ""
             rows += (f'<li data-tag="{e(tag)}"><img src="img/icons/{icon}.svg" alt="" width="44" height="44" loading="lazy">'
                      f'<div><h3>{e(name)}{mark}</h3><p>{e(text)}</p></div></li>')
-        body.append(f'<section id="{gid}" style="--c: var(--{colour})" aria-labelledby="{gid}-h"><div class="gh"><h2 id="{gid}-h">{e(title)}</h2>'
-                    f'<p>{e(sub)}</p></div><ul>{rows}</ul></section>')
-    return "\n".join(body), "".join(side), sum(len(g[4]) for g in groups)
+        opened = " open" if n == 0 else ""
+        body.append(f'<details class="group" name="groups" id="{gid}" style="--c: var(--{colour})"{opened}>'
+                    f'<summary><span class="gh"><h2>{e(title)}</h2><small>{e(sub)}</small></span><span class="n">{len(items)}</span></summary>'
+                    f'<ul>{rows}</ul></details>')
+    return "\n".join(body), sum(len(g[4]) for g in groups)
 
 
 def part(name):
@@ -546,8 +573,9 @@ def main():
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     fills = {"release_json": f'<script type="application/json" id="release-data">{blob}</script>',
              "repo_url": html.escape(repo_url), "base_url": html.escape(base),
-             "gpg_fpr": gpg, "mldsa_sha256": mldsa, "nav": part("nav"), "footer": part("footer"), "icon_matrix": icon_matrix()}
-    fills["features"], fills["feature_groups"], count = features()
+             "gpg_fpr": gpg, "mldsa_sha256": mldsa, "nav": part("nav"), "footer": part("footer")}
+    fills["screenshot_tabs"], fills["screenshot_panels"] = screenshots()
+    fills["features"], count = features()
     fills["feature_count"] = str(count)
     if a.help_page:
         fills["meeting_point"] = html.escape(meeting_point())

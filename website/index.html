@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zirah: a Linux desktop built from scratch</title>
-<meta name="claude:search" content="Zirah's home page: a free Linux system with a desktop made from scratch. It shows the real desktop in six looks, takes it apart into its layers, compares it with other Linux systems, introduces Zirah Doctor, then goes through what's new, the lockers every app gets, safety, its 43 apps, the professor, updates and languages, with links to the download page and the source on GitHub. A light, colourful product website, like an operating system's landing page.">
+<meta name="claude:search" content="Zirah's home page: a free Linux system with a desktop made from scratch. It opens with a real screenshot, then shows real screenshots of Zirah 0.9.14 in tabs (the six looks, the professor's AI, Lockers for containers and boxes, Windows programs, a shared whiteboard and Chat, help between friends and Zirah Remote, safety, Jobs and Workflows, and every day), three reasons to use it, what's new in 0.9.14, and how to try it from a USB stick. A light, simple product website.">
 <meta name="description" content="Zirah is a free Linux system with a desktop of its own, built from scratch: the bar, the dock, the windows, the settings and 43 apps, in six looks. Every app you add gets its own locker. For PCs and ARM computers.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
@@ -17,625 +17,104 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="site.css">
+<noscript><style>.shots .panel[hidden] { display: grid } .shots .tabs { display: none }</style></noscript>
 </head>
 <body>
 {{nav}}
 
 <main id="main">
 
-<!-- The desktop itself: one real scene, photographed in all six looks -->
-<section class="hero" data-look="frosted" aria-labelledby="top">
+<!-- The name, what it is, and the real desktop -->
+<section class="hero" aria-labelledby="top">
   <div class="wrap">
     <div class="intro">
-      <p class="word top"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail <a href="#why">Why the name</a></span></p>
+      <p class="word top"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail</span></p>
       <a class="pill" href="#new" data-pill>Zirah 0.9.14 is on its way</a>
       <h1 id="top">A Linux desktop, built from scratch</h1>
-      <p class="lead">Most Linux systems borrow their desktop. Zirah drew its own: the bar, the dock, the windows, the settings and 43 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
+      <p class="lead">Zirah drew its own bar, dock, windows, settings and 43 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
       <div class="btns">
-        <a class="btn primary big" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>Download</a>
-        <a class="btn plain big" href="#desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Take it apart</a>
+        <a class="btn primary big" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>Download Zirah <span data-version>0.9.14</span></a>
+        <a class="btn plain big" href="#screenshots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>See the screenshots</a>
       </div>
       <p class="facts"><span>Free and open source</span><span>PCs and ARM computers</span><span>Try it from a USB stick</span></p>
     </div>
     <figure class="desk">
-      <div class="shot"><img data-desk src="img/desk-frosted.webp" width="2000" height="1250" fetchpriority="high" alt="Zirah's desktop in the Frosted look: Files showing a folder of pictures, a calculator in front of it, the top bar and the dock, over pastel pebbles"></div>
-      <div class="lookdock" role="group" aria-label="Change the look">
-        <button type="button" data-look="frosted" aria-pressed="true"><img src="img/thumb-frosted.webp" alt="" width="320" height="200"><span>Frosted</span></button>
-        <button type="button" data-look="glass" aria-pressed="false"><img src="img/thumb-glass.webp" alt="" width="320" height="200"><span>Glass</span></button>
-        <button type="button" data-look="gel" aria-pressed="false"><img src="img/thumb-gel.webp" alt="" width="320" height="200"><span>Gel</span></button>
-        <button type="button" data-look="unix" aria-pressed="false"><img src="img/thumb-unix.webp" alt="" width="320" height="200"><span>Unix Classic</span></button>
-        <button type="button" data-look="gray" aria-pressed="false"><img src="img/thumb-gray.webp" alt="" width="320" height="200"><span>Gray Classic</span></button>
-        <button type="button" data-look="mono" aria-pressed="false"><img src="img/thumb-mono.webp" alt="" width="320" height="200"><span>Mono</span></button>
-      </div>
-      <figcaption data-desk-desc aria-live="polite"><b>Frosted.</b> Soft white glass and pastel light. Where everyone starts.</figcaption>
+      <div class="shot"><img src="img/s-hero.webp" width="1600" height="1000" fetchpriority="high" alt="Zirah's desktop in the Frosted look: Files showing a folder of pictures, the top bar and the dock, over a mountain lake"></div>
     </figure>
   </div>
 </section>
 
-<!-- Why the name: Zirah means armour, and Zirah's crest is one (a round steel shield, the
-     helmet with its mail curtain). The crest is drawn by branding/mark.py (logo-0.9.7), with a
-     number past each of its eight long rays: pointing at a card lights its ray. -->
-<section class="band why" id="why" aria-labelledby="why-h">
-  <div class="wrap">
-    <div class="why-top">
-      <div class="why-txt">
-        <p class="kicker">Why the name</p>
-        <h2 id="why-h">Zirah means armour</h2>
-        <p class="lead">A zirah is made of tens of thousands of small steel rings, each linked to the rings around it. One ring stops nothing. Linked together, they turn a blade. Zirah’s crest is drawn from one: the round steel shield, and the helmet with its curtain of mail.</p>
-        <p class="lead">Zirah keeps you safe the same way. Not with one big wall, but with eight kinds of protection that hold each other up, so if one gives way, the others still hold. They’re the eight long rays of the shield.</p>
-      </div>
-      <figure class="crest"><div aria-hidden="true"><svg viewBox="-16.6 -16.6 133.2 133.2" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="zc-st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EEF2F6"/><stop offset=".45" stop-color="#A7B3C2"/><stop offset="1" stop-color="#5B6676"/></linearGradient><linearGradient id="zc-gun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D2DE"/><stop offset=".35" stop-color="#7C8899"/><stop offset=".7" stop-color="#4A5361"/><stop offset="1" stop-color="#262C36"/></linearGradient><radialGradient id="zc-blu" cx=".46" cy=".44" r=".58"><stop offset="0" stop-color="#B9DBFF"/><stop offset=".2" stop-color="#5FA0FF"/><stop offset=".55" stop-color="#2563EB"/><stop offset=".85" stop-color="#1D3E9E"/><stop offset="1" stop-color="#11265F"/></radialGradient><linearGradient id="zc-bevel" x1=".15" y1=".1" x2=".85" y2=".9"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".55" stop-color="#0B0F16" stop-opacity="0"/><stop offset="1" stop-color="#0B0F16" stop-opacity=".6"/></linearGradient><linearGradient id="zc-recess" x1=".15" y1=".1" x2=".85" y2=".9"><stop offset="0" stop-color="#0B0F16" stop-opacity=".7"/><stop offset=".5" stop-color="#0B0F16" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".55"/></linearGradient><radialGradient id="zc-dome" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#D3DBE5"/><stop offset=".72" stop-color="#7A8698"/><stop offset="1" stop-color="#323A47"/></radialGradient><radialGradient id="zc-gold" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#FFF7D6"/><stop offset=".28" stop-color="#F6D27A"/><stop offset=".7" stop-color="#B8862B"/><stop offset="1" stop-color="#5A3A0A"/></radialGradient><linearGradient id="zc-goldln" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".5" stop-color="#D9A441"/><stop offset="1" stop-color="#7C5212"/></linearGradient><mask id="zc-curtain" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path d="M25.5 55 H74.5 C76.5 67 77.5 77 80 88 C70 93.5 60 96 50 96 C40 96 30 93.5 20 88 C22.5 77 23.5 67 25.5 55 Z" fill="#fff"/></mask><linearGradient id="zc-hdome" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#F5F8FB"/><stop offset=".3" stop-color="#CCD5E0"/><stop offset=".7" stop-color="#717D8F"/><stop offset="1" stop-color="#363E4B"/></linearGradient><linearGradient id="zc-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020306"/><stop offset="1" stop-color="#1C2533"/></linearGradient><linearGradient id="zc-mshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070B" stop-opacity=".05"/><stop offset=".55" stop-color="#05070B" stop-opacity=".12"/><stop offset="1" stop-color="#05070B" stop-opacity=".62"/></linearGradient><linearGradient id="zc-mside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05070B" stop-opacity=".45"/><stop offset=".3" stop-color="#05070B" stop-opacity="0"/><stop offset=".7" stop-color="#05070B" stop-opacity="0"/><stop offset="1" stop-color="#05070B" stop-opacity=".55"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="url(#zc-st)"/><circle cx="50" cy="50" r="47.1" fill="none" stroke="url(#zc-bevel)" stroke-width="1.6"/><circle cx="58.68" cy="6.36" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="74.72" cy="13.00" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="87.00" cy="25.28" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="93.64" cy="41.32" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="93.64" cy="58.68" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="87.00" cy="74.72" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="74.72" cy="87.00" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="58.68" cy="93.64" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="41.32" cy="93.64" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="25.28" cy="87.00" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="13.00" cy="74.72" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="6.36" cy="58.68" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="6.36" cy="41.32" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="13.00" cy="25.28" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="25.28" cy="13.00" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="41.32" cy="6.36" r="1.15" fill="url(#zc-gold)" stroke="#1B2029" stroke-opacity=".5" stroke-width=".3"/><circle cx="50" cy="50" r="41.3" fill="none" stroke="url(#zc-recess)" stroke-width="1"/><circle cx="50" cy="50" r="40.6" fill="url(#zc-gun)"/><circle cx="50" cy="50" r="39.1" fill="none" stroke="url(#zc-goldln)" stroke-width="1.2"/><circle cx="50" cy="50" r="37.5" fill="url(#zc-blu)"/><circle cx="50" cy="50" r="36.95" fill="none" stroke="url(#zc-recess)" stroke-width="1.1" stroke-opacity=".8"/><path d="M60.52 24.59 L50.95 40.65 L52.87 43.07 Z" fill="#F6F7F8"/><path d="M60.52 24.59 L55.94 42.72 L52.87 43.07 Z" fill="#8A93A0"/><path d="M75.41 39.48 L57.28 44.06 L56.93 47.13 Z" fill="#FDFDFD"/><path d="M75.41 39.48 L59.35 49.05 L56.93 47.13 Z" fill="#838D9A"/><path d="M75.41 60.52 L59.35 50.95 L56.93 52.87 Z" fill="#E0E2E6"/><path d="M75.41 60.52 L57.28 55.94 L56.93 52.87 Z" fill="#A0A7B2"/><path d="M60.52 75.41 L55.94 57.28 L52.87 56.93 Z" fill="#B1B6BF"/><path d="M60.52 75.41 L50.95 59.35 L52.87 56.93 Z" fill="#D0D3D9"/><path d="M39.48 75.41 L49.05 59.35 L47.13 56.93 Z" fill="#8A93A0"/><path d="M39.48 75.41 L44.06 57.28 L47.13 56.93 Z" fill="#F6F7F8"/><path d="M24.59 60.52 L42.72 55.94 L43.07 52.87 Z" fill="#838D9A"/><path d="M24.59 60.52 L40.65 50.95 L43.07 52.87 Z" fill="#FDFDFD"/><path d="M24.59 39.48 L40.65 49.05 L43.07 47.13 Z" fill="#A0A7B2"/><path d="M24.59 39.48 L42.72 44.06 L43.07 47.13 Z" fill="#E0E2E6"/><path d="M39.48 24.59 L44.06 42.72 L47.13 43.07 Z" fill="#D0D3D9"/><path d="M39.48 24.59 L49.05 40.65 L47.13 43.07 Z" fill="#B1B6BF"/><path d="M50.00 15.00 L45.90 41.00 L50.00 42.50 Z" fill="#E6E8EB"/><path d="M50.00 15.00 L54.10 41.00 L50.00 42.50 Z" fill="#9BA2AD"/><path d="M74.75 25.25 L53.46 40.74 L55.30 44.70 Z" fill="#FEFEFE"/><path d="M74.75 25.25 L59.26 46.54 L55.30 44.70 Z" fill="#828B99"/><path d="M85.00 50.00 L59.00 45.90 L57.50 50.00 Z" fill="#F2F3F5"/><path d="M85.00 50.00 L59.00 54.10 L57.50 50.00 Z" fill="#8E96A3"/><path d="M74.75 74.75 L59.26 53.46 L55.30 55.30 Z" fill="#C9CDD3"/><path d="M74.75 74.75 L53.46 59.26 L55.30 55.30 Z" fill="#B7BDC5"/><path d="M50.00 85.00 L54.10 59.00 L50.00 57.50 Z" fill="#9BA2AD"/><path d="M50.00 85.00 L45.90 59.00 L50.00 57.50 Z" fill="#E6E8EB"/><path d="M25.25 74.75 L46.54 59.26 L44.70 55.30 Z" fill="#828B99"/><path d="M25.25 74.75 L40.74 53.46 L44.70 55.30 Z" fill="#FEFEFE"/><path d="M15.00 50.00 L41.00 54.10 L42.50 50.00 Z" fill="#8E96A3"/><path d="M15.00 50.00 L41.00 45.90 L42.50 50.00 Z" fill="#F2F3F5"/><path d="M25.25 25.25 L40.74 46.54 L44.70 44.70 Z" fill="#B7BDC5"/><path d="M25.25 25.25 L46.54 40.74 L44.70 44.70 Z" fill="#C9CDD3"/><g class="zc-ray r1"><path d="M50.00 15.00 L54.10 41.00 L45.90 41.00 Z"/><path d="M50.00 15.00 L45.90 41.00 L50.00 42.50 Z" fill="#fff" fill-opacity=".38"/></g><g class="zc-ray r2"><path d="M74.75 25.25 L59.26 46.54 L53.46 40.74 Z"/><path d="M74.75 25.25 L53.46 40.74 L55.30 44.70 Z" fill="#fff" fill-opacity=".38"/></g><g class="zc-ray r3"><path d="M85.00 50.00 L59.00 54.10 L59.00 45.90 Z"/><path d="M85.00 50.00 L59.00 45.90 L57.50 50.00 Z" fill="#fff" fill-opacity=".38"/></g><g class="zc-ray r4"><path d="M74.75 74.75 L53.46 59.26 L59.26 53.46 Z"/><path d="M74.75 74.75 L59.26 53.46 L55.30 55.30 Z" fill="#fff" fill-opacity=".38"/></g><g class="zc-ray r5"><path d="M50.00 85.00 L45.90 59.00 L54.10 59.00 Z"/><path d="M50.00 85.00 L45.90 59.00 L50.00 57.50 Z" fill="#fff" fill-opacity=".38"/></g><g class="zc-ray r6"><path d="M25.25 74.75 L40.74 53.46 L46.54 59.26 Z"/><path d="M25.25 74.75 L40.74 53.46 L44.70 55.30 Z" fill="#fff" fill-opacity=".38"/></g><g class="zc-ray r7"><path d="M15.00 50.00 L41.00 45.90 L41.00 54.10 Z"/><path d="M15.00 50.00 L41.00 45.90 L42.50 50.00 Z" fill="#fff" fill-opacity=".38"/></g><g class="zc-ray r8"><path d="M25.25 25.25 L46.54 40.74 L40.74 46.54 Z"/><path d="M25.25 25.25 L46.54 40.74 L44.70 44.70 Z" fill="#fff" fill-opacity=".38"/></g><circle cx="50" cy="50" r="48" fill="none" stroke="#1B2029" stroke-opacity="0.55" stroke-width="1.2"/><g transform="translate(19 7) scale(.62)"><path d="M50 3.5 L52.3 15 H47.7 Z" fill="url(#zc-hdome)" stroke="#1B2029" stroke-width=".8"/><circle cx="50" cy="3.2" r="2.3" fill="url(#zc-gold)" stroke="#1B2029" stroke-width=".6"/><path d="M25.5 55 H74.5 C76.5 67 77.5 77 80 88 C70 93.5 60 96 50 96 C40 96 30 93.5 20 88 C22.5 77 23.5 67 25.5 55 Z" fill="#232A35"/><g fill="none" stroke="#C6D0DC" stroke-width="1.05" mask="url(#zc-curtain)"><circle cx="21" cy="54" r="2.7"/><circle cx="28" cy="54" r="2.7"/><circle cx="35" cy="54" r="2.7"/><circle cx="42" cy="54" r="2.7"/><circle cx="49" cy="54" r="2.7"/><circle cx="56" cy="54" r="2.7"/><circle cx="63" cy="54" r="2.7"/><circle cx="70" cy="54" r="2.7"/><circle cx="77" cy="54" r="2.7"/><circle cx="84" cy="54" r="2.7"/><circle cx="17.5" cy="57" r="2.7"/><circle cx="24.5" cy="57" r="2.7"/><circle cx="31.5" cy="57" r="2.7"/><circle cx="38.5" cy="57" r="2.7"/><circle cx="45.5" cy="57" r="2.7"/><circle cx="52.5" cy="57" r="2.7"/><circle cx="59.5" cy="57" r="2.7"/><circle cx="66.5" cy="57" r="2.7"/><circle cx="73.5" cy="57" r="2.7"/><circle cx="80.5" cy="57" r="2.7"/><circle cx="21" cy="60" r="2.7"/><circle cx="28" cy="60" r="2.7"/><circle cx="35" cy="60" r="2.7"/><circle cx="42" cy="60" r="2.7"/><circle cx="49" cy="60" r="2.7"/><circle cx="56" cy="60" r="2.7"/><circle cx="63" cy="60" r="2.7"/><circle cx="70" cy="60" r="2.7"/><circle cx="77" cy="60" r="2.7"/><circle cx="84" cy="60" r="2.7"/><circle cx="17.5" cy="63" r="2.7"/><circle cx="24.5" cy="63" r="2.7"/><circle cx="31.5" cy="63" r="2.7"/><circle cx="38.5" cy="63" r="2.7"/><circle cx="45.5" cy="63" r="2.7"/><circle cx="52.5" cy="63" r="2.7"/><circle cx="59.5" cy="63" r="2.7"/><circle cx="66.5" cy="63" r="2.7"/><circle cx="73.5" cy="63" r="2.7"/><circle cx="80.5" cy="63" r="2.7"/><circle cx="21" cy="66" r="2.7"/><circle cx="28" cy="66" r="2.7"/><circle cx="35" cy="66" r="2.7"/><circle cx="42" cy="66" r="2.7"/><circle cx="49" cy="66" r="2.7"/><circle cx="56" cy="66" r="2.7"/><circle cx="63" cy="66" r="2.7"/><circle cx="70" cy="66" r="2.7"/><circle cx="77" cy="66" r="2.7"/><circle cx="84" cy="66" r="2.7"/><circle cx="17.5" cy="69" r="2.7"/><circle cx="24.5" cy="69" r="2.7"/><circle cx="31.5" cy="69" r="2.7"/><circle cx="38.5" cy="69" r="2.7"/><circle cx="45.5" cy="69" r="2.7"/><circle cx="52.5" cy="69" r="2.7"/><circle cx="59.5" cy="69" r="2.7"/><circle cx="66.5" cy="69" r="2.7"/><circle cx="73.5" cy="69" r="2.7"/><circle cx="80.5" cy="69" r="2.7"/><circle cx="21" cy="72" r="2.7"/><circle cx="28" cy="72" r="2.7"/><circle cx="35" cy="72" r="2.7"/><circle cx="42" cy="72" r="2.7"/><circle cx="49" cy="72" r="2.7"/><circle cx="56" cy="72" r="2.7"/><circle cx="63" cy="72" r="2.7"/><circle cx="70" cy="72" r="2.7"/><circle cx="77" cy="72" r="2.7"/><circle cx="84" cy="72" r="2.7"/><circle cx="17.5" cy="75" r="2.7"/><circle cx="24.5" cy="75" r="2.7"/><circle cx="31.5" cy="75" r="2.7"/><circle cx="38.5" cy="75" r="2.7"/><circle cx="45.5" cy="75" r="2.7"/><circle cx="52.5" cy="75" r="2.7"/><circle cx="59.5" cy="75" r="2.7"/><circle cx="66.5" cy="75" r="2.7"/><circle cx="73.5" cy="75" r="2.7"/><circle cx="80.5" cy="75" r="2.7"/><circle cx="21" cy="78" r="2.7"/><circle cx="28" cy="78" r="2.7"/><circle cx="35" cy="78" r="2.7"/><circle cx="42" cy="78" r="2.7"/><circle cx="49" cy="78" r="2.7"/><circle cx="56" cy="78" r="2.7"/><circle cx="63" cy="78" r="2.7"/><circle cx="70" cy="78" r="2.7"/><circle cx="77" cy="78" r="2.7"/><circle cx="84" cy="78" r="2.7"/><circle cx="17.5" cy="81" r="2.7"/><circle cx="24.5" cy="81" r="2.7"/><circle cx="31.5" cy="81" r="2.7"/><circle cx="38.5" cy="81" r="2.7"/><circle cx="45.5" cy="81" r="2.7"/><circle cx="52.5" cy="81" r="2.7"/><circle cx="59.5" cy="81" r="2.7"/><circle cx="66.5" cy="81" r="2.7"/><circle cx="73.5" cy="81" r="2.7"/><circle cx="80.5" cy="81" r="2.7"/><circle cx="21" cy="84" r="2.7"/><circle cx="28" cy="84" r="2.7"/><circle cx="35" cy="84" r="2.7"/><circle cx="42" cy="84" r="2.7"/><circle cx="49" cy="84" r="2.7"/><circle cx="56" cy="84" r="2.7"/><circle cx="63" cy="84" r="2.7"/><circle cx="70" cy="84" r="2.7"/><circle cx="77" cy="84" r="2.7"/><circle cx="84" cy="84" r="2.7"/><circle cx="17.5" cy="87" r="2.7"/><circle cx="24.5" cy="87" r="2.7"/><circle cx="31.5" cy="87" r="2.7"/><circle cx="38.5" cy="87" r="2.7"/><circle cx="45.5" cy="87" r="2.7"/><circle cx="52.5" cy="87" r="2.7"/><circle cx="59.5" cy="87" r="2.7"/><circle cx="66.5" cy="87" r="2.7"/><circle cx="73.5" cy="87" r="2.7"/><circle cx="80.5" cy="87" r="2.7"/><circle cx="21" cy="90" r="2.7"/><circle cx="28" cy="90" r="2.7"/><circle cx="35" cy="90" r="2.7"/><circle cx="42" cy="90" r="2.7"/><circle cx="49" cy="90" r="2.7"/><circle cx="56" cy="90" r="2.7"/><circle cx="63" cy="90" r="2.7"/><circle cx="70" cy="90" r="2.7"/><circle cx="77" cy="90" r="2.7"/><circle cx="84" cy="90" r="2.7"/><circle cx="17.5" cy="93" r="2.7"/><circle cx="24.5" cy="93" r="2.7"/><circle cx="31.5" cy="93" r="2.7"/><circle cx="38.5" cy="93" r="2.7"/><circle cx="45.5" cy="93" r="2.7"/><circle cx="52.5" cy="93" r="2.7"/><circle cx="59.5" cy="93" r="2.7"/><circle cx="66.5" cy="93" r="2.7"/><circle cx="73.5" cy="93" r="2.7"/><circle cx="80.5" cy="93" r="2.7"/><circle cx="21" cy="96" r="2.7"/><circle cx="28" cy="96" r="2.7"/><circle cx="35" cy="96" r="2.7"/><circle cx="42" cy="96" r="2.7"/><circle cx="49" cy="96" r="2.7"/><circle cx="56" cy="96" r="2.7"/><circle cx="63" cy="96" r="2.7"/><circle cx="70" cy="96" r="2.7"/><circle cx="77" cy="96" r="2.7"/><circle cx="84" cy="96" r="2.7"/><circle cx="17.5" cy="99" r="2.7"/><circle cx="24.5" cy="99" r="2.7"/><circle cx="31.5" cy="99" r="2.7"/><circle cx="38.5" cy="99" r="2.7"/><circle cx="45.5" cy="99" r="2.7"/><circle cx="52.5" cy="99" r="2.7"/><circle cx="59.5" cy="99" r="2.7"/><circle cx="66.5" cy="99" r="2.7"/><circle cx="73.5" cy="99" r="2.7"/><circle cx="80.5" cy="99" r="2.7"/></g><path d="M25.5 55 H74.5 C76.5 67 77.5 77 80 88 C70 93.5 60 96 50 96 C40 96 30 93.5 20 88 C22.5 77 23.5 67 25.5 55 Z" fill="url(#zc-mshade)"/><path d="M25.5 55 H74.5 C76.5 67 77.5 77 80 88 C70 93.5 60 96 50 96 C40 96 30 93.5 20 88 C22.5 77 23.5 67 25.5 55 Z" fill="url(#zc-mside)"/><path d="M25.5 55 H74.5 C76.5 67 77.5 77 80 88 C70 93.5 60 96 50 96 C40 96 30 93.5 20 88 C22.5 77 23.5 67 25.5 55 Z" fill="none" stroke="#1B2029" stroke-width="1.5"/><circle cx="80.00" cy="89.20" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="75.00" cy="91.70" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="70.00" cy="93.72" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="65.00" cy="95.26" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="60.00" cy="96.35" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="55.00" cy="96.99" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="50.00" cy="97.20" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="45.00" cy="96.99" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="40.00" cy="96.35" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="35.00" cy="95.26" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="30.00" cy="93.72" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="25.00" cy="91.70" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><circle cx="20.00" cy="89.20" r="1.9" fill="none" stroke="#E2B04F" stroke-width="1.1"/><path d="M31.5 56 H46 C45.6 60.4 43 62.6 38.8 62.6 C34.6 62.6 32 60.4 31.5 56 Z" fill="url(#zc-eye)"/><path d="M54 56 H68.5 C68 60.4 65.4 62.6 61.2 62.6 C57 62.6 54.4 60.4 54 56 Z" fill="url(#zc-eye)"/><path d="M50 15 C61 21 73 28 75 47 V52 H25 V47 C27 28 39 21 50 15 Z" fill="url(#zc-hdome)" stroke="#1B2029" stroke-width="1.5"/><path d="M50 16.5 C44 24 40 34 38.5 47.5 M50 16.5 C56 24 60 34 61.5 47.5" fill="none" stroke="#1B2029" stroke-opacity=".3" stroke-width=".9"/><path d="M48.6 17.5 C42.8 25 38.8 34.5 37.2 47.5" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width=".7"/><path d="M43.5 21.5 C36.5 27.5 32.2 35.5 30.6 45" fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="50" cy="15.6" rx="4.4" ry="2.2" fill="url(#zc-gold)" stroke="#1B2029" stroke-width=".7"/><rect x="22.5" y="47.5" width="55" height="8.5" rx="2.5" fill="url(#zc-goldln)" stroke="#1B2029" stroke-width="1.1"/><path d="M24.5 49.2 H75.5" stroke="#FFFFFF" stroke-opacity=".45" stroke-width=".8" stroke-linecap="round"/><circle cx="28" cy="51.9" r="1.35" fill="url(#zc-dome)" stroke="#1B2029" stroke-opacity=".6" stroke-width=".4"/><circle cx="36" cy="51.9" r="1.35" fill="url(#zc-dome)" stroke="#1B2029" stroke-opacity=".6" stroke-width=".4"/><circle cx="64" cy="51.9" r="1.35" fill="url(#zc-dome)" stroke="#1B2029" stroke-opacity=".6" stroke-width=".4"/><circle cx="72" cy="51.9" r="1.35" fill="url(#zc-dome)" stroke="#1B2029" stroke-opacity=".6" stroke-width=".4"/><path d="M48 31 H52 V67.5 C55.2 70 55.2 74.8 50 78.6 C44.8 74.8 44.8 70 48 67.5 Z" fill="url(#zc-st)" stroke="#1B2029" stroke-width=".9"/><path d="M49.2 33 V67" stroke="#FFFFFF" stroke-opacity=".6" stroke-width=".7"/><path d="M50 22 C54 26 54.5 31 50 35 C45.5 31 46 26 50 22 Z" fill="url(#zc-gold)" stroke="#1B2029" stroke-width=".7"/></g><g class="zc-n r1"><circle cx="50.00" cy="-8.50" r="6.6"/><text x="50.00" y="-6.05">1</text></g><g class="zc-n r2"><circle cx="91.37" cy="8.63" r="6.6"/><text x="91.37" y="11.08">2</text></g><g class="zc-n r3"><circle cx="108.50" cy="50.00" r="6.6"/><text x="108.50" y="52.45">3</text></g><g class="zc-n r4"><circle cx="91.37" cy="91.37" r="6.6"/><text x="91.37" y="93.82">4</text></g><g class="zc-n r5"><circle cx="50.00" cy="108.50" r="6.6"/><text x="50.00" y="110.95">5</text></g><g class="zc-n r6"><circle cx="8.63" cy="91.37" r="6.6"/><text x="8.63" y="93.82">6</text></g><g class="zc-n r7"><circle cx="-8.50" cy="50.00" r="6.6"/><text x="-8.50" y="52.45">7</text></g><g class="zc-n r8"><circle cx="8.63" cy="8.63" r="6.6"/><text x="8.63" y="11.08">8</text></g></svg></div><figcaption>Zirah’s crest</figcaption></figure>
-    </div>
-    <ol class="rings">
-      <li style="--c: var(--violet)"><span class="ring" aria-hidden="true">1</span><h3>Signed twice, once post-quantum</h3><p>Every release, update and add-on carries two signatures, and both must hold before anything is written. The second is ML-DSA, the post-quantum standard, made to hold even against quantum computers.</p><p class="how">Ed25519 + ML-DSA-65</p><a href="download.html#check">Check a download yourself</a></li>
-      <li style="--c: var(--blue)"><span class="ring" aria-hidden="true">2</span><h3>Always strong, with two copies of the system</h3><p>The system is read-only, kept in two copies, A and B, and checked at every start. An update goes into the copy you’re not using. If it doesn’t start, the computer goes back by itself.</p><p class="how">A/B system images · dm-verity</p><a href="#updates">Updates you can take back</a></li>
-      <li style="--c: var(--teal)"><span class="ring" aria-hidden="true">3</span><h3>Unknown apps stay in lockers</h3><p>Windows programs, Linux packages from any website and Store apps run in lockers, walled off from the rest. A file you don’t trust can run just once, in a locker that’s thrown away.</p><p class="how">Containers without administrator rights</p><a href="#lockers">Open any app</a></li>
-      <li style="--c: var(--gold)"><span class="ring" aria-hidden="true">4</span><h3>A disk only Zirah can open</h3><p>Your disk is encrypted. The security chip opens it only for Zirah’s own signed system with Secure Boot on, so a stick or another system can’t read it. You keep a recovery key, and Strict adds a PIN.</p><p class="how">LUKS2 · TPM 2.0 · Secure Boot</p><a href="#security">Standard or Strict</a></li>
-      <li style="--c: var(--sky)"><span class="ring" aria-hidden="true">5</span><h3>Windows programs ask before going online</h3><p>The firewall shuts out every connection from outside. A Windows program asks before it goes online, and in Strict every app asks. Network Monitor shows where each one went.</p><p class="how">nftables · OpenSnitch’s engine</p><a href="#security">Apps that ask first</a></li>
-      <li style="--c: var(--pink)"><span class="ring" aria-hidden="true">6</span><h3>Your screen and keys stay yours</h3><p>Apps can’t photograph your screen or press keys for you. An app that wants to share the screen has to ask. A new USB keyboard has to be allowed first, and the top bar lights up while the camera or microphone is on.</p><p class="how">Wayland with a gate · USBGuard</p><a href="#security">Camera, microphone and USB</a></li>
-      <li style="--c: var(--orange)"><span class="ring" aria-hidden="true">7</span><h3>Documents open behind walls</h3><p>PDFs and pictures open in sealed readers that can’t go online, so a booby-trapped file has nowhere to go, and videos play behind walls of their own. Check any file, folder or stick for viruses whenever you like.</p><p class="how">AppArmor · Landlock · seccomp</p><a href="features.html#safety">Every safety feature</a></li>
-      <li style="--c: var(--green)"><span class="ring" aria-hidden="true">8</span><h3>Nothing sent about you</h3><p>No telemetry and no account. Passwords stay on your computer, the AI never goes online, names are looked up encrypted where the network allows, and each Wi-Fi network sees a different address. A problem report goes only if you say yes.</p><p class="how">Private by default</p><a href="privacy.html">Zirah and your privacy</a></li>
-    </ol>
-    <p class="why-end">Each ring is simple on its own. Linked, they’re Zirah.</p>
-    <!-- Not a ninth ring (the shield has eight rays): the Doctor is the one who checks the rings,
-         reading the real settings behind most of them (it does not check the lockers) -->
-    <a class="card why-doc" href="#doctor"><img src="img/icons/doctor.svg" alt="" width="56" height="56" loading="lazy"><span><b>And Zirah Doctor checks them</b><small>It reads the real settings behind the rings, from the firewall to Secure Boot, and tells you if one has come open.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
-  </div>
-</section>
-
-<!-- The same screenshot, cut into the parts Zirah draws -->
-<section class="band" id="desktop" aria-labelledby="desk-h">
+<!-- Real screenshots of 0.9.14, a tab for each part of Zirah (website/screenshots.txt) -->
+<section class="band shots" id="screenshots" aria-labelledby="shots-h">
   <div class="wrap">
     <div class="head mid">
-      <h2 id="desk-h">Not another distro with a new wallpaper</h2>
-      <p class="lead">A new Linux system usually takes a desktop somebody else made and changes its colours. Zirah wrote the desktop itself. Here's the picture above again, in pieces.</p>
+      <h2 id="shots-h">See it before you try it</h2>
+      <p class="lead">Real screenshots of Zirah 0.9.14, with made-up people and files.</p>
     </div>
-    <div class="apart-wrap">
-      <div class="stage" data-stage>
-        <div class="stack apart" data-stack>
-          <div class="layer l1" data-layer="1">
-            <img src="img/crest.svg" alt="" width="120" height="120">
-            <b>Linux · Debian 13</b><span>Wayfire · Qt 6</span>
-          </div>
-          <div class="layer l2" data-layer="2"><img src="img/part-wall.webp" alt="" width="1440" height="900" loading="lazy"><img class="icons" src="img/part-icons.webp" alt="" width="148" height="400" loading="lazy"></div>
-          <div class="layer l3" data-layer="3"><img class="pbar" src="img/part-bar.webp" alt="" width="2880" height="68" loading="lazy"><img class="pdock" src="img/part-dock.webp" alt="" width="1454" height="126" loading="lazy"></div>
-          <div class="layer l4" data-layer="4"><img class="pfiles" src="img/part-files.webp" alt="" width="1640" height="1018" loading="lazy"><img class="pcalc" src="img/part-calculator.webp" alt="" width="720" height="1280" loading="lazy"></div>
-        </div>
-      </div>
-      <div class="legend">
-        <ol reversed>
-          <li data-for="4" style="--c: var(--coral)"><b>Windows and apps</b><span>The frames, the buttons and the apps in them. The lists, menus, sliders and dialogs are Zirah's own too.</span></li>
-          <li data-for="3" style="--c: var(--violet)"><b>The bar, the dock and the panels</b><span>Search, Quick settings, notifications, the calendar and every question Zirah asks you.</span></li>
-          <li data-for="2" style="--c: var(--teal)"><b>The desktop</b><span>Its icons and its pictures, some of them from Zirah's own 3D renderer.</span></li>
-          <li data-for="1" style="--c: var(--steel)"><b>What it stands on</b><span>The Linux kernel and Debian's packages. Wayfire puts windows on the screen, with five plug-ins written for Zirah.</span></li>
-        </ol>
-        <button class="btn plain" type="button" data-apart hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg><span>Put it together</span></button>
-      </div>
-    </div>
-
-    <div class="proof">
-      <figure class="tile lilac icons6">
-        <div class="matrix" aria-hidden="true">{{icon_matrix}}</div>
-        <figcaption><h3>Each icon is drawn six times</h3><p>88 icons, and one of each for every look. In Mono they're made of black and white dots.</p></figcaption>
-      </figure>
-      <figure class="tile peach papers">
-        <div class="fan" aria-hidden="true"><img src="img/paper-swirl.webp" alt="" width="640" height="400" loading="lazy"><img src="img/paper-veil.webp" alt="" width="640" height="400" loading="lazy"><img src="img/paper-droplets.webp" alt="" width="640" height="400" loading="lazy"></div>
-        <figcaption><h3>Its own pictures</h3><p>Each look comes with three 3D scenes from Zirah's renderer, and three photographs.</p></figcaption>
-      </figure>
-      <figure class="tile sky locks">
-        <img src="img/lock.webp" width="1100" height="1009" loading="lazy" alt="The sign-in screen: Zirah's crest, a helmet on a round shield, and its name above a large clock, and a card with Alex, a password field and Sign in">
-        <figcaption><h3>From the first screen on</h3><p>The start-up picture, the sign-in and the lock screen are part of it too.</p></figcaption>
-      </figure>
-      <div class="tile mint code">
-        <h3>Over 860,000 lines of its own code</h3>
-        <div class="split" role="img" aria-label="About 584,000 lines of C++ and 285,000 lines of QML"><i style="flex:584">C++<b>584,000</b></i><i style="flex:285">QML<b>285,000</b></i></div>
-        <p>QML is what draws the screens. All of it is open, and you can <a href="{{repo_url}}">read it on GitHub</a>.</p>
-      </div>
-    </div>
-
-    <div class="versus">
-      <h3>What that changes</h3>
-      <table class="stack-sm">
-        <thead><tr><td></td><th scope="col">Most Linux systems</th><th scope="col"><img src="img/shield.svg" alt="" width="22" height="22">Zirah</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">The desktop</th><td data-l="Most Linux systems">GNOME, KDE Plasma or another shared one, with new colours</td><td data-l="Zirah">Its own, written for it</td></tr>
-          <tr><th scope="row">Everyday apps</th><td data-l="Most Linux systems">A mix from different projects, each with its own ways</td><td data-l="Zirah">43 of its own, and they all work alike</td></tr>
-          <tr><th scope="row">Changing the look</th><td data-l="Most Linux systems">A theme that some apps follow</td><td data-l="Zirah">Six complete looks that all its own apps follow</td></tr>
-          <tr><th scope="row">An app from a website</th><td data-l="Most Linux systems">Goes into the system, often from a terminal</td><td data-l="Zirah">Opens with a double-click and gets its own locker</td></tr>
-          <tr><th scope="row">A Windows program</th><td data-l="Most Linux systems">Needs extra tools, set up by hand</td><td data-l="Zirah">Many install and run like any other app</td></tr>
-          <tr><th scope="row">An update that goes wrong</th><td data-l="Most Linux systems">Repair it yourself, often from a terminal</td><td data-l="Zirah">The computer starts the version before, by itself</td></tr>
-        </tbody>
-      </table>
-      <p class="small muted">Some things Zirah leaves to those who do them best: security fixes come from Debian, Firefox is still Firefox, and Zirah Office edits with LibreOffice.</p>
-    </div>
+    <div class="tabs" role="tablist" aria-label="Parts of Zirah">{{screenshot_tabs}}</div>
+{{screenshot_panels}}
   </div>
 </section>
 
-<!-- The little things of the desktop -->
-<section class="band tint-sky" aria-labelledby="ways-h">
+<!-- Why Zirah, in three cards -->
+<section class="band tint-lilac" id="why" aria-labelledby="why-h">
   <div class="wrap">
-    <div class="head">
-      <h2 id="ways-h">You don't have to learn it first</h2>
-      <p class="lead">One place to search, one place for settings, and somebody to ask.</p>
-    </div>
-    <div class="bento">
-      <article class="card w7">
-        <img class="pic" src="img/search.webp" width="1500" height="880" loading="lazy" alt="Search with “cal” typed: Calculator on top, then Calendar, Nearby Share and Camera, three settings, and a search in Mail">
-        <h3>One box finds everything</h3><p>Press Super and type. Apps, settings, files and what's written in them, or a sum. The list of your files never leaves the computer.</p>
+    <div class="head mid"><h2 id="why-h">Safe, easy, and its own</h2></div>
+    <div class="three">
+      <article class="card" style="--c: var(--blue)">
+        <img src="img/icons/appearance.svg" alt="" width="56" height="56" loading="lazy">
+        <h3>Built from scratch</h3>
+        <ul class="dots"><li>Six looks, from clear glass to the classics</li><li>43 apps, made to work alike</li><li>Every setting in one Control Panel</li></ul>
       </article>
-      <article class="card w5">
-        <img class="pic" src="img/tour.webp" width="1160" height="1000" loading="lazy" alt="A drawn professor waving: “Hello, Alex. Shall I show you around? Five small things, about a minute.”">
-        <h3>A professor shows you around</h3><p>Five small things in about a minute. He points, you click. Later he tells you in plain words when something needs you.</p>
+      <article class="card" style="--c: var(--green)">
+        <img src="img/icons/security.svg" alt="" width="56" height="56" loading="lazy">
+        <h3>Safe without effort</h3>
+        <ul class="dots"><li>Every app in a locker of its own</li><li>Nothing goes online without asking</li><li>A disk only Zirah can open</li><li>Updates you can take back</li></ul>
       </article>
-      <article class="card w7">
-        <img class="pic" src="img/shortcuts.webp" width="1180" height="556" loading="lazy" alt="A drawing of a keyboard with a picture on each key that does something with Super">
-        <h3>Hold Super to see every shortcut</h3><p>Zirah draws your keyboard, with what each key does right on the key.</p>
-      </article>
-      <article class="card w5">
-        <img class="pic" src="img/control-panel.webp" width="1600" height="1061" loading="lazy" alt="Control Panel: a page of colourful icons, from Appearance and Wallpaper to Displays, Sound and Network">
-        <h3>Every setting in one Control Panel</h3><p>54 pages, each with a picture and plain words. Type “text size” and you're there.</p>
-      </article>
-      <article class="card w12 keys">
-        <div class="caps" aria-hidden="true"><kbd>⌘</kbd><kbd>C</kbd><i></i><svg viewBox="0 0 120 84"><rect x="3" y="3" width="114" height="78" rx="12"/><circle cx="38" cy="46" r="6"/><circle cx="60" cy="34" r="6"/><circle cx="82" cy="46" r="6"/><path d="M38 34V20m-5 5 5-5 5 5M60 22V10m-5 5 5-5 5 5M82 34V20m-5 5 5-5 5 5"/></svg></div>
-        <div><h3>Coming from a Mac?</h3><p>Plug in an Apple keyboard and ⌘C copies, ⌘Space searches and ⌘Tab switches, as your hands expect. Swipes with three or four fingers work on any touchpad.</p></div>
+      <article class="card" style="--c: var(--violet)">
+        <img src="img/icons/help.svg" alt="" width="56" height="56" loading="lazy">
+        <h3>Easy from the first day</h3>
+        <ul class="dots"><li>One box finds everything</li><li>Zirah Doctor looks your computer over</li><li>An AI that never goes online</li><li>At home in 35 languages</li></ul>
       </article>
     </div>
+    <p class="more"><a href="features.html">See every feature <span aria-hidden="true">→</span></a></p>
   </div>
 </section>
 
-<!-- Zirah Doctor (0.9.7): the professor dressed as a doctor (branding/professor/doctor),
-     beside a check-up drawn in the page with the app's own words (src/doctor) -->
-<section class="band doc" id="doctor" aria-labelledby="doc-h">
-  <div class="wrap">
-    <div class="doc-top">
-      <div class="doc-txt">
-        <p class="kicker">Since 0.9.7</p>
-        <h2 id="doc-h">Zirah Doctor looks your computer over</h2>
-        <p class="lead">When it feels slow, the disk fills up or something just seems off, give it a check-up. The doctor looks at speed, start-up, space, the disk and the battery, updates, safety, the internet and sound. Then he shows only what's worth a look, each with one plain fix.</p>
-        <p class="lead">Nothing changes until you say so, and there's no score to worry about.</p>
-      </div>
-      <div class="doc-scene">
-        <img class="doc-pro" src="img/doctor.webp" width="400" height="400" loading="lazy" alt="The professor dressed as a doctor, in a white coat with a stethoscope and a head mirror, waving hello">
-        <div class="chart" aria-label="A check-up as Zirah Doctor shows it: three things worth a look, and the rest fine as they are" role="img">
-          <div class="ch-head"><b>Check-up</b><small>Today, 10:42</small></div>
-          <p class="ch-k">Worth a look</p>
-          <div class="fnd" style="--c: #d9600f"><i></i><span><b>Disk 91% full: 22 GB free</b><small>14 GB can go safely; nothing goes before you’ve seen the list.</small></span><em>See the list</em></div>
-          <div class="fnd" style="--c: #a86a05"><i></i><span><b>Waits 90 s for a drive that’s gone</b><small>Zirah waits for it at every start, before you can sign in.</small></span><em>Don’t wait for it</em></div>
-          <div class="fnd" style="--c: #0284c7"><i></i><span><b>Start-up got slower</b><small>Slower since 12 Dec, when Chat was set to start at sign-in.</small></span><em>Don’t start it at sign-in</em></div>
-          <p class="ch-k ok">Fine as they are</p>
-          <div class="fine"><span>Speed</span><span>Updates</span><span>Safety</span><span>Disk health</span><span>Battery</span><span>Internet</span></div>
-        </div>
-      </div>
-    </div>
-
-    <h3 class="big doc-h3">What a <span class="nw">check-up</span> looks at</h3>
-    <ul class="doc-areas">
-      <li><img src="img/icons/taskmanager.svg" alt="" width="40" height="40" loading="lazy"><b>Speed</b><span>Memory, the processor and its heat</span></li>
-      <li><img src="img/icons/power.svg" alt="" width="40" height="40" loading="lazy"><b>Start-up</b><span>How long it takes, and what starts at sign-in</span></li>
-      <li><img src="img/icons/diskusage.svg" alt="" width="40" height="40" loading="lazy"><b>Space</b><span>What can go safely, and what to look at first</span></li>
-      <li><img src="img/icons/documents.svg" alt="" width="40" height="40" loading="lazy"><b>Exact copies</b><span>The same file twice, compared byte for byte</span></li>
-      <li><img src="img/icons/trash.svg" alt="" width="40" height="40" loading="lazy"><b>Temporary files</b><span>Older than 10 days, and not open</span></li>
-      <li><img src="img/icons/hardware.svg" alt="" width="40" height="40" loading="lazy"><b>Disks and battery</b><span>Disk health, and how the battery is wearing</span></li>
-      <li><img src="img/icons/updates.svg" alt="" width="40" height="40" loading="lazy"><b>Updates and repair</b><span>Updates, the seal, backups and this week's crashes</span></li>
-      <li><img src="img/icons/security.svg" alt="" width="40" height="40" loading="lazy"><b>Safety</b><span>Your real settings, from the firewall to Secure Boot</span></li>
-      <li><img src="img/icons/viruscheck.svg" alt="" width="40" height="40" loading="lazy"><b>Downloads</b><span>For viruses, when Check for viruses is added</span></li>
-      <li><img src="img/icons/network.svg" alt="" width="40" height="40" loading="lazy"><b>Internet, sound, printers</b><span>The link, the router, names and a VPN</span></li>
-    </ul>
-
-    <ul class="doc-rules">
-      <li style="--c: var(--teal)"><h4>No score, no scare</h4><p>No marks out of 100, no scary counts, no “boosters”. It says what it found in plain words.</p></li>
-      <li style="--c: var(--blue)"><h4>You see it before it goes</h4><p>What would go, and how big, comes first. Your own files go to the Trash.</p></li>
-      <li style="--c: var(--violet)"><h4>Undo for 30 days</h4><p>Your own files go to the Trash. Anything else he clears waits in his log, with Undo beside it.</p></li>
-      <li style="--c: var(--coral)"><h4>Your documents stay yours</h4><p>Never touched without asking. Caches that would only make things slower later stay too.</p></li>
-      <li style="--c: var(--green)"><h4>Nothing in the background</h4><p>It looks when you ask. Turn on a monthly check-up if you like: it tells you in the weekly report.</p></li>
-      <li style="--c: var(--orange)"><h4>A front door, not a copy</h4><p>It reads Zirah's own tools and opens them for you: Disks, Task Manager, Updates, Backup and Security Center.</p></li>
-    </ul>
-  </div>
-</section>
-
-<!-- The newest release first, the one before it below; every release on releases.html -->
+<!-- The newest release, in five lines -->
 <section class="band" id="new" aria-labelledby="new-h">
-  <div class="wrap">
-    <div class="next">
-      <div class="head">
-        <span class="pill soon" data-out="0.9.14">On its way</span>
-        <h2 id="new-h">New in 0.9.14: clear glass, small screens, and rules for Remote at work</h2>
-        <p class="lead">Glass becomes a clear pane, and every look can show the desktop through its windows. Every app fits a small screen, the Terminal gets the modern commands, and Zirah Remote gets rules an administrator sets for work, with the app <a href="remote.html">Zirah Remote 0.1.2</a>.</p>
-      </div>
-      <ul class="ticks">
-        <li><b>Glass, a clear pane.</b> Clear window glass with a green edge, the sky reflected under the words and white enamel panels. At night it's a dark pane, and over any wallpaper it grows just cloudy enough for its words to stay easy to read</li>
-        <li><b>See-through windows in every look.</b> Control Panel › Appearance sets how much of the desktop shows through, each look at its own level: 30% in Frosted and Glass, solid in the others until you change it</li>
-        <li><b>Every app fits a small screen.</b> No Zirah window asks for more than 960×540 points, so every app fits a 1440×900 screen at 150%. Sidebars fold into a button, and words shorten and stay apart as a window shrinks</li>
-        <li><b>The modern commands in the Terminal.</b> eza, ripgrep, fd, bat, fzf, zoxide, btop, tldr and more, in the Terminal's own colours and with 106 file signs of Zirah's own. Scripts still see the classic commands</li>
-        <li><b>Rules for work in Zirah Remote.</b> An administrator chooses whether copying, files, printing, sound and the microphone may go across, and when sessions end. In the app, files and pages from each Zirah are set to Ask, Always or Never</li>
-        <li><b>A secret knock for each pairing.</b> Once every app paired with a Zirah has its own, the Zirah answers nobody else, and Zirah Remote's firewall rule holds through reloads</li>
-        <li><b>A sharper, faster Zirah Remote.</b> No wobbling text by a blinking cursor, the speed rises quickly on a good line, a busy computer no longer drops its packets, and typing from a Mac arrives exactly as typed</li>
-        <li><b>Remote access and Casting</b> are two pages in Control Panel, and casting has a switch of its own</li>
-        <li><b>Programs made with Visual Basic 6</b> get the part of Windows they need from Microsoft, once, after a card says what it is</li>
-        <li><b>Blur on battery really stops</b>, in every window, and Zirah (safe graphics) in the start menu now shows a screen</li>
+  <div class="wrap newest">
+    <div class="txt">
+      <p class="when"><span class="pill soon" data-out="0.9.14">On its way</span><time data-date-of="0.9.14">2 January 2027</time></p>
+      <h2 id="new-h">New in 0.9.14</h2>
+      <p class="lead">Clear glass, small screens, and rules for Zirah Remote at work. It's still a beta: keep a copy of anything important.</p>
+      <ul class="ticks one">
+        <li><b>Glass, a clear pane.</b> Clear window glass with a green edge, and a dark pane at night.</li>
+        <li><b>See-through windows in every look,</b> each look with its own level.</li>
+        <li><b>Every app fits a small screen,</b> down to 960×540.</li>
+        <li><b>The modern commands in the Terminal,</b> such as eza, ripgrep, bat and fzf.</li>
+        <li><b>Rules for work in Zirah Remote:</b> an administrator decides what may go across.</li>
       </ul>
+      <a class="btn plain" href="releases.html">Every release <span aria-hidden="true">→</span></a>
     </div>
-
-    <div class="head before">
-      <h2>What 0.9.13 brought</h2>
-      <p class="lead">Out since 1 January 2027: Zirah Remote for work, which gets through where UDP is blocked, comes back after a drop without your password, and carries sound, the microphone, files and printing, on several screens and through a relay your company runs. Windows get an <b>Arrange</b> card from the maximize button, apps hold together in small windows, and Zirah Office looks like the rest of Zirah.</p>
-    </div>
-      <div class="bento">
-        <!-- Zirah Remote for work: the app's "This connection" panel over TCP 443 (remote-app/ui/app.js livePanel),
-             its "Six numbers from your phone" step and "Coming back…" after a drop; made-up names -->
-        <article class="card w12 duo wide">
-          <div class="mock rwork" aria-hidden="true">
-            <div class="ap">
-              <p class="tb"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><b>Desk at work</b><small>48 ms</small></p>
-              <p class="hd"><b>This connection</b><small>sealed end to end</small></p>
-              <p class="rw"><b>Way</b><span>TCP port 443</span></p>
-              <p class="rw"><b>Key exchange</b><span>X25519MLKEM768</span></p>
-              <p class="rw"><b>Sound</b><span>Plays here, 60 ms behind</span></p>
-              <p class="rw"><b>Microphone</b><span>On: the Zirah hears this computer</span></p>
-              <p class="sc"><i class="on">Screen 1</i><i>Screen 2</i><i>Both</i></p>
-            </div>
-            <div class="sd">
-              <div class="st">
-                <p class="hd"><b>Six numbers from your phone</b><small>They change every 30 seconds</small></p>
-                <p class="dg"><s>2</s><s>7</s><s>5</s><s>0</s><s>9</s><s>3</s></p>
-              </div>
-              <div class="bk">
-                <i class="spin"></i>
-                <p class="hd"><b>Coming back… 0:12</b><small>The line dropped. Nothing to type: the Zirah keeps everything as you left it.</small></p>
-              </div>
-            </div>
-            <p class="ft"><span>TCP 443 where UDP is blocked</span><span>Back without your password</span><span>Printer On Sam’s laptop</span><span>Several screens</span></p>
-          </div>
-          <div><h3>Zirah Remote, ready for work</h3><p>Where UDP is blocked, as in many hotels and offices, Zirah Remote goes over TCP port 443. After a drop or sleep it comes back by itself, without your password, and the Zirah keeps your session meanwhile. Its owner can add a <b>second step</b>: six numbers from an authenticator app on your phone, after the password.</p><p>With the Zirah Remote 0.1.1 app, the Zirah types with your keyboard's layout and input methods, plays its sound on your computer and hears your microphone when you turn it on. Copying goes both ways, pictures too, and files dropped on the app's window land in the Zirah's Downloads. Its printer <b>On &lt;computer&gt;</b> prints on yours, and Files › <b>Send to</b> sends files there. The Zirah's screens show one at a time, or each on one of yours. Where Chinese, Japanese or Korean letters show as boxes, the Zirah offers their fonts, once. Get the app from <a href="remote.html">zirah.org/remote</a>.</p></div>
-        </article>
-        <!-- The covered screen: what the Zirah's own screen shows while someone works on it from elsewhere
-             (src/shell/RemoteCoverScreen.qml), in Night steel's colours; a made-up name -->
-        <article class="card w7">
-          <div class="mock cover" aria-hidden="true">
-            <div class="gd">
-              <img src="img/crest.svg" alt="" width="44" height="44">
-              <b class="tt">In use from another computer</b>
-              <small>Sam has been using this Zirah since 09:12.</small>
-              <div class="pw"><i class="fld">Sam’s password</i><small>Type your password to end it and come back.</small></div>
-            </div>
-            <p class="ft"><span>Drawn sharp at your window’s size</span><span>Locks after its own lock time</span></p>
-          </div>
-          <h3>A covered screen, and sessions that end</h3><p>A locked Zirah unlocks for you and covers its own screen, drawn sharp at your window's size. While it's covered, its own keyboard and mouse reach only the cover's password field, and typing the password there ends the remote session at once. With nothing typed for its lock time, it locks as if you sat at it. An owner can end sessions after 4, 8 or 12 hours, and letting them last longer asks for an administrator's password.</p>
-        </article>
-        <!-- Through a relay the company runs (zirah-relay): the line from the app to the Zirah, sealed through it -->
-        <article class="card w5">
-          <div class="mock relay" aria-hidden="true">
-            <div class="pth">
-              <span class="nd"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4zM2 19h20"/></svg><b>Sam’s laptop</b></span>
-              <i class="ln"></i>
-              <span class="nd rl"><svg viewBox="0 0 24 24"><path d="M5 4h14v6H5zM5 14h14v6H5zM8 7h.01M8 17h.01"/></svg><b>zirah-relay</b></span>
-              <i class="ln"></i>
-              <span class="nd"><img src="img/crest.svg" alt="" width="24" height="24"><b>Desk at work</b></span>
-            </div>
-            <p class="ns"><s>The screen</s><s>What’s typed</s><s>The password</s></p>
-            <p class="up">Passes sealed packets only</p>
-          </div>
-          <h3>Through your company's relay</h3><p>A company can run its own small relay, <b>zirah-relay</b>, to reach Zirahs behind its firewall, over UDP or TCP port 443. It passes sealed packets and never sees the screen, what's typed or the password. On the Zirah, a firewall rule lets the line reach only the relay's addresses. <a href="download.html#remote">How to set one up</a></p>
-        </article>
-        <!-- Arrange (src/shell/ArrangeTiles.qml): the card from the maximize button, little screens of halves,
-             thirds and quarters, one part picked, and Fill the rest -->
-        <article class="card w7">
-          <div class="mock arr" aria-hidden="true">
-            <p class="hd"><b>Arrange</b><u>Fill the rest</u></p>
-            <div class="sx">
-              <span class="h2"><i class="on"></i><i></i></span>
-              <span class="h3"><i></i><i class="on"></i><i></i></span>
-              <span class="h3w"><i class="on"></i><i></i></span>
-              <span class="q4"><i></i><i></i><i class="on"></i><i></i></span>
-            </div>
-            <p class="ip"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>Rest the pointer on maximize, long-press it or right-click it</p>
-          </div>
-          <h3>Arrange, from the maximize button</h3><p>Rest the pointer on a window's maximize button, long-press it or right-click it, and the <b>Arrange</b> card shows little screens of halves, thirds and quarters: pick a part and the window goes there. <b>Fill the rest</b> offers only the parts no other window fills, and a window too wide for its part moves the line between neighbours instead of covering one. It's also under <b>Window › Arrange…</b> in every app, and Snap layouts is now called Arrange.</p>
-        </article>
-        <!-- Small windows: Control Panel below about 1100 points wide, its sidebar behind a button, sliding over the page -->
-        <article class="card w5">
-          <div class="mock smallw" aria-hidden="true">
-            <div class="win">
-              <p class="tb"><i class="mn"><s></s><s></s><s></s></i><b>Control Panel</b></p>
-              <div class="bd">
-                <div class="sb"><i class="on">Displays</i><i>Sound</i><i>Network</i><i>Keyboard</i></div>
-                <div class="pg"><i></i><i></i><i class="s"></i><i></i></div>
-              </div>
-            </div>
-          </div>
-          <h3>Apps in small windows</h3><p>Mail, Calendar, Store, Files, the media and document apps, Task Manager, Ludo and the rest now hold together in small windows: buttons shorten their words, and icons stay inside their lists. Below about 1100 points wide, Control Panel's sidebar hides behind a button and slides over the page.</p>
-        </article>
-        <!-- Zirah Office's new look: LibreOffice's Tabbed Compact bar, its tab band in the look's colour, drawn icons,
-             and no "Macros disabled" bar over the document -->
-        <article class="card w7">
-          <div class="mock offc" aria-hidden="true">
-            <div class="win">
-              <p class="tbr"><i>File</i><i class="on">Home</i><i>Insert</i><i>Layout</i><i>Review</i><i>View</i></p>
-              <p class="tools"><svg viewBox="0 0 24 24"><path d="M9 4h6v4H9zM6 8h12v12H6z"/></svg><svg viewBox="0 0 24 24"><path d="M7 4h7a4 4 0 0 1 0 8H7zM7 12h8a4 4 0 0 1 0 8H7z"/></svg><svg viewBox="0 0 24 24"><path d="M10 4h8M6 20h8M14 4l-4 16"/></svg><svg viewBox="0 0 24 24"><path d="M7 4v8a5 5 0 0 0 10 0V4M5 20h14"/></svg><i class="sep"></i><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg><svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h6M13 19h6"/></svg></p>
-              <div class="pgd"><b>Spring fair</b><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>
-            </div>
-          </div>
-          <h3>Zirah Office looks like Zirah</h3><p>The Office add-on now uses LibreOffice's Tabbed Compact bar, with its tab band in the look's own colour, Zirah's type size and drawn icons, and no “Macros disabled” bar on every document. At 125% and 150% it opens at the right size instead of twice too big.</p>
-        </article>
-        <!-- Ludo (src/ludo): Last moves in whole sentences, and a game on a Wi-Fi with no internet; made-up names -->
-        <article class="card w5">
-          <div class="mock lmov" aria-hidden="true">
-            <p class="hd"><b>Last moves</b></p>
-            <p class="mv"><i style="--c: #e5484d"></i>The computer sent your piece home</p>
-            <p class="mv"><i style="--c: #16a34a"></i>Amira rolled 6 and picks a piece</p>
-            <p class="mv"><i style="--c: #2563eb"></i>You sent the computer’s piece home</p>
-            <p class="nn">On a Wi-Fi with no internet</p>
-          </div>
-          <h3>Ludo, in whole sentences</h3><p>Ludo's list of last moves reads in whole sentences, for you, the computer and each player by name. People nearby can join on a Wi-Fi with no internet, a hotspot or a cable between two computers.</p>
-        </article>
-      </div>
-    <div class="also">
-      <h3>Also in 0.9.13</h3>
-      <ul class="ticks">
-        <li>systemd's own updater is off and masked: on 0.9.12 it could download a whole new system by itself and restart the computer at 4:10, whatever Updates &amp; Recovery said</li>
-        <li>The professor's AI can use the NVIDIA card: the NVIDIA add-on now makes NVIDIA's control file, so Control Panel › Professor offers the card too</li>
-        <li>Windows programs can be resized by dragging their edges and corners: the program follows, not just its frame</li>
-        <li>The security, fingerprint, update and AI services could take a program they couldn't name for an administrator, for example to block the whole network. Fixed: such a program now counts as nobody</li>
-        <li>Zirah Remote's picture stays sharp on Wi-Fi and slow lines: only what changed goes, even for a 0.1.0 app</li>
-        <li>A dropped line of up to 15 seconds carries on by itself, about 10 over TCP port 443</li>
-        <li>Remote sessions go on when the security service starts again, after an update or a crash</li>
-        <li>“Wait for Network to be Configured” no longer fails on a computer with an Ethernet port and no cable</li>
-        <li>Ludo's Roll, Keep going and Play again always show, and a double-click moves a piece once</li>
-        <li>LibreOffice is no longer drawn twice too big beside its menus at 125% and 150%</li>
-        <li>On two screens, the hot corners act on the screen whose corner you touched</li>
-        <li>A box started by a backup, a job or the daily update keeps its network when that ends</li>
-      </ul>
-    </div>
-    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.14</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </div>
-</section>
-
-<!-- Lockers -->
-<section class="band tint-mint" id="lockers" aria-labelledby="lockers-h">
-  <div class="wrap">
-    <div class="head mid">
-      <h2 id="lockers-h">Open any app. It stays in its own locker.</h2>
-      <p class="lead">Windows programs, Linux packages from any website, apps from Zirah Store: each installs with a click and runs walled off from the rest. A Windows program asks before it goes online, and Zirah stays sealed underneath.</p>
-    </div>
-    <!-- A real screenshot (an arm64 test machine, 17 Dec 2026): Notepad++ put in through Zirah's
-         Installer, and Zirah's own card when its updater went for notepad-plus-plus.org. Its top bar
-         (34 px, with the old start button) is cut off; the drawing below is in the cut picture's pixels. The frame,
-         its tag and the gate are drawn over it. Narrow, it shows the card and the locker's wall. -->
-    <figure class="lshot">
-      <div class="pic">
-        <div class="view">
-          <img src="img/locker-day.webp" width="1440" height="866" loading="lazy" alt="Zirah's desktop with Notepad++, a Windows program, open on a trip-notes file, and Zirah's card beside it: “Notepad++ wants to go online. A Windows app, in walls of its own. To notepad-plus-plus.org”, with Block and Allow.">
-          <svg class="full" viewBox="0 0 1440 866" aria-hidden="true">
-            <rect x="92" y="125" width="880" height="630" rx="20" class="edge"/><rect x="92" y="125" width="880" height="630" rx="20" class="wall-line"/>
-            <circle class="gate" cx="972" cy="198" r="17"/><path class="globe" d="M962 198h20M972 188c3.6 3.2 3.6 16.8 0 20M972 188c-3.6 3.2-3.6 16.8 0 20"/>
-          </svg>
-          <svg class="crop" viewBox="940 0 500 333" aria-hidden="true">
-            <rect x="92" y="125" width="880" height="630" rx="20" class="edge"/><rect x="92" y="125" width="880" height="630" rx="20" class="wall-line"/>
-            <circle class="gate" cx="972" cy="198" r="17"/><path class="globe" d="M962 198h20M972 188c3.6 3.2 3.6 16.8 0 20M972 188c-3.6 3.2-3.6 16.8 0 20"/>
-          </svg>
-          <span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Windows app · its own locker</span>
-        </div>
-      </div>
-      <figcaption class="small muted">A real screenshot. The teal frame marks Notepad++'s locker.</figcaption>
-    </figure>
-
-    <ol class="howto" aria-label="A Windows program, from the download to its own locker">
-      <li>
-        <div class="scene" aria-hidden="true"><div class="mini file"><i>.exe</i><span><b>npp.8.7.1.Installer.x64.exe</b><small>6.6 MB · in Downloads</small></span></div><span class="ok">✓ Downloaded</span></div>
-        <h3>Download it as usual</h3><p>From the maker's own website, in any browser.</p>
-      </li>
-      <li>
-        <div class="scene" aria-hidden="true"><div class="mini"><b>Installing Notepad++</b><small>Don HO · version 8.7.1</small><span class="meter"><i></i></span><small>Its installer is open: finish it there</small></div></div>
-        <h3>Double-click it</h3><p>Its installer runs inside the locker. Then it joins your apps and dock.</p>
-      </li>
-      <li>
-        <div class="scene" aria-hidden="true"><div class="mini ask"><span class="who"><i class="npp">N++</i><b>Notepad++ wants to go online</b></span><small>To notepad-plus-plus.org</small><span class="answer"><span>Block</span><span class="yes">Allow</span></span></div></div>
-        <h3>It asks to go online</h3><p>You answer for this time or for always, and Zirah remembers.</p>
-      </li>
-      <li>
-        <div class="scene map" role="img" aria-label="Lines from Notepad++ to notepad-plus-plus.org and github.com"><i class="npp">N++</i><svg viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C22 50 18 14 40 14M0 50C22 50 18 86 40 86" vector-effect="non-scaling-stroke"/></svg><span class="sites"><span>notepad-plus-plus.org</span><span>github.com</span></span></div>
-        <h3>See where it went</h3><p>Network Monitor draws each place, and keeps them for 30 days.</p>
-      </li>
-    </ol>
-
-    <div class="wall-wrap">
-      <h3 class="big">Zirah picks the locker for you</h3>
-      <ul class="wall">
-        <li style="--c:#2563eb"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg><span>.exe · .msi</span></div><h4>Windows programs</h4><p>Each gets a C: drive of its own. Drivers, store packages and games with anti-cheat can't run.</p></li>
-        <li style="--c:#e5484d"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>.deb · AppImage</span></div><h4>Linux apps from websites</h4><p>Into a Debian box. If Zirah Store has the same app, it offers that first.</p></li>
-        <li style="--c:#7c5cf0"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>.rpm</span></div><h4>Apps made for Fedora</h4><p>Into a Fedora box. No box sees your passwords or keys.</p></li>
-        <li style="--c:#16a34a"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Zirah Store</span></div><h4>Store apps</h4><p>Thousands from Flathub. Each page draws what the app can reach.</p></li>
-        <li style="--c:#e8880c"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4M7 7.5h10v5H7z"/></svg><span>Windows 11 · Linux</span></div><h4>Whole computers</h4><p>In a window, with snapshots, shared folders and USB devices.</p></li>
-        <li style="--c:#0f9b8e"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M3 9h18v10H3zM3 9l3-4h12l3 4M8 12v4M12 12v4M16 12v4"/></svg><span>Containers</span></div><h4>Servers and tools</h4><p>Docker and Podman images, with no administrator rights.</p></li>
-      </ul>
-      <div class="floor"><img src="img/shield-metal.svg" alt="" width="52" height="52" loading="lazy"><div><b>Underneath, Zirah stays sealed</b><span>Signed, read-only, and checked at every start. Nothing you install can change it. Drag an app to the Trash and its locker goes with it.</span></div></div>
-    </div>
-  </div>
-</section>
-
-<!-- Safety -->
-<section class="band" id="security" aria-labelledby="sec-h">
-  <div class="wrap">
-    <div class="duo">
-      <div class="sticky">
-        <h2 id="sec-h">You decide what goes in and out</h2>
-        <p class="lead">Zirah is safe without you having to know how. When something needs your say, it asks in plain words. Otherwise it keeps quiet.</p>
-        <figure class="shotfig"><div class="shot"><img src="img/ask.webp" width="1440" height="900" alt="A card at the top right of the desktop: “A program wants to go online”, with the program, the address, and the buttons Block and Allow" loading="lazy"></div></figure>
-      </div>
-      <ul class="rows">
-        <li><img src="img/icons/security.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing gets in uninvited</h3><p>The firewall blocks every connection from outside. A new network counts as public until you trust it.</p></div></li>
-        <li><img src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Windows programs ask before going online</h3><p>For one site or for any. An app that changes asks again, and <b>Block all network</b> is one switch.</p></div></li>
-        <li><img src="img/icons/hardware.svg" alt="" width="48" height="48" loading="lazy"><div><h3>USB devices ask first</h3><p>A new keyboard or network adapter has to be allowed. Nothing new works while the screen is locked, except a keyboard when it's the only one.</p></div></li>
-        <li><img src="img/icons/diskusage.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Your disk is encrypted</h3><p>The security chip opens it only for Zirah's own signed system. You get a recovery key when you install.</p></div></li>
-        <li><img src="img/icons/users.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Lend it without a worry</h3><p>Hand the computer to someone from the Power menu. They get a fresh, encrypted desktop and see nothing of yours.</p></div></li>
-        <li><img src="img/icons/passwords.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Passwords and passkeys of your own</h3><p>Kept on your computer and filled in by your browser. They lock again after five minutes.</p></div></li>
-        <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Files open behind walls</h3><p>PDFs and pictures open in sealed readers that can't go online, and videos behind walls of their own.</p></div></li>
-        <li><img src="img/icons/privacy.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Camera and microphone in plain sight</h3><p>The top bar lights up while they're in use. A switch each turns them off for every app.</p></div></li>
-        <li><img src="img/icons/network.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing reported home</h3><p>No telemetry, no account. Names are looked up encrypted where the network allows, and each Wi-Fi network sees a different address.</p></div></li>
-      </ul>
-    </div>
-    <div class="levels">
-      <div><h3 class="big">Standard or Strict</h3><p class="muted">Choose when you set Zirah up, and change it any time in Security Center.</p></div>
-      <table class="stack-sm">
-        <thead><tr><td></td><th scope="col">Standard <span class="chip">most people</span></th><th scope="col">Strict</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">An app goes online</th><td data-l="Standard">Zirah’s own apps, Store apps, web apps and lockers go ahead, any other asks once</td><td data-l="Strict">Every app asks</td></tr>
-          <tr><th scope="row">A USB device is plugged in</th><td data-l="Standard">Keyboards and network adapters ask</td><td data-l="Strict">Every device asks</td></tr>
-          <tr><th scope="row">The computer starts</th><td data-l="Standard">The security chip unlocks the disk</td><td data-l="Strict">The security chip and your PIN</td></tr>
-          <tr><th scope="row">You step away</th><td data-l="Standard">The screen locks after 5 minutes</td><td data-l="Strict">After 2 minutes</td></tr>
-          <tr><th scope="row">Remote login and desktop</th><td data-l="Standard">Off until you turn them on</td><td data-l="Strict">Always off</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<!-- The 43 apps -->
-<section class="band tint-lilac" id="apps" aria-labelledby="apps-h">
-  <div class="wrap">
-    <div class="head">
-      <h2 id="apps-h">43 apps that belong together</h2>
-      <p class="lead">Made for Zirah, so a button is where you expect it in every one. Firefox comes too, with tracking protection on, or choose Chrome, Brave, Chromium, or Edge on PCs.</p>
-    </div>
-    <div class="groups">
-      <section style="--c: var(--blue)"><h3>Every day</h3><ul>
-        <li><img src="img/icons/files.svg" alt="" width="48" height="48" loading="lazy"><b>Files</b><span>Tabs, undo, quick look</span></li>
-        <li><img src="img/icons/mail.svg" alt="" width="48" height="48" loading="lazy"><b>Mail</b><span>Signed and encrypted mail</span></li>
-        <li><img src="img/icons/chat.svg" alt="" width="48" height="48" loading="lazy"><b>Chat</b><span>Sealed end to end</span></li>
-        <li><img src="img/icons/calendar.svg" alt="" width="48" height="48" loading="lazy"><b>Calendar</b><span>Weeks, invitations, holidays</span></li>
-        <li><img src="img/icons/contacts.svg" alt="" width="48" height="48" loading="lazy"><b>Contacts</b><span>People and birthdays</span></li>
-        <li><img src="img/icons/notes.svg" alt="" width="48" height="48" loading="lazy"><b>Notes</b><span>Plain text and Markdown</span></li>
-        <li><img src="img/icons/office.svg" alt="" width="48" height="48" loading="lazy"><b>Office</b><span>Documents, sheets, slides</span></li>
-        <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><b>Reader</b><span>PDFs and books, sign and combine</span></li>
-        <li><img src="img/icons/scan.svg" alt="" width="48" height="48" loading="lazy"><b>Scan</b><span>Pages straightened, into a PDF</span></li>
-        <li><img src="img/icons/passwords.svg" alt="" width="48" height="48" loading="lazy"><b>Passwords</b><span>Logins, passkeys, codes</span></li>
-        <li><img src="img/icons/calculator.svg" alt="" width="48" height="48" loading="lazy"><b>Calculator</b><span>Desk keypad, graphs, programs</span></li>
-        <li><img src="img/icons/weather.svg" alt="" width="48" height="48" loading="lazy"><b>Weather</b><span>Forecasts with no account</span></li>
-        <li><img src="img/icons/clocks.svg" alt="" width="48" height="48" loading="lazy"><b>Clocks</b><span>Alarms, timers, the world</span></li>
-        <li><img src="img/icons/dictionary.svg" alt="" width="48" height="48" loading="lazy"><b>Dictionary</b><span>Any word you select</span></li>
-      </ul></section>
-      <section style="--c: var(--pink)"><h3>Pictures, sound, drawing and games</h3><ul>
-        <li><img src="img/icons/pictures.svg" alt="" width="48" height="48" loading="lazy"><b>Pictures</b><span>Every common kind, and editing</span></li>
-        <li><img src="img/icons/paint.svg" alt="" width="48" height="48" loading="lazy"><b>Paint</b><span>Layers, brushes, pen pressure</span></li>
-        <li><img src="img/icons/whiteboard.svg" alt="" width="48" height="48" loading="lazy"><b>Whiteboard</b><span>Sketches, diagrams from text</span></li>
-        <li><img src="img/icons/camera.svg" alt="" width="48" height="48" loading="lazy"><b>Camera</b><span>Photos, video, QR codes</span></li>
-        <li><img src="img/icons/screenshot.svg" alt="" width="48" height="48" loading="lazy"><b>Screenshot</b><span>Capture, mark up, record</span></li>
-        <li><img src="img/icons/videoplayer.svg" alt="" width="48" height="48" loading="lazy"><b>Video</b><span>Nearly anything, with subtitles</span></li>
-        <li><img src="img/icons/audioplayer.svg" alt="" width="48" height="48" loading="lazy"><b>Audio</b><span>Your music, without gaps</span></li>
-        <li><img src="img/icons/recorder.svg" alt="" width="48" height="48" loading="lazy"><b>Recorder</b><span>Voice, about 7 MB an hour</span></li>
-        <li><img src="img/icons/ludo.svg" alt="" width="48" height="48" loading="lazy"><b>Ludo</b><span>Phones join in their browser</span></li>
-      </ul></section>
-      <section style="--c: var(--teal)"><h3>Sharing and getting things</h3><ul>
-        <li><img src="img/icons/nearby.svg" alt="" width="48" height="48" loading="lazy"><b>Nearby Share</b><span>Files to phones close by</span></li>
-        <li><img src="img/icons/phone.svg" alt="" width="48" height="48" loading="lazy"><b>Phone</b><span>Its texts and notifications</span></li>
-        <li><img src="img/icons/friend.svg" alt="" width="48" height="48" loading="lazy"><b>Help between friends</b><span>Get help, or give it</span></li>
-        <li><img src="img/icons/store.svg" alt="" width="48" height="48" loading="lazy"><b>Store</b><span>Thousands of walled apps</span></li>
-        <li><img src="img/icons/downloadmanager.svg" alt="" width="48" height="48" loading="lazy"><b>Downloads</b><span>Carry on after a restart</span></li>
-      </ul></section>
-      <section style="--c: var(--green)"><h3>Staying safe</h3><ul>
-        <li><img src="img/icons/containers.svg" alt="" width="48" height="48" loading="lazy"><b>Lockers</b><span>Boxes, containers, computers</span></li>
-        <li><img src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><b>Network Monitor</b><span>Which app talks to whom</span></li>
-        <li><img src="img/icons/viruscheck.svg" alt="" width="48" height="48" loading="lazy"><b>Check for viruses</b><span>When you ask for it</span></li>
-        <li><img src="img/icons/travel.svg" alt="" width="48" height="48" loading="lazy"><b>Travel</b><span>Leave things at home</span></li>
-      </ul></section>
-      <section style="--c: var(--orange)"><h3>The computer itself</h3><ul>
-        <li><img src="img/icons/controlpanel.svg" alt="" width="48" height="48" loading="lazy"><b>Control Panel</b><span>Every setting, with pictures</span></li>
-        <li><img src="img/icons/doctor.svg" alt="" width="48" height="48" loading="lazy"><b>Doctor</b><span>A check-up that fixes what it can</span></li>
-        <li><img src="img/icons/ai.svg" alt="" width="48" height="48" loading="lazy"><b>Ask Professor</b><span>A chat that stays home</span></li>
-        <li><img src="img/icons/help.svg" alt="" width="48" height="48" loading="lazy"><b>Help</b><span>187 pages in plain words</span></li>
-        <li><img src="img/icons/terminal.svg" alt="" width="48" height="48" loading="lazy"><b>Terminal</b><span>Command blocks and profiles</span></li>
-        <li><img src="img/icons/jobs.svg" alt="" width="48" height="48" loading="lazy"><b>Jobs</b><span>Run things on a schedule</span></li>
-        <li><img src="img/icons/workflows.svg" alt="" width="48" height="48" loading="lazy"><b>Workflows</b><span>Automate by drawing arrows</span></li>
-        <li><img src="img/icons/taskmanager.svg" alt="" width="48" height="48" loading="lazy"><b>Task Manager</b><span>What's busy, and why</span></li>
-        <li><img src="img/icons/diskusage.svg" alt="" width="48" height="48" loading="lazy"><b>Disks</b><span>Space, parts and repairs</span></li>
-        <li><img src="img/icons/console.svg" alt="" width="48" height="48" loading="lazy"><b>Console</b><span>The log in plain words</span></li>
-        <li><img src="img/icons/installer.svg" alt="" width="48" height="48" loading="lazy"><b>Install Zirah</b><span>On the stick, any disk layout</span></li>
-      </ul></section>
-    </div>
-
-    <div class="tour">
-      <div class="tabs" role="tablist" aria-label="Screenshots of apps">
-        <button type="button" role="tab" id="t-office" aria-controls="tour-panel" aria-selected="true" data-shot="office"><img src="img/icons/office.svg" alt="" width="24" height="24">Office</button>
-        <button type="button" role="tab" id="t-pictures" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="pictures"><img src="img/icons/pictures.svg" alt="" width="24" height="24">Pictures</button>
-        <button type="button" role="tab" id="t-whiteboard" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="whiteboard"><img src="img/icons/whiteboard.svg" alt="" width="24" height="24">Whiteboard</button>
-        <button type="button" role="tab" id="t-paint" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="paint"><img src="img/icons/paint.svg" alt="" width="24" height="24">Paint</button>
-        <button type="button" role="tab" id="t-notes" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="notes"><img src="img/icons/notes.svg" alt="" width="24" height="24">Notes</button>
-        <button type="button" role="tab" id="t-doctor" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="doctor"><img src="img/icons/doctor.svg" alt="" width="24" height="24">Doctor</button>
-        <button type="button" role="tab" id="t-help" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="help"><img src="img/icons/help.svg" alt="" width="24" height="24">Help</button>
-      </div>
-      <div class="panel" id="tour-panel" role="tabpanel" aria-labelledby="t-office">
-        <div class="shot"><img data-tour-img src="img/shot-office.webp" width="1200" height="750" alt="Zirah Office's home page with recent documents, sheets and slides" loading="lazy"></div>
-        <p data-tour-text>Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.</p>
-      </div>
-    </div>
-    <a class="more" href="features.html"><span><b>All {{feature_count}} features</b><small>Grouped and searchable, on one page</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </div>
-</section>
-
-<!-- The professor and the AI -->
-<section class="band" aria-labelledby="prof-h">
-  <div class="wrap">
-    <div class="prof">
-      <picture>
-        <source srcset="img/professor-still.webp" media="(prefers-reduced-motion: reduce)">
-        <img src="img/professor.webp" width="360" height="360" alt="The professor, drawn in ink and watercolour: wild white hair, round glasses, a moustache and a red tie" loading="lazy">
-      </picture>
-      <div>
-        <h2 id="prof-h">An AI that never goes online</h2>
-        <p class="lead">Ask Professor runs on your own computer, and it's off until you want it. Its walls have no door to the internet at all.</p>
-        <ul class="ticks">
-          <li>It sees only what you hand it, and suggests while you click</li>
-          <li>Ask why an app wants something, and it explains the question</li>
-          <li>A chat window of its own, with projects, files and any model you add, whenever you like</li>
-          <li>It works sums out with the Calculator</li>
-          <li>It writes and reworks text inside Zirah Office</li>
-          <li>It summarises and rewrites text in your Workflows</li>
-          <li>It paints pictures from your words, on computers that are strong enough</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Updates and languages -->
-<section class="band pair-band" id="updates" aria-label="Updates and languages">
-  <div class="wrap">
-    <div class="tile sky upd">
-      <h2>Updates you can take back</h2>
-      <p>Zirah updates as a whole, into a second copy of the system. Let updates come by themselves, ask first, or wait until you check, and restart when it suits you. If the new one doesn't start, the computer goes back by itself.</p>
-      <div class="copies" aria-label="Two copies of the system">
-        <div class="copy now"><small>In use</small><b>Zirah 0.9.14</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
-        <div class="copy"><small>The other copy</small><b>The next version</b><div class="meter"><i></i></div><small>Downloading, 64%</small></div>
-      </div>
-      <div class="sizes" role="img" aria-label="Download size of an update on a PC: the whole system about 2,140 MB; from 0.9.13 to 0.9.14 about 470 MB; from 0.9.12 to 0.9.13 about 410 MB">
-        <div><b>Whole system</b><span style="--w:100%"></span><em>2,140 MB</em></div>
-        <div><b>To 0.9.14</b><span style="--w:22%"></span><em>about 470 MB</em></div>
-        <div><b>To 0.9.13</b><span style="--w:19%"></span><em>about 410 MB</em></div>
-      </div>
-      <p class="small muted">Only what changed is downloaded, and it's checked against two signatures, one of them post-quantum. Sizes of the last two updates on a PC.</p>
-    </div>
-    <div class="tile sun lang">
-      <h2>At home in 35 languages</h2>
-      <p>Every app and the professor, read from the right where that's how it's read. Urdu and Pashto have keyboards that type the way words sound, and spelling is checked in Russian, Ukrainian, Greek and Basque as well.</p>
-      <div class="langs"><span lang="en">English</span><span lang="af">Afrikaans</span><span lang="ar" dir="rtl">العربية</span><span lang="ca">Català</span><span lang="cs">Čeština</span><span lang="da">Dansk</span><span lang="de">Deutsch</span><span lang="et">Eesti</span><span lang="es">Español</span><span lang="fil">Filipino</span><span lang="fr">Français</span><span lang="hr">Hrvatski</span><span lang="hi">हिन्दी</span><span lang="id">Bahasa Indonesia</span><span lang="it">Italiano</span><span lang="sw">Kiswahili</span><span lang="lv">Latviešu</span><span lang="lt">Lietuvių</span><span lang="hu">Magyar</span><span lang="ms">Bahasa Melayu</span><span lang="nl">Nederlands</span><span lang="nb">Norsk bokmål</span><span lang="ps" dir="rtl">پښتو</span><span lang="pl">Polski</span><span lang="pt">Português</span><span lang="pt-BR">Português do Brasil</span><span lang="ro">Română</span><span lang="sk">Slovenčina</span><span lang="sl">Slovenščina</span><span lang="fi">Suomi</span><span lang="sv">Svenska</span><span lang="vi">Tiếng Việt</span><span lang="tr">Türkçe</span><span lang="ur" dir="rtl">اردو</span><span lang="zh-CN">简体中文</span></div>
-    </div>
+    <figure class="shot"><img src="img/s-terminal.webp" width="1600" height="1000" loading="lazy" alt="Zirah Terminal in 0.9.14: a list of files with icons, and a Markdown file shown with line numbers by bat"></figure>
   </div>
 </section>
 
 <!-- Try it -->
-<section class="band try" aria-labelledby="try-h">
+<section class="band try" id="try" aria-labelledby="try-h">
   <div class="wrap">
     <div class="panel-try">
       <div class="head mid">
         <h2 id="try-h">Try it without touching your disk</h2>
-        <p class="lead">Zirah starts from a USB stick. When you like it, install it from there: on its own, beside Windows, or in a disk layout of your own.</p>
+        <p class="lead">Zirah starts from a USB stick. When you like it, install it from there: on its own, or beside Windows.</p>
       </div>
       <ol class="steps">
-        <li><h3>Get Zirah USB Maker</h3><p>For Windows, macOS or Linux. It downloads Zirah and checks its signatures for you.</p></li>
-        <li><h3>Write a stick</h3><p>16 GB is safest, and USB Maker says if a smaller one is too small. Everything on it is erased.</p></li>
-        <li><h3>Start from it</h3><p>Open your PC's start-up menu (often <kbd>F12</kbd>, <kbd>F11</kbd> or <kbd>Esc</kbd>) and choose the stick.</p></li>
+        <li><h3>Get Zirah USB Maker</h3><p>For Windows, Mac or Linux. It downloads Zirah and checks it.</p></li>
+        <li><h3>Write a USB stick</h3><p>16 GB is safest, and USB Maker says if a smaller one is too small. Everything on it is erased.</p></li>
+        <li><h3>Start from it</h3><p>Try it, then install it on its own or beside Windows.</p></li>
       </ol>
-      <div class="btns mid"><a class="btn primary big" href="download.html">Download Zirah</a><a class="btn plain big" href="features.html">See all features</a></div>
+      <div class="btns mid"><a class="btn primary big" href="download.html">Download Zirah</a><a class="btn plain big" href="install.html">The install guide, step by step</a></div>
       <p class="small muted mid">Zirah is a beta. Try it, but keep copies of your important files somewhere else.</p>
     </div>
   </div>

@@ -1,0 +1,67 @@
+# The home page's screenshots: website/build.py turns this into its tabs.
+# "## id | Tab | Heading | what the tab is about" starts a tab (the tab's
+# short name, and the longer one beside its pictures). A picture is
+# "name | Title | what it shows | alt": name is website/pictures/s-NAME.webp
+# (1600×1000) with its thumbnail t-NAME.webp (320×200), made by
+# out/website-shots-0914/make_pics.py from real screenshots of Zirah 0.9.14,
+# with made-up people and files. The first picture of a tab shows first.
+
+## looks | Six looks | Six looks | One desktop, six looks, each with a night version.
+look-glass | Glass | New in 0.9.14: a clear pane with a green edge, and the sky under its words. | Zirah's desktop in the Glass look: Files showing a folder of pictures, as clear window glass over rowing boats on a lake
+look-frosted | Frosted | Soft white glass over the wallpaper. Where everyone starts. | The same desktop in the Frosted look, over a mountain lake
+look-gel | Gel | Glossy, bubbly buttons under a summer sky. | The same desktop in the Gel look, with glossy blue title bars under a summer sky
+look-unix | Unix Classic | Bevelled panels, after the workstations of the nineties. | The same desktop in the Unix Classic look, with bevelled panels on teal
+look-gray | Gray Classic | Crisp grey bevels, after the desktops of the late nineties. | The same desktop in the Gray Classic look, with grey bevels on lilac
+look-mono | Mono | One bit: black and white, like the very first desktops. | The same desktop in the Mono look, in pure black and white
+themes | Change it any time | Control Panel › Appearance: the look, light or dark, and an accent colour. | Control Panel's Appearance page with the six looks to choose from
+
+## ai | The AI | The professor's AI | An AI that lives on your computer and never goes online.
+ai-note | It writes for you | Ask for a note, and the answer opens beside the chat, ready for Notes. | Ask Professor with a friendly note to a neighbour in a side sheet, made by a model running on this computer
+ai-undo | It does things, with an Undo | “Turn on the night light”: it's done, with an Undo beside it. | Ask Professor after turning on the night light, with a card that says where the setting is and an Undo button
+ai-walled | Walled off by the system | No network at all, and none of your files: only what you give it. | Security Center's page about the AI engine, kept apart from the network and from the person's files
+ai-model | Your own model | Bring a model file, or a link to one, with the administrator's password. | The Add a model sheet, taking a model file or an address
+
+## lockers | Lockers | Lockers | Containers, Linux boxes and virtual machines, each in a locker of its own.
+lockers-all | Everything in one place | Containers, Linux boxes and virtual machines, with what each one uses. | Lockers listing two running containers and a Fedora box, with their memory and processor use
+lockers-project | Compose files as they are | A web server and its database on a network of their own, from one compose file. | A Lockers project with a web container and a database container, beside its compose file
+lockers-docker | docker in the Terminal | docker and docker compose work as you know them, without root. | The Terminal showing docker ps with two containers, and docker compose ls
+lockers-fedora | A Fedora box | Fedora's own commands and apps, walled off from the rest. | A Fedora 45 box's terminal in Lockers
+lockers-commands | The right box answers | Type a box's command in the Terminal, and its box runs it. | Lockers' Terminal commands page, listing which box answers each command
+
+## windows | Windows apps | Windows programs | Windows programs, each in a C: drive of its own.
+win-install | Open the installer | Install gives it a C: drive of its own. Open just this once runs it in a locker that's gone when you close it. | A Windows installer opened from Files, with Install and Open just this once side by side
+win-installed | Installed like any app | In Applications, search and the dock. Drag it to the Trash to remove it, drive and all. | The card after installing a Windows program, saying where it is and how to remove it
+win-search | Found like any app | One search finds it, with the other apps. | Zirah's search finding the Windows program just installed
+
+## together | Work together | Work together | A whiteboard for two, and chat without a phone number.
+wb-knock | Share a board | Each person knocks, and you let them in. It works on your own network or VPN. | The Whiteboard's Sharing card, with a guest asking to join and Let in and Turn away buttons
+wb-cowork | Draw on it together | Each person with a pointer that has their name on it. | A whiteboard shared by two people, with the guest's named pointer and a note she moved
+chat | Zirah Chat | Messages and photos, sealed end to end. No phone number needed. | Zirah Chat with a conversation about a trip to the lake, a photo in it
+
+## help | Help & Remote | Help and Remote | Show a friend the way, or reach your own Zirah from afar.
+friend-start | Help between friends | One of you sees the other's screen and shows the way. | Help between friends, asking who needs help
+friend-how | It asks how this started | Because that matters more than anything else here. | Help between friends asking how this started, with four answers to choose from
+friend-stop | Scams stop here | Someone rang or wrote first? Then it stops, and says why. | A red page that says Stop, this is how scams start, with the stories scammers tell
+friend-code | A code for one person, once | A number and three words, read out on the phone or across the table. | A one-time code of a number and three words, with ten minutes left
+remote-on | Zirah Remote | Reach your own Zirah from another computer. A sign in the top bar shows while it's on. | Control Panel's Remote access page with remote access on
+remote-rules | Rules for work | New in 0.9.14: an administrator decides what may go across, and when sessions end. | Remote access's Rules for work: copying, files, printing, sound and the microphone, and when sessions end
+
+## safety | Safety | Safety | Safe without effort, and every protection in plain words.
+security | Security Center | Every protection on one page, in plain words. | Security Center showing the firewall, app firewall, USB devices, app isolation and the AI engine
+security-more | And what it does for you | Remote access, encrypted DNS, the screen lock, window isolation and a verified system. | Security Center's list of protections further down the page
+passwords | Passwords | Your own keyring. Reused passwords are found on this computer, never by asking a breach service. | Passwords showing a password reused on two websites
+
+## jobs | Jobs & Workflows | Jobs and Workflows | Things that happen by themselves, on time or when something changes.
+jobs-import | Bring your crontab | Paste it in, and each line becomes a job in plain words. | Jobs turning crontab lines into words such as Every weekday at 8:00, and leaving out one with its reason
+jobs-next | The next 24 hours | What runs when. A job missed while the computer was off catches up. | Jobs' Next 24 hours, with the jobs on a line through the day
+jobs-job | Each job, and what it said | Its times, its command and its log. | A job's page in Jobs, with its last runs and their log
+wf-gallery | Workflows | 22 ready ones to start from, for every day, photos, phones and developers. | The Workflows gallery, with ready workflows in groups
+wf-diagram | Drawn as a diagram | Tidy Downloads: new files go into folders by their kind. | A workflow drawn as boxes and arrows that sorts new downloads into folders
+
+## everyday | Every day | Every day | The Doctor, one search, updates you can take back and 35 languages.
+doctor | Zirah Doctor | A check-up of your computer: what's worth a look first, then what's fine. | Zirah Doctor after a check-up: two things worth a look, and nineteen that are fine
+search | One box finds everything | Apps, settings and words inside your files, on this computer only. | Search showing matches inside files, with a preview
+start | All your apps | The start menu, with search at the top. | The start menu's grid of apps
+terminal | The Terminal | New in 0.9.14: the modern commands, in the Terminal's own colours. | The Terminal showing a list of files and a Markdown file with line numbers
+updates | Updates you can take back | Two copies of Zirah: the one you use, and the next one. | Control Panel's Updates and Recovery page, with two copies of Zirah
+language | 35 languages | Spelling and typing in each, right to left too. | Control Panel's Language and Region page

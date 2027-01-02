@@ -24,31 +24,17 @@
 <section class="page-top" aria-labelledby="all-h">
   <div class="wrap">
     <h1 id="all-h">Everything in Zirah</h1>
-    <p class="lead">{{feature_count}} features, in plain words. Look through the groups, or type what you need.</p>
+    <p class="lead">{{feature_count}} features, in plain words. Open a group, or type what you need.</p>
     <div class="find" hidden>
       <label><span class="sr">Find a feature</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input type="search" data-find placeholder="Find a feature, such as “Windows” or “backup”" autocomplete="off"></label>
-      <button type="button" data-only="0.9.14" aria-pressed="false">In 0.9.14</button>
-      <button type="button" data-only="0.9.13" aria-pressed="false">In 0.9.13</button>
-      <button type="button" data-only="0.9.12" aria-pressed="false">In 0.9.12</button>
-      <button type="button" data-only="0.9.11" aria-pressed="false">In 0.9.11</button>
-      <button type="button" data-only="0.9.10" aria-pressed="false">In 0.9.10</button>
-      <button type="button" data-only="0.9.9" aria-pressed="false">In 0.9.9</button>
-      <button type="button" data-only="0.9.8" aria-pressed="false">In 0.9.8</button>
-      <button type="button" data-only="0.9.7" aria-pressed="false">In 0.9.7</button>
-      <button type="button" data-only="0.9.6" aria-pressed="false">In 0.9.6</button>
-      <button type="button" data-only="0.9.5" aria-pressed="false">In 0.9.5</button>
-      <button type="button" data-only="0.9.4" aria-pressed="false">In 0.9.4</button>
-      <button type="button" data-only="0.9.3" aria-pressed="false">In 0.9.3</button>
+      <button type="button" data-only="0.9.14" aria-pressed="false">New in 0.9.14</button>
       <span class="sr" data-count aria-live="polite"></span>
     </div>
   </div>
 </section>
 <div class="wrap catalogue">
-  <nav aria-label="Groups"><ul>{{feature_groups}}</ul></nav>
-  <div>
 {{features}}
-    <p class="none" hidden>Nothing here by that name. Try another word, or look at the <a href="{{repo_url}}/blob/main/docs/roadmap.md">roadmap</a> for what's planned.</p>
-  </div>
+  <p class="none" hidden>Nothing here by that name. Try another word, or look at the <a href="{{repo_url}}/blob/main/docs/roadmap.md">roadmap</a> for what's planned.</p>
 </div>
 </main>
 

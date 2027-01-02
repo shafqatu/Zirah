@@ -1,6 +1,6 @@
-// Zirah's website: the desktop in six looks and taken apart, the list of
-// features, and the download page drawn from the release data website/build.py
-// puts in each page.
+// Zirah's website: the home page's screenshots, the releases and the list of
+// features that fold, and the download page drawn from the release data
+// website/build.py puts in each page.
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -34,80 +34,49 @@
     if (version && !since(version, em.textContent)) { em.textContent = `Coming in ${em.textContent}`; em.classList.add('soon'); }
   });
 
-  // The same desktop in six looks: real photographs of one scene.
-  const looks = {
-    frosted: ['<b>Frosted.</b> Soft white glass and pastel light. Where everyone starts.', 'over pastel pebbles'],
-    glass: ['<b>Glass.</b> Charcoal glass with light text, for evenings or every day.', 'in charcoal glass over deep blue shapes'],
-    gel: ['<b>Gel.</b> Glossy and bright, under a summer sky.', 'with glossy blue title bars under a summer sky'],
-    unix: ['<b>Unix Classic.</b> Bevelled panels on teal, after the workstations of the nineties.', 'with bevelled panels on teal'],
-    gray: ['<b>Gray Classic.</b> Crisp grey bevels on lilac, after the desktops of the nineties.', 'with grey bevels on lilac'],
-    mono: ['<b>Mono.</b> One bit: black, white and a checker, like the very first desktops.', 'in pure black and white'],
-  };
-  const hero = $('.hero[data-look]');
-  if (hero) {
-    const img = $('[data-desk]'), buttons = $$('.lookdock button');
-    const load = k => { const i = new Image(); i.src = `img/desk-${k}.webp`; return i; };
-    addEventListener('load', () => setTimeout(() => Object.keys(looks).forEach(load), 1200));
-    buttons.forEach(b => b.addEventListener('click', async () => {
-      const k = b.dataset.look;
-      hero.dataset.look = k;
-      buttons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
-      $('[data-desk-desc]').innerHTML = looks[k][0];
-      await load(k).decode().catch(() => {});
-      if (hero.dataset.look !== k) return;
-      img.src = `img/desk-${k}.webp`;
-      img.alt = `The same desktop in the ${b.textContent.trim()} look: Files and a calculator, ${looks[k][1]}`;
-    }));
-  }
+  // The download button names the release that's out
+  if (version) $$('[data-version]').forEach(el => { el.textContent = version; });
 
-  // Taken apart: comes apart when it's seen, and together again with the button.
-  const stack = $('[data-stack]');
-  if (stack) {
-    const button = $('[data-apart]');
-    const set = apart => { stack.classList.toggle('apart', apart); $('span', button).textContent = apart ? 'Put it together' : 'Take it apart'; };
-    button.hidden = false;
-    button.addEventListener('click', () => set(!stack.classList.contains('apart')));
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-      const stage = $('[data-stage]');
-      if (stage.getBoundingClientRect().top > innerHeight * .6) {
-        set(false);
-        const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen.disconnect(); setTimeout(() => set(true), 350); } }, { threshold: .5 });
-        seen.observe(stage);
-      }
-    }
-    $$('.legend li').forEach(li => {
-      li.addEventListener('pointerenter', () => { stack.dataset.on = li.dataset.for; });
-      li.addEventListener('pointerleave', () => { delete stack.dataset.on; });
-    });
-  }
-
-  // Screenshots of apps: tabs over one picture.
-  const tours = {
-    office: ['img/shot-office.webp', 'Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.', 'Zirah Office’s home page: templates to start from, and recent documents drawn as their first pages'],
-    pictures: ['img/shot-pictures.webp', 'Every common kind of picture, iPhone HEIC and camera raw included. Light, colour, crop and eleven looks, with no network.', 'Zirah Pictures showing a picture of glass droplets, with a strip of pictures below'],
-    whiteboard: ['img/whiteboard.webp', 'Draw by hand, or type a diagram as text and watch it appear, linked to what you typed.', 'Whiteboard: a mind map of a summer trip, beside the Mermaid text it comes from'],
-    paint: ['img/paint.webp', 'Layers, brushes that follow your pen, selections and filters. Tidy shapes straightens what you draw.', 'Paint with a picture of coloured pebbles open, brushes on the left, and colours and layers on the right'],
-    notes: ['img/notes.webp', 'Write in Markdown and see the finished page beside it, with an outline to jump by. Plain text stays plain.', 'Notes with a packing list: the outline, the Markdown text and the finished page side by side'],
-    doctor: ['img/shot-doctor.webp', 'A check-up of speed, start-up, space, safety, disks, updates and the internet. No score: what is worth a look comes first, then what is fine.', 'Zirah Doctor after a check-up: “1 thing is worth a look”, no backup yet with Set up Backup, and 17 things that are fine as they are'],
-    help: ['img/shot-help.webp', 'Ask in your own words, such as “text too small” or “printer”. F1 opens it in Zirah’s apps.', 'Zirah Help: the professor holding a book beside “What would you like to do?” and eight topics'],
-  };
-  const tabs = $$('[role=tab][data-shot]');
+  // The screenshots: a tab for each part of Zirah (website/screenshots.txt),
+  // and in each, its pictures as thumbnails that show in the big frame.
+  const tabs = $$('.shots [role=tab]');
   const pick = (t, focus) => {
-    tabs.forEach(o => { const on = o === t; o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1; });
-    const [src, text, alt] = tours[t.dataset.shot];
-    const img = $('[data-tour-img]');
-    img.src = src; img.alt = alt;
-    $('[data-tour-text]').textContent = text;
-    $('#tour-panel').setAttribute('aria-labelledby', t.id);
+    tabs.forEach(o => {
+      const on = o === t;
+      o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1;
+      $('#' + o.getAttribute('aria-controls')).hidden = !on;
+    });
     if (focus) t.focus();
   };
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => pick(t));
     t.addEventListener('keydown', e => {
-      const n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (n) { e.preventDefault(); pick(tabs[(i + n + tabs.length) % tabs.length], true); }
+      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n !== undefined) { e.preventDefault(); pick(tabs[(n + tabs.length) % tabs.length], true); }
     });
   });
+  $$('.shots .panel').forEach(panel => {
+    const big = $('[data-big]', panel), links = $$('.thumbs a', panel);
+    links.forEach(a => {
+      a.addEventListener('pointerenter', () => { new Image().src = a.getAttribute('href'); }, { once: true });
+      a.addEventListener('click', async e => {
+        e.preventDefault();
+        links.forEach(o => o === a ? o.setAttribute('aria-current', 'true') : o.removeAttribute('aria-current'));
+        $('[data-title]', panel).textContent = a.dataset.title;
+        $('[data-text]', panel).textContent = a.dataset.text;
+        const next = new Image(); next.src = a.getAttribute('href');
+        await next.decode().catch(() => {});
+        if (a.hasAttribute('aria-current')) { big.src = next.src; big.alt = a.dataset.alt; }
+      });
+    });
+  });
+
+  // A link to a part that folds (a release, a group of features, the download page's
+  // checks and questions) opens it, and what it's folded in. After the download
+  // page is drawn, as its list of files is a part too.
+  const openTo = el => { for (let d = el && el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; };
+  const fromHash = () => openTo(location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))));
+  addEventListener('hashchange', fromHash); setTimeout(fromHash);
 
   // The menu on narrow screens closes when something in it is chosen.
   const menu = $('.menu');
@@ -117,16 +86,17 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
   }
 
-  // ---- All features: find by word, or only a version's
+  // ---- All features: one group open at a time. A word, or "New in", opens
+  // every group with a match and hides the rest; clearing it brings back the group that was open.
   const find = $('[data-find]');
   if (find) {
-    const groups = $$('.catalogue section'), chips = $$('[data-only]'), none = $('.none'), count = $('[data-count]');
+    const groups = $$('.catalogue details'), chips = $$('[data-only]'), none = $('.none'), count = $('[data-count]');
     const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const texts = new Map($$('.catalogue section li').map(li => [li, plain(li.textContent)]));
-    const links = new Map($$('.catalogue nav a').map(a => [a.hash.slice(1), a]));
-    let only = '';
+    const texts = new Map($$('.catalogue li').map(li => [li, plain(li.textContent)]));
+    let only = '', was = null;
     const show = () => {
-      const words = plain(find.value).split(/\s+/).filter(Boolean);
+      const words = plain(find.value).split(/\s+/).filter(Boolean), looking = words.length > 0 || !!only;
+      if (looking && !was) { was = groups.find(g => g.open) || groups[0]; groups.forEach(g => g.removeAttribute('name')); }
       let n = 0;
       groups.forEach(g => {
         let here = 0;
@@ -135,8 +105,13 @@
           li.hidden = !on; here += on;
         });
         g.hidden = !here; n += here;
-        const a = links.get(g.id); if (a) { a.parentNode.hidden = !here; $('span', a).textContent = here; }
+        $('.n', g).textContent = here;
+        if (looking) g.open = here > 0;
       });
+      if (!looking && was) {
+        groups.forEach(g => { g.open = false; g.setAttribute('name', 'groups'); });
+        was.open = true; was = null;
+      }
       none.hidden = n > 0;
       count.textContent = `${n} feature${n === 1 ? '' : 's'}`;
     };
@@ -147,10 +122,6 @@
       chips.forEach(o => o.setAttribute('aria-pressed', String(o.dataset.only === only)));
       show();
     }));
-    if ('IntersectionObserver' in window) {
-      const spy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach((a, id) => a.classList.toggle('on', id === e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
-      groups.forEach(g => spy.observe(g));
-    }
   }
 
   // ---- The download page: Zirah itself first, then what fits this computer
@@ -244,7 +215,7 @@
           + `<p class="file"><code>${esc(one ? f.name : f.name.replace(/\.\d+$/, ''))}</code>${im.raw ? `<span>${mb(im.raw)} on the stick</span>` : ''}${one ? '' : '<span>Put all parts in one folder: USB Maker joins them.</span>'}</p>`;
       return `<article class="get ${im.arch === 'arm64' ? 'arm' : 'pc'}">
         <div class="what"><p class="arch">${esc(im.arch)}${badge ? `<em>${badge}</em>` : ''}</p><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>
-        <div class="lap" aria-hidden="true"><img src="img/desk-${look}.webp" alt="" width="2000" height="1250"></div>
+        <div class="lap" aria-hidden="true"><img src="img/s-look-${look}.webp" alt="" width="1600" height="1000"></div>
         ${get}
       </article>`;
     };
@@ -318,10 +289,10 @@
   const unfold = () => {
     const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
     if (!el) return;
-    if (el.tagName === 'DETAILS') el.open = true;
+    openTo(el);
     el.scrollIntoView();
   };
   unfold();
   addEventListener('hashchange', unfold);
-  $$('a[href="#files"], a[href="#blue"]').forEach(a => a.addEventListener('click', () => { const d = $(a.getAttribute('href')); if (d) d.open = true; }));
+  $$('a[href="#files"], a[href="#blue"], a[href="#check"], a[href="#faq"]').forEach(a => a.addEventListener('click', () => openTo($(a.getAttribute('href')))));
 })();

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Zirah, step by step · Zirah</title>
+<meta name="claude:search" content="Zirah's install guide: from making the USB stick with Zirah USB Maker and starting the PC from it, through the installer (language, where Zirah goes, the checks, getting the disk ready) and Welcome's steps (account, how careful, the look, privacy, updates, the professor's AI), to the sign-in screen and the first tour. Each step with a real screenshot of Zirah 0.9.14.">
+<meta name="description" content="Install Zirah step by step: make the stick, start from it, choose where Zirah goes, and set it up in Welcome. Real pictures of Zirah 0.9.14.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Install Zirah, step by step">
+<meta property="og:description" content="From a USB stick to your own desktop, with real pictures of Zirah 0.9.14.">
+<meta property="og:image" content="{{base_url}}img/og.jpg">
+<meta property="og:url" content="{{base_url}}install.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+{{nav}}
+
+<main id="main">
+<section class="page-top" aria-labelledby="ig-h">
+  <div class="wrap">
+    <h1 id="ig-h">Install Zirah, step by step</h1>
+    <p class="lead">From a USB stick to your own desktop. The pictures are real ones of Zirah 0.9.14, taken on a test computer with made-up names.</p>
+    <div class="need">
+      <div><b>A 16 GB USB stick</b><span>Without files you need: everything on it is erased.</span></div>
+      <div><b>64-bit, with UEFI</b><span>An Intel or AMD PC, or an ARM computer.</span></div>
+      <div><b>40 GB of disk</b><span>Windows can stay beside Zirah.</span></div>
+    </div>
+    <nav class="jump" aria-label="On this page"><a href="#stick"><i>1</i>Make the stick</a><a href="#installer"><i>2</i>Install</a><a href="#welcome"><i>3</i>Welcome</a><a href="#desktop"><i>4</i>Your desktop</a></nav>
+  </div>
+</section>
+
+<div class="wrap guide">
+
+<section id="stick" aria-labelledby="stick-h">
+  <h2 id="stick-h"><span class="num">1</span>Make the stick</h2>
+  <ol>
+    <li>
+      <div class="txt"><h3>Get Zirah USB Maker</h3><p>For Windows, Mac or Linux. Choose Zirah and the stick, and it writes it. It checks both of Zirah's signatures first, and reads the stick back after.</p><p><a href="download.html#usb">Download USB Maker</a></p></div>
+    </li>
+    <li>
+      <div class="txt"><h3>Start the PC from the stick</h3><p>Plug it in, switch the PC on, and press its start-up menu key again and again: often <kbd>F12</kbd>, <kbd>F11</kbd> or <kbd>Esc</kbd>. Choose the stick; if it's listed twice, take the entry that says UEFI.</p><p>A PC with Secure Boot shows a blue screen once, to trust Zirah's key. <a href="download.html#blue">What to press</a></p></div>
+    </li>
+  </ol>
+</section>
+
+<section id="installer" aria-labelledby="installer-h">
+  <h2 id="installer-h"><span class="num">2</span>Install</h2>
+  <ol>
+    <li>
+      <div class="txt"><h3>Try it, or install it</h3><p>Zirah asks first. Trying it from the stick leaves your disk alone; you can install from there later. Or keep Zirah on the stick itself, with your files.</p></div>
+      <figure class="shot"><img src="img/i-try.webp" width="1130" height="800" loading="lazy" alt="What would you like to do?, with Install Zirah on this computer, Try Zirah from the stick, and Keep Zirah on this stick"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>Language and keyboard</h3><p>Your language, your keyboard and your time zone.</p></div>
+      <figure class="shot"><img src="img/i-language.webp" width="1130" height="800" loading="lazy" alt="The installer's Language and keyboard step, with the keyboard and the time zone"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>Where Zirah goes</h3><p>Erase a disk and give it all to Zirah, install beside Windows (Zirah makes Windows smaller and keeps its files), or choose your own layout.</p></div>
+      <figure class="shot"><img src="img/i-where.webp" width="1130" height="800" loading="lazy" alt="Where should Zirah go?, with Erase the disk, Beside Windows and Choose my own"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>A last look</h3><p>Before anything is written, Zirah checks the power, the space, Secure Boot and the security chip, and says what will happen. It takes about six minutes, and the stick stays as it is.</p><p class="muted small">This test computer had no security chip and no Secure Boot, so they show as missing here.</p></div>
+      <figure class="shot"><img src="img/i-checks.webp" width="1130" height="800" loading="lazy" alt="Install Zirah on this computer: about 6 minutes, two copies for safe updates, encrypted at the first start, and the checks before it starts"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>What the next start asks</h3><p>Zirah says whether the next start will ask anything, then <b>Erase and install</b> begins.</p></div>
+      <figure class="shot"><img src="img/i-secureboot.webp" width="1130" height="800" loading="lazy" alt="The installer's Secure Boot step, saying there are no questions at the next start, with the Erase and install button"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>Getting the disk ready</h3><p>At its first start from the disk, Zirah encrypts it. It takes a few minutes, once.</p></div>
+      <figure class="shot"><img src="img/i-disk.webp" width="1130" height="800" loading="lazy" alt="Getting the disk ready, with Zirah's crest and the progress so far"></figure>
+    </li>
+  </ol>
+</section>
+
+<section id="welcome" aria-labelledby="welcome-h">
+  <h2 id="welcome-h"><span class="num">3</span>Welcome</h2>
+  <p class="lead">Eleven short steps, about two minutes. You can change each of them later in Control Panel.</p>
+  <ol>
+    <li>
+      <div class="txt"><h3>Welcome</h3><p>What's ahead, step by step down the side.</p><p class="muted small">These pictures are of Zirah kept on a stick, so they say its disk isn't encrypted. Installed on a disk, Welcome also gives you a recovery key.</p></div>
+      <figure class="shot"><img src="img/i-welcome.webp" width="1130" height="800" loading="lazy" alt="Welcome's first page, with its eleven steps down the side"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>Your account</h3><p>Your name and a password. The first account looks after the computer: it installs apps and changes settings for everyone.</p></div>
+      <figure class="shot"><img src="img/i-account.webp" width="1130" height="800" loading="lazy" alt="Welcome's Your account step, with the name, account name and password, and a picture of the login screen"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>How careful should your computer be?</h3><p><b>Standard</b> asks only when it matters. <b>Strict</b> asks more, and locks the screen sooner.</p></div>
+      <figure class="shot"><img src="img/i-careful.webp" width="1130" height="800" loading="lazy" alt="How careful should your computer be?, with Standard and Strict and what each protects against"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>Make it yours</h3><p>Pick one of the six looks, light or dark, and an accent colour. Everything behind the window changes as you choose.</p></div>
+      <figure class="shot"><img src="img/i-look.webp" width="1130" height="800" loading="lazy" alt="Make it yours: the six looks, Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, with light or dark and an accent colour"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>Your privacy</h3><p>Nothing about how you use the computer is sent. If an app stops by mistake, you choose whether a report goes, and how.</p></div>
+      <figure class="shot"><img src="img/i-privacy.webp" width="1130" height="800" loading="lazy" alt="Your privacy: no usage reports, and the choice of what happens when an app stops by mistake"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>How updates come</h3><p>By themselves, after asking you, or only when you check. A new version goes into the second copy of Zirah, so nothing changes until you restart.</p></div>
+      <figure class="shot"><img src="img/i-updates.webp" width="1130" height="800" loading="lazy" alt="How should updates come?, with By themselves, Ask me first and Only when I check"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>The professor's AI</h3><p>Off unless you turn it on. If you do, a model picked for your computer downloads after setup, and it never goes online.</p></div>
+      <figure class="shot"><img src="img/i-professor.webp" width="1130" height="800" loading="lazy" alt="The professor's AI, on this computer: what it may see and what it can't reach, with the switch turned on"></figure>
+    </li>
+  </ol>
+</section>
+
+<section id="desktop" aria-labelledby="desktop-h">
+  <h2 id="desktop-h"><span class="num">4</span>Your desktop</h2>
+  <ol>
+    <li>
+      <div class="txt"><h3>Sign in</h3><p>Each time the computer starts, with the password you chose.</p></div>
+      <figure class="shot"><img src="img/i-signin.webp" width="1600" height="1000" loading="lazy" alt="Zirah's sign-in screen"></figure>
+    </li>
+    <li>
+      <div class="txt"><h3>A one-minute tour</h3><p>The professor offers to show you around: five small things. He points, you do them. Or choose Not now.</p></div>
+      <figure class="shot"><img src="img/i-tour.webp" width="1600" height="1000" loading="lazy" alt="The first desktop, with the professor asking whether to show you around"></figure>
+    </li>
+  </ol>
+  <div class="btns mid end"><a class="btn primary big" href="download.html">Download Zirah</a><a class="btn plain big" href="./#screenshots">See the screenshots</a></div>
+</section>
+
+</div>
+</main>
+
+{{footer}}
+<script src="site.js" defer></script>
+</body>
+</html>
