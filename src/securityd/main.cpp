@@ -23,8 +23,12 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zirah-securityd"));
 
-    // Stop cleanly on SIGTERM: answer open questions and save the day's counts
-    ::socketpair(AF_UNIX, SOCK_STREAM, 0, g_signalFd);
+    // Stop cleanly on SIGTERM: answer open questions and save the day's counts.
+    // The pair is the service's alone (close-on-exec): a program it starts
+    // (nft, tailscale, systemd-run...) would otherwise have both ends, and a
+    // byte written to either would stop the service as cleanly as SIGTERM,
+    // with 0, so systemd wouldn't start it again (Restart=on-failure)
+    ::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, g_signalFd);
     QSocketNotifier notifier(g_signalFd[1], QSocketNotifier::Read);
     QObject::connect(&notifier, &QSocketNotifier::activated, &app, [] {
         char c;
