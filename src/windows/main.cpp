@@ -439,8 +439,8 @@ void applySettings(QJsonObject &app)
     const QJsonObject s = app.value("settings").toObject();
     const QJsonObject prefs = shellPrefs();
     const QString theme = prefs.value("theme").toString(QStringLiteral("Frosted"));
-    const bool dark = prefs.value("dark").toBool(false) || theme == QLatin1String("Glass");
-    static const QHash<QString, QString> accents{{"Frosted", "#2563EB"}, {"Glass", "#60A5FA"},      {"Gel", "#1E6FE0"},
+    const bool dark = prefs.value("dark").toBool(false);
+    static const QHash<QString, QString> accents{{"Frosted", "#2563EB"}, {"Glass", "#2563EB"},      {"Gel", "#1E6FE0"},
                                                  {"Unix Classic", "#5D6F99"}, {"Gray Classic", "#4A4AC4"}, {"Mono", "#000000"}};
     const QString accent = prefs.value("accent").toString(accents.value(theme, QStringLiteral("#2563EB")));
 
@@ -1919,8 +1919,7 @@ int cmdOpen(const QStringList &args)
     RegFile reg;
     if (reg.load(userReg)) {
         const QJsonObject prefs = shellPrefs();
-        const QString theme = prefs.value("theme").toString(QStringLiteral("Frosted"));
-        colours(reg, prefs.value("dark").toBool(false) || theme == QLatin1String("Glass"), prefs.value("accent").toString(QStringLiteral("#2563EB")));
+        colours(reg, prefs.value("dark").toBool(false), prefs.value("accent").toString(QStringLiteral("#2563EB")));
         reg.set(QStringLiteral("Control Panel\\Desktop"), QStringLiteral("LogPixels"), RegFile::dword(quint32(std::lround(96 * largestScale()))));
         reg.save();
     }

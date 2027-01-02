@@ -145,7 +145,7 @@ Item {
             Item {
                 width: parent.width
                 height: 14 + 32
-                Rectangle { width: parent.width; height: 1; color: ask.t.style === "glass" ? Qt.rgba(1, 1, 1, 0.22) : ask.t.divider }
+                Rectangle { width: parent.width; height: 1; color: ask.t.style === "glass" && ask.t.dark ? Qt.rgba(1, 1, 1, 0.22) : ask.t.divider }
                 Row {
                     anchors.right: parent.right
                     y: 14

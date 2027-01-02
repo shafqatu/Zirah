@@ -13,7 +13,7 @@ Rectangle {
     readonly property var w: Weather.panel
     readonly property bool mono: t.style === "mono"
     readonly property bool square: t.style === "unix" || t.style === "gray" || mono
-    readonly property bool dark: t.dark === true || t.style === "glass"
+    readonly property bool dark: t.dark === true
     readonly property color hue: "#0369A1"
     visible: w.has === true && w.loaded === true
     width: parent ? parent.width : 0

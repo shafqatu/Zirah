@@ -16,7 +16,7 @@ Rectangle {
     readonly property var c: Theme.c
     readonly property var scan: win.scan
     readonly property bool busy: Scanner.state !== "" || ScanSession.busy !== ""
-    readonly property color ink: c.mono ? "#FFFFFF" : t.style === "glass" ? "#93C5FD" : "#60A5FA"
+    readonly property color ink: c.mono ? "#FFFFFF" : t.style === "glass" && t.dark ? "#93C5FD" : "#60A5FA"
     readonly property real ratio: Scanner.options.width && Scanner.options.height ? Scanner.options.width / Scanner.options.height : 0.727
 
     // The corners shown: dragged ones, else the paper's (found, A4 or Letter from the corner, or all of it)

@@ -67,12 +67,16 @@
 #include <QSurfaceFormat>
 #include <QSGRendererInterface>
 #include <QImage>
+#include <QImageReader>
+#include <QPointer>
+#include <QThreadPool>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
 #include "language.h"
 #include "clockrule.h"
+#include "windowlevel.h"
 #include "sessionlocale.h"
 #include <QRegularExpression>
 #include <QProcess>
@@ -173,9 +177,12 @@ const QList<PrefSpec> &prefSpecs()
         // How see-through the top bar, the dock and the All apps grid are:
         // 0 solid to 100 clear, -1 the theme's own (Desktop & Dock › See-through)
         {"look.bar", -1, {}}, {"look.dock", -1, {}}, {"look.grid", -1, {}},
-        // And Frosted's and Glass's windows, with the cards over them: 0 solid
-        // to 100, -1 Zirah's own, 30 (Appearance › See-through windows; Theme.winSee)
-        {"look.window", -1, {}},
+        // And windows, with the cards over them (every look since 0.9.14),
+        // each look its own: 0 solid to 100, -1 the look's own, 30% in Frosted
+        // and Glass, Solid in the others (Appearance › See-through windows;
+        // Theme.winSee; common/windowlevel.h, which moves 0.9.13's one "look.window")
+        {"look.window.frosted", -1, {}}, {"look.window.glass", -1, {}}, {"look.window.gel", -1, {}},
+        {"look.window.unix", -1, {}}, {"look.window.gray", -1, {}}, {"look.window.mono", -1, {}},
         {"region.languages", QString(), {}},                     // "en_GB:de_DE", in order; "" is the computer's
         {"region.formats", QString(), {}},                       // "en_GB.UTF-8"; "" is the computer's
         // Urdu, Pashto and others in Arabic letters (src/language): their hand,
@@ -298,6 +305,10 @@ ShellController::ShellController(QObject *parent)
     connect(this, &ShellController::appsChanged, this, &ShellController::updatePrivacy);
     updatePrivacy();
     loadSettings();
+    // A new picture, or a look switched to: how light it is, for the apps' Glass
+    // (a moment after start-up, when there's one to measure after an update)
+    connect(this, &ShellController::settingsChanged, this, &ShellController::measureWallpaper);
+    QTimer::singleShot(4000, this, &ShellController::measureWallpaper);
     connect(m_apps, &Apps::changed, this, &ShellController::appsChanged);
     // Apps installed or removed later (Software, apt, Flatpak) show up or go
     // without logging out: the launcher's folders are watched.
@@ -487,10 +498,16 @@ void ShellController::loadSettings()
     m_nightTo = hhmm.match(night.value("to").toString()).hasMatch() ? night.value("to").toString() : QStringLiteral("07:00");
     m_nightTemp = qBound(3000, night.value("temperature").toInt(4000), 5500);
     m_wallpapers = o.value("wallpapers").toObject().toVariantMap();
+    m_wallpaperLight = o.value("wallpaperLight").toObject().toVariantMap();
     m_prefs = o.value("prefs").toObject().toVariantMap();
     // No settings yet: a new person, who is offered the tour (not in pictures of the shell)
     if (!QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) m_prefs.insert("tour", QStringLiteral("offer"));
+    const bool oneWindowLevel = m_prefs.contains("look.window");
     normalizePrefs();
+    // 0.9.13's one window level, moved into the looks' own: written down, so
+    // Control Panel and the apps (they read shell.json) find it moved
+    if (oneWindowLevel && QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE"))
+        QTimer::singleShot(0, this, [this] { saveSettings(); });
     // (after the prefs: the weather's place on the bar was one of them)
     m_topBar = o.value("topBar").toObject().toVariantMap();
     normalizeTopBar();
@@ -562,6 +579,7 @@ void ShellController::saveSettings()
                   {"uiFont", m_uiFont}, {"monoFont", m_monoFont}, {"textSize", m_textSize}, {"nightLight", m_nightLight},
                   {"night", QJsonObject{{"mode", m_nightMode}, {"from", m_nightFrom}, {"to", m_nightTo}, {"temperature", m_nightTemp}}},
                   {"wallpapers", QJsonObject::fromVariantMap(m_wallpapers)},
+                  {"wallpaperLight", QJsonObject::fromVariantMap(m_wallpaperLight)},
                   {"slideshow", QJsonObject{{"interval", m_slideInterval}, {"source", m_slideSource}, {"last", double(m_slideLast)}}},
                   {"topBar", QJsonObject::fromVariantMap(m_topBar)}, {"prefs", QJsonObject::fromVariantMap(m_prefs)}};
     // No blur now, on battery: the Zirah apps' Auto look follows (common/zirahapp.cpp)
@@ -728,6 +746,73 @@ void ShellController::setWallpaper(const QString &theme, const QString &value)
     emit settingsChanged();
 }
 
+// How light the picture in FILE is under Glass's pane (windowlevel.h
+// wallpaperLight), decoded as WindowBackdrop decodes it to show it softened:
+// covering 144 × 90, its middle kept. {top, dark, light}, or none when it
+// can't be read.
+static QVariantMap wallpaperLightOf(const QString &file)
+{
+    using namespace zirah::windowlevel;
+    QImageReader reader(file);
+    const QSize own = reader.size();
+    if (own.width() <= 0 || own.height() <= 0) return {};
+    const qreal ratio = qMax(qreal(softWidth) / own.width(), qreal(softHeight) / own.height());
+    reader.setScaledSize(QSize(qMax(softWidth, qRound(own.width() * ratio)), qMax(softHeight, qRound(own.height() * ratio))));
+    QImage image = reader.read();
+    if (image.isNull()) return {};
+    image = image.convertToFormat(QImage::Format_RGB32);
+    const int w = qMin(softWidth, image.width()), h = qMin(softHeight, image.height());
+    const QImage middle = image.copy((image.width() - w) / 2, (image.height() - h) / 2, w, h);
+    const Light l = wallpaperLight(reinterpret_cast<const quint32 *>(middle.constBits()), middle.width(), middle.height(),
+                                   int(middle.bytesPerLine() / 4));
+    if (l.top < 0) return {};
+    const auto round = [](double v) { return std::round(v * 1000) / 1000; };
+    return {{"top", round(l.top)}, {"dark", round(l.dark)}, {"light", round(l.light)}};
+}
+
+// The apps' Glass makes its pane and panels as strong as the words written
+// on them need over the wallpaper (src/ui/panetint.js): how light the current
+// look's picture is, measured once for each picture, in a worker (the whole
+// picture is read to make the small one), and written down for them. Only
+// the looks' current pictures are kept. Measured again once in each session,
+// as a picture of Zirah's can be redrawn in an update (its file's time is fixed).
+void ShellController::measureWallpaper()
+{
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) return;
+    // named as the apps name it (their Theme.wallpaper): the choice, or the look's default
+    const QString saved = m_wallpapers.value(m_theme).toString();
+    const QString name = saved.isEmpty() ? defaultWallpaperFor(m_theme) : saved;
+    if (name.isEmpty() || name == QLatin1String("pattern")) return;
+    if (m_measured.contains(name)) { keepWallpaperLight(name, m_measured.value(name)); return; }
+    m_measured.insert(name, {});
+    const QString file = name.startsWith(u'/') ? name : QStringLiteral("/usr/share/zirah/wallpapers/") + name + QStringLiteral(".webp");
+    QPointer<ShellController> self(this);
+    QThreadPool::globalInstance()->start([self, name, file] {
+        const QVariantMap light = wallpaperLightOf(file);
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, name, light] {
+            if (!self) return;
+            self->m_measured.insert(name, light);
+            self->keepWallpaperLight(name, light);
+        }, Qt::QueuedConnection);
+    });
+}
+
+void ShellController::keepWallpaperLight(const QString &name, const QVariantMap &light)
+{
+    if (light.isEmpty()) return;
+    static const QStringList themes{"Frosted", "Glass", "Gel", "Unix Classic", "Gray Classic", "Mono"};
+    QVariantMap keep;
+    for (const QString &theme : themes) {
+        const QString saved = m_wallpapers.value(theme).toString();
+        const QString n = saved.isEmpty() ? defaultWallpaperFor(theme) : saved;
+        if (n == name) keep.insert(n, light);
+        else if (m_wallpaperLight.contains(n)) keep.insert(n, m_wallpaperLight.value(n));
+    }
+    if (keep == m_wallpaperLight) return;
+    m_wallpaperLight = keep;
+    saveSettings();
+}
+
 QString ShellController::setWallpaperFromFile(const QString &path)
 {
     QString why;
@@ -865,12 +950,31 @@ void ShellController::applyThemeToCompositor()
     // "Frosted Night" and the like for the dark versions
     set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
-    // Zirah apps get it too: their sidebars are frosted. Not when their
-    // windows are solid (Appearance › See-through windows at Solid): nothing
-    // would show through, so the blur would be work for nothing.
-    const bool windowsBlur = m_prefs.value("look.window", -1).toInt() != 0;
+    // Zirah apps are in it too, whatever their look's level, and whether
+    // there's blur now or not (See-through windows): Wayfire 0.9 reads this
+    // only when a window opens, so a window that opened while the apps (or
+    // everything, "none") were left out stayed out when they were let in,
+    // see-through but unblurred, pages and all (QEMU, 2 Jan 2027: Control
+    // Panel opened in Gel, whose own level is Solid, then Glass at 70;
+    // opened on Balanced, then Full). Behind a solid window the blur shows
+    // nothing; 0.9.7 to 0.9.13 blurred behind every look's windows too.
     const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
-    set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : windowsBlur ? panels + QStringLiteral(" | app_id contains \"org.zirah.\"") : panels}});
+    set({{"blur/blur_by_default", panels + QStringLiteral(" | app_id contains \"org.zirah.\"")}});
+    // How soft: Glass's clear pane lets the desktop through blurred about
+    // 16 px, the other looks about 28 px (wayfire.ini) (0.9.14)
+    set({{"blur/kawase_offset", m_theme == QLatin1String("Glass") ? QStringLiteral("1.0") : QStringLiteral("1.7")}});
+    // No blur (Balanced, Basic, battery under Auto, Reduce transparency):
+    // the blur plugin comes out of Wayfire's plugin list and goes back in
+    // (src/capture/guard.hpp), which costs nothing while it's out and blurs
+    // every open window again after. Until 0.9.14 "none" above turned it
+    // off for new windows only: those already open, the top bar and the dock
+    // too, stayed blurred at full cost (QEMU, 2 Jan 2027: a moved Control
+    // Panel took 66 ms of the compositor a frame blurred, still 66 on
+    // Balanced that way, 35 without the plugin; 50 with no blur passes,
+    // which still copy and blend what's behind).
+    m_ipc->call(QStringLiteral("zirah-capture/blur"), QJsonObject{{"on", blur}}, [](const QJsonObject &r) {
+        if (r.contains("error")) qWarning() << "zirah-shell: blur on/off:" << r;
+    });
     set({{"animate/duration", m_reduceMotion ? "0ms" : "220ms"}, {"animate/fade_duration", m_reduceMotion ? "0ms" : "180ms"}});
 }
 
@@ -2528,6 +2632,8 @@ void ShellController::normalizePrefs()
     // chose, so only false (12 hours) was a choice (clockrule.h)
     if (!m_prefs.contains("clock.hours") && m_prefs.contains("clock.24h"))
         m_prefs.insert("clock.hours", zirah::clockrule::choice({}, m_prefs.value("clock.24h")));
+    // 0.9.13's one see-through level for windows: Frosted's and Glass's now (windowlevel.h)
+    zirah::windowlevel::migrate(m_prefs);
     QVariantMap out;
     for (const PrefSpec &p : prefSpecs()) {
         const QVariant v = m_prefs.contains(p.key) ? coercePref(p, m_prefs.value(p.key)) : QVariant();
@@ -2598,7 +2704,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             applyRegion();
         }
         if (key == "clock.hours" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
-        if (key == "a11y.solid" || key == "look.window") applyThemeToCompositor();
+        if (key == "a11y.solid") applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }
 }

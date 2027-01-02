@@ -146,10 +146,10 @@ PangoLayout *chip_words(cairo_t *cr, const once_look_t& look, const std::string&
 
 once_look_t once_look_for(const style_t& s)
 {
-    // Colours from the canvas (OnceOpen, "once"). Glass is dark by day too.
+    // Colours from the canvas (OnceOpen, "once"). (Glass was dark by day too until 0.9.13.)
     once_look_t o;
     const bool mono   = s.name == "Mono";
-    const bool dark   = s.night || (s.name == "Glass");
+    const bool dark   = s.night;
     const bool square = s.button_shape == style_t::SQUARE;
     if (mono)
     {

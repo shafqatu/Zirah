@@ -74,7 +74,7 @@ Item {
                             anchors.centerIn: parent
                             width: 28; height: 1
                             // (Glass's rail is dark, its divider is for light pages)
-                            color: rail.t.style === "glass" && !rail.t.night ? Qt.rgba(1, 1, 1, 0.3) : rail.t.divider
+                            color: rail.t.divider
                         }
                     }
                     RailButton {

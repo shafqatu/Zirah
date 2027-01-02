@@ -80,6 +80,9 @@ Item {
     // What's written and drawn on it
     readonly property color ink: clear && t.titleClear ? t.winText : t.toolText
     readonly property color inkMuted: clear && t.titleClear ? t.winMuted : t.toolMuted
+    // Words written straight on Glass's clear pane get a halo, so they read
+    // over any wallpaper (Theme's titleHalo; none in the other looks)
+    readonly property bool halo: clear && t.titleClear && Qt.color(t.titleHalo).a > 0
 
     // Background, rounded at the top only. Over a WindowBackdrop in the glassy
     // themes the bar is the backdrop itself (titleClear), as in USB Maker.
@@ -318,6 +321,8 @@ Item {
             elide: Text.ElideMiddle
             text: bar.title
             color: bar.ink
+            style: bar.halo ? Text.Outline : Text.Normal
+            styleColor: bar.t.titleHalo
             opacity: bar.active ? 1 : 0.6
             font.family: bar.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
             // In the striped themes the title sits on a plain band
@@ -367,6 +372,8 @@ Item {
             anchors.centerIn: parent
             text: word.modelData.title
             color: word.lit && word.mono ? bar.t.toolBg : bar.ink
+            style: bar.halo ? Text.Outline : Text.Normal
+            styleColor: bar.t.titleHalo
             opacity: bar.active ? 1 : 0.7
             font: wordMetrics.font
         }

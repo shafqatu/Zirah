@@ -10,6 +10,7 @@
 #include "themeicon.h"
 #include "texturesheets.h"
 #include "tipwatch.h"
+#include "windowlevel.h"
 #include <algorithm>
 #include <QDir>
 #include <QFile>
@@ -154,16 +155,19 @@ void Appearance::load()
     const QString size = o.value("textSize").toString("Default");
     const bool night = o.value("nightLight").toBool(false);
     const QVariantMap walls = o.value("wallpapers").toObject().toVariantMap();
+    const QVariantMap wallLight = o.value("wallpaperLight").toObject().toVariantMap();
     const QJsonObject slideObject = o.value("slideshow").toObject();
     const QVariantMap slide{{"interval", slideObject.value("interval").toString()},
                             {"source", slideObject.value("source").toString("mine")}};
     const QVariantMap topBar = o.value("topBar").toObject().toVariantMap();
-    const QVariantMap prefs = o.value("prefs").toObject().toVariantMap();
+    QVariantMap prefs = o.value("prefs").toObject().toVariantMap();
+    zirah::windowlevel::migrate(prefs);             // 0.9.13's one window level, if the shell hasn't moved it yet
     if (prefs == m_prefs && t == m_theme && accent == m_accent && level == m_level && reduce == m_reduceMotion && dark == m_dark && effects == m_effects
         && dock == m_dock && uiFont == m_uiFont && monoFont == m_monoFont && size == m_textSize && night == m_nightLight
-        && walls == m_wallpapers && slide == m_slideshow && topBar == m_topBar)
+        && walls == m_wallpapers && wallLight == m_wallpaperLight && slide == m_slideshow && topBar == m_topBar)
         return;
     m_wallpapers = walls;
+    m_wallpaperLight = wallLight;
     m_slideshow = slide;
     m_topBar = topBar;
     m_prefs = prefs;
@@ -317,13 +321,18 @@ void registerAppTypes(QQmlApplicationEngine &engine)
             || QQuickWindow::sceneGraphBackend().startsWith(QLatin1String("software")))
             theme->setProperty("softwareDrawing", true);
         // How see-through the windows are (Control Panel › Appearance › See-through
-        // windows; prefs "look.window", 0..100, -1 Zirah's own): every app's Theme
-        // follows it here, not in each app's Main.qml. Reduce transparency makes
-        // the level Basic, where nothing is see-through anyway.
+        // windows): every app's Theme follows it here, not in each app's Main.qml.
+        // Since 0.9.14 every look opens (Gel's gel, the classic looks' slats,
+        // Mono's dither) and each keeps its own level (prefs "look.window.glass"
+        // and so on, 0..100, -1 Zirah's own; windowlevel.h), so a look switched
+        // to brings back its own. Reduce transparency sets it to Solid, and
+        // makes Glass's pane solid enamel (Theme.solid). How light each look's
+        // wallpaper is, which the shell measures: Glass's pane and panels are
+        // as strong as their words need over it (panetint.js).
         auto see = [appearance, theme] {
-            bool ok = false;
-            const double v = appearance->prefs().value(QStringLiteral("look.window")).toDouble(&ok);
-            theme->setProperty("winSee", ok && v >= 0 ? qMin(v, 100.0) / 100.0 : -1.0);
+            theme->setProperty("winSee", zirah::windowlevel::see(appearance->prefs(), appearance->theme()));
+            theme->setProperty("solid", appearance->prefs().value(QStringLiteral("a11y.solid")).toBool());
+            theme->setProperty("wallLights", appearance->wallpaperLight());
         };
         see();
         QObject::connect(appearance, &Appearance::changed, theme, see);

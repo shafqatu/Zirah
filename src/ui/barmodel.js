@@ -269,8 +269,8 @@ function build(d) {
     var ai = d.ai || {};
     var AI_HUE = "#9333EA";
     var SPARK = "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z";
-    // The bar is dark in Glass and in the dark versions
-    var barDark = d.themeStyle === "glass" || d.night === true;
+    // The bar is dark in the dark versions (and in Glass until 0.9.13)
+    var barDark = d.night === true;
     var aiWorking = ai.state === "working" || ai.state === "starting";
     tips.ai = ai.state === "working" ? (ai.who ? qsTr("AI assistant: answering for %1").arg(ai.who) : qsTr("AI assistant: answering"))
             : ai.state === "starting" ? qsTr("AI assistant: waking up")

@@ -18,8 +18,9 @@ function look(theme, level, accent, night) {
         },
         "Glass": {
             font: "JetBrains Mono", size: 14, lineHeight: 1.2, cursorShape: "block",
-            // Charcoal, like Glass's windows since 2 December 2026 (it was navy)
-            bg: "#141416", alpha: 0.8, fg: "#F4F4F5", cursor: "#60A5FA", cursorText: "#141416",
+            // Smoked green glass, the colour of the pane's edge (0.9.14; charcoal
+            // from 2 December 2026, navy before that): a dark page, like Frosted's
+            bg: "#0E1816", alpha: 0.8, fg: "#EEF7F4", cursor: "#5EEAD4", cursorText: "#0E1816",
             selection: "#6660A5FA", selectionText: "",
             palette: ["#27272A", "#FB7185", "#34D399", "#FBBF24", "#60A5FA", "#A78BFA", "#22D3EE", "#D4D4D8",
                       "#52525B", "#FDA4AF", "#6EE7B7", "#FCD34D", "#93C5FD", "#C4B5FD", "#67E8F9", "#FFFFFF"]
@@ -131,7 +132,7 @@ function withScheme(look, name, own) {
     return Object.assign({}, look, {
         bg: s.bg, fg: s.fg, cursor: s.cursor, cursorText: s.bg,
         selection: s.selection, selectionText: s.selectionText, palette: s.palette, scheme: s.name, light: s.kind === "light",
-        // A light page stays nearly solid over a dark backdrop (Glass is charcoal)
+        // A light page stays nearly solid over a dark backdrop (Glass's page is smoked)
         alpha: s.kind === "light" ? Math.max(look.alpha, 0.95) : look.alpha
     })
 }

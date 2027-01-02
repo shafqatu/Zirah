@@ -14,7 +14,7 @@ Item {
     readonly property bool square: t.popRadius === 0
     readonly property bool shown: Shell.openPanel === "clouds"
     readonly property color accent: mono ? t.text : t.accent
-    readonly property color warn: mono ? t.text : (t.night || t.style === "glass" ? "#FBBF24" : "#B45309")
+    readonly property color warn: mono ? t.text : (t.night ? "#FBBF24" : "#B45309")
     readonly property var drives: Clouds.drives.filter((d) => d.on)
     readonly property var uploading: drives.filter((d) => (d.queue || []).length > 0)
     // Needs-you items, each {title, words, path (Files) or accounts: true}

@@ -22,7 +22,7 @@ Item {
     readonly property bool busy: Scanner.state !== "" || ScanSession.busy !== ""
     // (a value read with the count's own change, so the line is compiled to follow it)
     readonly property bool fixingPhone: ScanSession.working >= 0 && ScanSession.count > scan.picked && scan.picked >= 0 && ScanSession.phoneInfo(scan.picked).photo !== undefined
-    readonly property color desk: c.mono ? "#FFFFFF" : Qt.rgba(0.06, 0.09, 0.16, t.style === "glass" ? 0.25 : 0.035)
+    readonly property color desk: c.mono ? "#FFFFFF" : Qt.rgba(0.06, 0.09, 0.16, t.style === "glass" && t.dark ? 0.25 : 0.035)
 
     // ---- for Zirah Reader ------------------------------------------------------------------------
     Rectangle {

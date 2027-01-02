@@ -9,7 +9,7 @@ import Zirah.Ui
 QtObject {
     readonly property var t: Theme.t
     readonly property bool mono: t.style === "mono"
-    readonly property bool glass: t.style === "glass"
+    readonly property bool glass: t.style === "glass" && t.dark === true   // the dark glass: Glass Midnight (Glass was charcoal by day until 0.9.13)
     readonly property bool square: t.winRadius === 0
     readonly property bool night: t.night === true
 

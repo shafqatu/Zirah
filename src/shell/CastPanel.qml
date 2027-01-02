@@ -15,7 +15,7 @@ Item {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property bool shown: Shell.openPanel === "cast"
-    readonly property bool glass: t.style === "glass"
+    readonly property bool glass: t.style === "glass" && t.dark === true   // the dark glass: Glass Midnight (Glass was charcoal by day until 0.9.13)
     readonly property bool mono: t.style === "mono"
     readonly property bool square: t.popRadius === 0
     readonly property color rose: mono ? t.text : "#DB2777"

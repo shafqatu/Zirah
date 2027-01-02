@@ -26,8 +26,8 @@ const Colors &colorsFor(const QString &theme, bool dark)
 {
     static const Colors frosted{"#EEF2F7", "#FFFFFF", "#F8FAFC", "#0F172A", "#475569", "#FFFFFF", "#0F172A", "#2563EB", "#FFFFFF", "#FFFFFF", "#94A3B8", "#2563EB"};
     static const Colors frostedNight{"#111827", "#0B1220", "#0F172A", "#E2E8F0", "#94A3B8", "#1E293B", "#E2E8F0", "#60A5FA", "#0B1220", "#334155", "#020617", "#60A5FA"};
-    static const Colors glass{"#1E1E21", "#18181B", "#232326", "#F4F4F5", "#A1A1AA", "#2A2A2E", "#F4F4F5", "#60A5FA", "#0B1220", "#3F3F46", "#09090B", "#93C5FD"};
-    static const Colors glassNight{"#141416", "#101012", "#18181B", "#F4F4F5", "#A1A1AA", "#232326", "#F4F4F5", "#60A5FA", "#0B1220", "#3F3F46", "#000000", "#93C5FD"};
+    static const Colors glass{"#E6F4EF", "#FFFFFF", "#F4FBF8", "#0B1A17", "#35504A", "#F7FDFB", "#0B1A17", "#2563EB", "#FFFFFF", "#FFFFFF", "#7FB5A6", "#2563EB"};
+    static const Colors glassNight{"#121C1A", "#0B1312", "#101A18", "#EEF7F4", "#9DB5AE", "#1C2A27", "#EEF7F4", "#60A5FA", "#0B1220", "#2E4A43", "#000000", "#93C5FD"};
     static const Colors gel{"#E3E9F1", "#FFFFFF", "#F3F6FA", "#111827", "#4B5563", "#E9EEF5", "#111827", "#2F72DA", "#FFFFFF", "#FFFFFF", "#9AA4B2", "#1E6FE0"};
     static const Colors gelNight{"#262C35", "#1A1F27", "#20262E", "#E5E7EB", "#9CA3AF", "#374151", "#F3F4F6", "#4C8DF0", "#FFFFFF", "#4B5563", "#0B0F16", "#7FB2FF"};
     static const Colors unixLight{"#B4B8C5", "#D3D6DE", "#C3C7D2", "#111111", "#2F3440", "#B4B8C5", "#111111", "#5D6F99", "#FFFFFF", "#E6E8EE", "#5E6373", "#2C3E70"};

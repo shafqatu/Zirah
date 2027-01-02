@@ -45,7 +45,7 @@ Window {
     readonly property alias frame: frame
     readonly property alias chooser: chooser
     // The desk the pages lie on
-    readonly property color deskColor: t.style === "mono" ? t.cBg : Qt.darker(t.style === "glass" ? t.toolBg : t.sideSolid, 1.1)
+    readonly property color deskColor: t.style === "mono" ? t.cBg : Qt.darker(t.sideSolid, 1.1)
 
     // ---- documents ---------------------------------------------------------------------
     property var paneList: []

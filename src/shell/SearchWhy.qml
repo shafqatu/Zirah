@@ -92,7 +92,7 @@ Item {
         property bool mine: false
         property int most: 2
         radius: pane.square ? 0 : 12
-        color: mine ? (pane.mono ? "#000000" : pane.t.style === "glass" || pane.t.dark ? Qt.darker(pane.t.accent, 1.5) : pane.t.accent) : pane.mono ? "#FFFFFF" : pane.soft
+        color: mine ? (pane.mono ? "#000000" : pane.t.dark ? Qt.darker(pane.t.accent, 1.5) : pane.t.accent) : pane.mono ? "#FFFFFF" : pane.soft
         border.width: mine ? 0 : 1
         border.color: pane.mono ? "#000000" : Qt.alpha(pane.ink, 0.35)
         implicitHeight: bubbleText.implicitHeight + 16

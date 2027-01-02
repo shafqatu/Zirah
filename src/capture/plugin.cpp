@@ -19,6 +19,8 @@
 //   zirah-capture/scroll   {"x", "y", "delta"}: wheel steps (+ = down) to the window
 //                           under a point, only inside an area being captured
 //   zirah-capture/cover…   the covered screen, for Zirah Remote: cover.hpp
+//   zirah-capture/blur     {"on": false}: the blur plugin out of the list, and
+//                           back (guard.hpp)
 
 #include "zirah-capture-v1-server-protocol.h"
 #include "cover.hpp"

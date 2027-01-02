@@ -389,6 +389,10 @@ private:
     void watchAppDirs();
     void loadSettings();
     void saveSettings();
+    /** How light the current look's wallpaper is where windows' title rows sit, once for each picture (shell.json "wallpaperLight") */
+    void measureWallpaper();
+    /** …and written down for the looks' current pictures (LIGHT empty: not known, nothing changes) */
+    void keepWallpaperLight(const QString &name, const QVariantMap &light);
     void applyThemeToCompositor();
     void detectGpu();
     /** What the top bar's activity meters show: the choice, or for "auto" graphs with a
@@ -447,6 +451,14 @@ private:
     QString m_dockPosition = "bottom";
     QString m_uiFont, m_monoFont, m_textSize = "Default";
     QVariantMap m_wallpapers;   // theme → choice
+    // The looks' current pictures, as the apps name them (Theme.wallpaper: an
+    // id or a path) → how light each is under Glass's pane, {top, dark,
+    // light} 0..1 (common/windowlevel.h wallpaperLight); and each picture
+    // measured since start-up, with what came out (empty: it can't be read,
+    // or it's being measured), so none is read twice and one chosen again
+    // comes back at once
+    QVariantMap m_wallpaperLight;
+    QHash<QString, QVariantMap> m_measured;
     bool m_nightLight = false;
     QString m_nightMode = "sun", m_nightFrom = "19:30", m_nightTo = "07:00";
     int m_nightTemp = 4000;
