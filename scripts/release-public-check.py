@@ -48,6 +48,9 @@ def check(job):
     return f, ok, s, n
 
 
+GITHUB_MAX = 2147483647   # as in release-github.sh: GitHub's largest release file
+
+
 def main():
     a = sys.argv[1:]
     only = None
@@ -64,6 +67,13 @@ def main():
             files = [f for f in files if ('_%s.' % only) in f or not f.startswith('addon-')]
         files += ['SHA256SUMS', 'SHA256SUMS.gpg', 'SHA256SUMS.mldsa']
         files = [f for f in files if os.path.exists(os.path.join(d, f))]
+        if '://github.com/' in base:
+            # GitHub takes no file of 2 GiB or more: such an .iso is on the
+            # mirror only, and publish.sh mirror-check looks at it there
+            big = [f for f in files if os.path.getsize(os.path.join(d, f)) > GITHUB_MAX]
+            for f in big:
+                print('%s: %s is 2 GiB or more: on the mirror only, not looked for here' % (name, f))
+            files = [f for f in files if f not in big]
         with cf.ThreadPoolExecutor(12) as ex:
             res = list(ex.map(check, [(base, d, f) for f in files]))
         wrong = [r for r in res if not r[1]]
