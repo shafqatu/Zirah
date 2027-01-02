@@ -8,6 +8,8 @@ appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mon
 appearance | Mono, easy to read | Atkinson Hyperlegible on Mono's desktop and in its apps, in place of the pixel font. | 0.9.6
 appearance | As see-through as you like | From Solid to “As in 0.9.6”, in Appearance. Frosted and Glass start at 30%, with more blur. | 0.9.7
 appearance | Night steel | The sign-in, lock, start-up and shut-down screens in a mid steel grey with white words, gentler at night. | 0.9.12
+appearance | Glass, a clear pane | Clear window glass with a green edge and the sky under its words, a dark pane at night, just cloudy enough over your wallpaper to read. | 0.9.14
+appearance | See-through in every look | Each look keeps its own level: 30% in Frosted and Glass, solid in the others until you change it. | 0.9.14
 desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
 desktop | A dock in your order | Drag an app along the dock and the others make room. Drag one in from All apps, or drop an open app among the kept ones. | 0.9.5
 desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
@@ -26,6 +28,7 @@ input | Shortcut sheet | Hold Super and Zirah draws your keyboard with what each
 desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for three of the corners.
 desktop | Arrange | Rest the pointer on a window's maximize button, long-press it or right-click it, and pick a half, a third or a quarter. Fill the rest offers only what's free. | 0.9.13
 desktop | Apps in small windows | Buttons shorten their words and icons stay in their lists, and Control Panel's sidebar slides over the page. | 0.9.13
+desktop | Every app on a small screen | No window asks for more than 960×540 points, so every app fits 1440×900 at 150%, and sidebars fold into a button. | 0.9.14
 wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
 wallpaper | New wallpapers | Mountains, lakes and waves in Modern, old watercolours and an Alpine village in Classic, and bridges, the night sky and science up close in Technology. | 0.9.11
 wallpaper | More pictures | 17 more in Control Panel › Wallpaper, with paintings from public-domain collections and two views of the Earth from NASA. Each comes from zirah.org when you press Get. | 0.9.11
@@ -72,6 +75,7 @@ privacy | No telemetry | Zirah sends nothing about you unless you say yes to a p
 ## lockers | teal | Lockers and apps | Whatever you bring, it's walled off from the rest.
 software | Windows programs | Double-click an .exe or .msi. Each program gets a locker with a C: drive of its own.
 software | 32-bit Windows programs | On Intel and AMD and on ARM, where many installers need them. | 0.9.3
+software | Visual Basic 6 programs | The part of Windows they need comes from Microsoft once, after a card says what it is. | 0.9.14
 software | Linux packages from websites | A .deb or AppImage goes into a Debian box, an .rpm into a Fedora box.
 software | One list of what’s installed | Control Panel shows every app and where it lives, your own Linux boxes too, with how much space each place takes. | 0.9.5
 store | Zirah Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
@@ -157,6 +161,8 @@ sound | Sound and microphone from afar | The Zirah's sound plays on your compute
 printers | Print and send to your computer | While you work on the Zirah from afar, its printer On <computer> prints on yours, and Files › Send to sends files there. | 0.9.13
 displays | Several screens from afar | The Zirah's screens one at a time, or each on one of yours. | 0.9.13
 network | Your company's relay | zirah-relay reaches Zirahs behind a firewall. It passes sealed packets and never sees the screen, what's typed or the password. | 0.9.13
+remote | Rules for Zirah Remote at work | An administrator chooses what may go across, copying, files, printing, sound and the microphone, and when sessions end. | 0.9.14
+security | A secret knock for each pairing | Once every paired app has its own, the Zirah answers nobody else, not strangers and not forgotten apps. | 0.9.14
 input | Apple keyboards and trackpads | ⌘ works as on a Mac, and gestures work on any touchpad.
 
 ## care | orange | Looking after the computer | It tells you early, and you can go back.
@@ -187,6 +193,7 @@ drivers | Drivers | NVIDIA's picked for your card, as a signed add-on.
 ## automate | violet | Automating and tinkering | For when you want more.
 terminal | Terminal | Tabs, split panes, find, and 14 colour schemes. With zsh set up nicely.
 terminal | A stronger Terminal | Your own colour schemes, see-through or picture backgrounds, settings you try on by pointing at them, command blocks and profiles. | 0.9.6
+terminal | The modern commands | eza, ripgrep, fd, bat, fzf, zoxide, btop, tldr and more, in the Terminal's colours and with file signs of Zirah's own. | 0.9.14
 jobs | Jobs | Anything on a schedule, also while you're signed out.
 workflows | Workflows | Draw boxes and arrows: when this happens, do that.
 workflows | Workflows that do more | Text between boxes, a red plug for what failed, a Runs page to look inside, 22 ready-made workflows and sixteen ways to start one. | 0.9.7

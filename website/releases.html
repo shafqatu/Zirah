@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Every release · Zirah</title>
-<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.13, which makes Zirah Remote ready for work and brings the Arrange card for windows. A changelog page with a timeline of the releases by day across the top.">
-<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.13.">
+<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.14, which turns Glass into a clear pane, fits every app on a small screen and gives Zirah Remote rules for work. A changelog page with a timeline of the releases by day across the top.">
+<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.14.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <section class="page-top rel-top" aria-labelledby="rel-h">
   <div class="wrap">
     <h1 id="rel-h">Every release, and what it improved</h1>
-    <p class="lead">Fourteen betas in seventeen days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
+    <p class="lead">Fifteen betas in eighteen days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
 
     <!-- The releases on a true scale of days: the band is Ferrix's steel until the rename, then Zirah's blue -->
     <ol class="days" aria-label="The releases, day by day">
@@ -45,6 +45,7 @@
       <li class="zirah"><time datetime="2026-12-30">30 Dec</time><a href="#v0-9-12"><b>0.9.12</b>Zirah Remote</a></li>
       <li class="none zirah quiet"><time datetime="2026-12-31">31 Dec</time><span>Built and tested</span></li>
       <li class="zirah"><time datetime="2027-01-01">1 Jan</time><a href="#v0-9-13"><b>0.9.13</b>Remote for work</a></li>
+      <li class="zirah"><time datetime="2027-01-02">2 Jan</time><a href="#v0-9-14"><b>0.9.14</b>Clear glass</a></li>
     </ol>
     <p class="band-key" aria-hidden="true"><span class="f">Ferrix</span><span class="z">Zirah</span></p>
   </div>
@@ -52,6 +53,44 @@
 
 <section class="rel-list" aria-label="The releases">
   <div class="wrap">
+
+    <article class="rel" id="v0-9-14" aria-labelledby="h0914">
+      <header>
+        <h2 id="h0914">0.9.14 Beta</h2>
+        <p><time data-date-of="0.9.14">2 January 2027</time></p>
+        <p class="tags"><span class="pill soon" data-out="0.9.14">On its way</span><span class="name z">Zirah</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Glass becomes a clear pane, and every look can show the desktop through its windows. Every app fits a small screen, the Terminal gets the modern commands in its own colours, and Sharing &amp; Casting becomes two pages. Zirah Remote gets rules an administrator sets for work, a secret knock for each pairing, a firewall fence that holds, and a sharper, faster picture.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Glass looks like clear window glass, with a green edge, the sky reflected under the words and white enamel panels; at night it's a dark pane, and it grows just cloudy enough over your wallpaper for its words to stay easy to read</li>
+          <li>See-through windows in every look, each look with its own level: 30% in Frosted and Glass, solid in the others until you change it</li>
+          <li>No Zirah window asks for more than 960×540 points, so every app fits a 1440×900 screen at 150%; sidebars fold into a button, and words shorten and stay apart as a window shrinks</li>
+          <li>The modern commands in the Terminal, among them eza, ripgrep, fd, bat, fzf, zoxide, btop and tldr, in the Terminal's own colours and with 106 file signs of Zirah's own; scripts still see the classic commands</li>
+          <li>Remote access and Casting are two pages in Control Panel, and casting has a switch of its own</li>
+          <li>Rules for work in Zirah Remote: an administrator chooses whether copying, files, printing, sound and the microphone may go across, and when sessions end. With the app 0.1.2 from <a href="remote.html">zirah.org/remote</a>, files and pages from each Zirah are set to Ask, Always or Never</li>
+          <li>One pointer in Zirah Remote, and pictures made by the graphics chip or NVIDIA's card, each encoder tried in turn</li>
+          <li>Programs made with Visual Basic 6 get the part of Windows they need from Microsoft, once, after a card says what it is; Windows programs that stop at once name the missing library</li>
+          <li>The start button shows a bigger, bolder E, with its four gilt studs</li>
+          <li>Each Zirah Remote pairing knocks with a secret of its own, and once every app has one, the Zirah answers nobody else; its firewall rule now holds through reloads, and through a relay only TCP port 443 goes out</li>
+          <li>Every Zirah service that asks which program is calling gets one answer from the system bus, and checks the caller is still the same program</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>Text could wobble around a blinking cursor in Zirah Remote, and a session could stay slow on a good line</li>
+          <li>A busy computer threw away Zirah Remote's packets; in tests under load the drops went from hundreds a minute to none</li>
+          <li>Typing from a Mac arrives exactly as typed: no “aaaa” from helper programs, Shift+= and fast bursts right, and the keypad types digits</li>
+          <li>After its line stopped 5 times, Zirah Remote still showed as on; it now says Stopped, with a Try again that needs no password</li>
+          <li>Blur on battery kept going in windows already open; now it goes from every window and comes back to every one</li>
+          <li>Zirah (safe graphics) in the start menu showed no screen at all</li>
+          <li>Six places each had their own list of display-only chips; one list decides now, and on a laptop with Intel and NVIDIA, Quick Settings shows the card that really draws</li>
+          <li>Mono at night drew a grey line round its panels, and Windows programs could be dragged smaller than 320×200</li>
+          <li>The password card gives each Zirah action its own words, and Pashto's ی and Kabul words are right in 35 more texts</li>
+        </ul>
+        <p class="notes" data-notes-of="0.9.14" hidden><a href="{{repo_url}}/releases/tag/v0.9.14">The full release notes on GitHub</a></p>
+      </div>
+    </article>
 
     <article class="rel" id="v0-9-13" aria-labelledby="h0913">
       <header>
@@ -99,7 +138,7 @@
       <header>
         <h2 id="h0912">0.9.12 Beta</h2>
         <p><time data-date-of="0.9.12">30 December 2026</time></p>
-        <p class="tags"><span class="pill out" data-out="0.9.12">Out</span><span class="name z">Zirah</span></p>
+        <p class="tags"><span class="name z">Zirah</span></p>
       </header>
       <div class="body">
         <p class="sum">Zirah Remote, Zirah's own remote desktop, with an app for a Mac, a Windows PC or another Linux. A new Task Manager, made to find what's using your computer, an .iso for a stick, a virtual machine, a DVD or Ventoy, a mirror on SourceForge, and darker steel sign-in and start-up screens.</p>
@@ -128,7 +167,6 @@
           <li>A model that fails every question says so after the second time, and a crash of the AI's engine is recorded as what it was</li>
           <li>“1 step” and “1 network” in Zirah Doctor and Install Zirah, and the last minute reads right in 14 languages</li>
         </ul>
-        <p class="notes" data-notes-of="0.9.12" hidden><a href="{{repo_url}}/releases/tag/v0.9.12">The full release notes on GitHub</a></p>
       </div>
     </article>
 
