@@ -60,6 +60,8 @@ class Appearance : public QObject
     QVariantMap slideshow() const { return m_slideshow; }
     QVariantMap topBar() const { return m_topBar; }
     QVariantMap prefs() const { return m_prefs; }
+    /** How light each look's wallpaper is, {top, dark, light} by its name (the shell measures it: Theme.wallLights) */
+    QVariantMap wallpaperLight() const { return m_wallpaperLight; }
 
     /** The professor's ring around the first of these words in this app's own windows
      *  (helpmark.h, Files' guide), for a minute at most; an empty list takes it away. */
@@ -88,6 +90,7 @@ class Appearance : public QObject
     QString m_effects = "Auto", m_dock = "bottom", m_uiFont, m_monoFont, m_textSize = "Default";
     bool m_nightLight = false;
     QVariantMap m_wallpapers;
+    QVariantMap m_wallpaperLight;
     QVariantMap m_slideshow;
     QVariantMap m_topBar;
     QVariantMap m_prefs;

@@ -88,6 +88,7 @@ qt_add_qml_module(zirahui
         EarbudArt.qml
         earbud.js
         barmodel.js
+        panetint.js                         # Glass's pane and panels as strong as their words need over the wallpaper (Theme.build)
     SOURCES
         wallpaperindex.cpp wallpaperindex.h
         say.h

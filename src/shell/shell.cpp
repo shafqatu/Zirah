@@ -66,6 +66,9 @@
 #include <QSurfaceFormat>
 #include <QSGRendererInterface>
 #include <QImage>
+#include <QImageReader>
+#include <QPointer>
+#include <QThreadPool>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -301,6 +304,10 @@ ShellController::ShellController(QObject *parent)
     connect(this, &ShellController::appsChanged, this, &ShellController::updatePrivacy);
     updatePrivacy();
     loadSettings();
+    // A new picture, or a look switched to: how light it is, for the apps' Glass
+    // (a moment after start-up, when there's one to measure after an update)
+    connect(this, &ShellController::settingsChanged, this, &ShellController::measureWallpaper);
+    QTimer::singleShot(4000, this, &ShellController::measureWallpaper);
     connect(m_apps, &Apps::changed, this, &ShellController::appsChanged);
     // Apps installed or removed later (Software, apt, Flatpak) show up or go
     // without logging out: the launcher's folders are watched.
@@ -490,6 +497,7 @@ void ShellController::loadSettings()
     m_nightTo = hhmm.match(night.value("to").toString()).hasMatch() ? night.value("to").toString() : QStringLiteral("07:00");
     m_nightTemp = qBound(3000, night.value("temperature").toInt(4000), 5500);
     m_wallpapers = o.value("wallpapers").toObject().toVariantMap();
+    m_wallpaperLight = o.value("wallpaperLight").toObject().toVariantMap();
     m_prefs = o.value("prefs").toObject().toVariantMap();
     // No settings yet: a new person, who is offered the tour (not in pictures of the shell)
     if (!QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) m_prefs.insert("tour", QStringLiteral("offer"));
@@ -570,6 +578,7 @@ void ShellController::saveSettings()
                   {"uiFont", m_uiFont}, {"monoFont", m_monoFont}, {"textSize", m_textSize}, {"nightLight", m_nightLight},
                   {"night", QJsonObject{{"mode", m_nightMode}, {"from", m_nightFrom}, {"to", m_nightTo}, {"temperature", m_nightTemp}}},
                   {"wallpapers", QJsonObject::fromVariantMap(m_wallpapers)},
+                  {"wallpaperLight", QJsonObject::fromVariantMap(m_wallpaperLight)},
                   {"slideshow", QJsonObject{{"interval", m_slideInterval}, {"source", m_slideSource}, {"last", double(m_slideLast)}}},
                   {"topBar", QJsonObject::fromVariantMap(m_topBar)}, {"prefs", QJsonObject::fromVariantMap(m_prefs)}};
     // No blur now, on battery: the Zirah apps' Auto look follows (common/zirahapp.cpp)
@@ -734,6 +743,73 @@ void ShellController::setWallpaper(const QString &theme, const QString &value)
     if (value.isEmpty()) m_wallpapers.remove(theme); else m_wallpapers.insert(theme, value);
     saveSettings();
     emit settingsChanged();
+}
+
+// How light the picture in FILE is under Glass's pane (windowlevel.h
+// wallpaperLight), decoded as WindowBackdrop decodes it to show it softened:
+// covering 144 × 90, its middle kept. {top, dark, light}, or none when it
+// can't be read.
+static QVariantMap wallpaperLightOf(const QString &file)
+{
+    using namespace zirah::windowlevel;
+    QImageReader reader(file);
+    const QSize own = reader.size();
+    if (own.width() <= 0 || own.height() <= 0) return {};
+    const qreal ratio = qMax(qreal(softWidth) / own.width(), qreal(softHeight) / own.height());
+    reader.setScaledSize(QSize(qMax(softWidth, qRound(own.width() * ratio)), qMax(softHeight, qRound(own.height() * ratio))));
+    QImage image = reader.read();
+    if (image.isNull()) return {};
+    image = image.convertToFormat(QImage::Format_RGB32);
+    const int w = qMin(softWidth, image.width()), h = qMin(softHeight, image.height());
+    const QImage middle = image.copy((image.width() - w) / 2, (image.height() - h) / 2, w, h);
+    const Light l = wallpaperLight(reinterpret_cast<const quint32 *>(middle.constBits()), middle.width(), middle.height(),
+                                   int(middle.bytesPerLine() / 4));
+    if (l.top < 0) return {};
+    const auto round = [](double v) { return std::round(v * 1000) / 1000; };
+    return {{"top", round(l.top)}, {"dark", round(l.dark)}, {"light", round(l.light)}};
+}
+
+// The apps' Glass makes its pane and panels as strong as the words written
+// on them need over the wallpaper (src/ui/panetint.js): how light the current
+// look's picture is, measured once for each picture, in a worker (the whole
+// picture is read to make the small one), and written down for them. Only
+// the looks' current pictures are kept. Measured again once in each session,
+// as a picture of Zirah's can be redrawn in an update (its file's time is fixed).
+void ShellController::measureWallpaper()
+{
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) return;
+    // named as the apps name it (their Theme.wallpaper): the choice, or the look's default
+    const QString saved = m_wallpapers.value(m_theme).toString();
+    const QString name = saved.isEmpty() ? defaultWallpaperFor(m_theme) : saved;
+    if (name.isEmpty() || name == QLatin1String("pattern")) return;
+    if (m_measured.contains(name)) { keepWallpaperLight(name, m_measured.value(name)); return; }
+    m_measured.insert(name, {});
+    const QString file = name.startsWith(u'/') ? name : QStringLiteral("/usr/share/zirah/wallpapers/") + name + QStringLiteral(".webp");
+    QPointer<ShellController> self(this);
+    QThreadPool::globalInstance()->start([self, name, file] {
+        const QVariantMap light = wallpaperLightOf(file);
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, name, light] {
+            if (!self) return;
+            self->m_measured.insert(name, light);
+            self->keepWallpaperLight(name, light);
+        }, Qt::QueuedConnection);
+    });
+}
+
+void ShellController::keepWallpaperLight(const QString &name, const QVariantMap &light)
+{
+    if (light.isEmpty()) return;
+    static const QStringList themes{"Frosted", "Glass", "Gel", "Unix Classic", "Gray Classic", "Mono"};
+    QVariantMap keep;
+    for (const QString &theme : themes) {
+        const QString saved = m_wallpapers.value(theme).toString();
+        const QString n = saved.isEmpty() ? defaultWallpaperFor(theme) : saved;
+        if (n == name) keep.insert(n, light);
+        else if (m_wallpaperLight.contains(n)) keep.insert(n, m_wallpaperLight.value(n));
+    }
+    if (keep == m_wallpaperLight) return;
+    m_wallpaperLight = keep;
+    saveSettings();
 }
 
 QString ShellController::setWallpaperFromFile(const QString &path)

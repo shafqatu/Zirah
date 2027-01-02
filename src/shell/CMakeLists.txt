@@ -436,8 +436,10 @@ target_compile_definitions(zirah-windowlevel-tests PRIVATE
     THEME_QML="${CMAKE_SOURCE_DIR}/ui/Theme.qml"
     CARD_QML="${CMAKE_SOURCE_DIR}/controlpanel/WindowGlassCard.qml"
     SHELL_MAIN_QML="${CMAKE_CURRENT_SOURCE_DIR}/Main.qml"
-    SHELL_CPP="${CMAKE_CURRENT_SOURCE_DIR}/shell.cpp")
-target_link_libraries(zirah-windowlevel-tests PRIVATE Qt6::Core Qt6::Test)
+    SHELL_CPP="${CMAKE_CURRENT_SOURCE_DIR}/shell.cpp"
+    PANETINT_JS="${CMAKE_SOURCE_DIR}/ui/panetint.js"
+    ZIRAHAPP_CPP="${CMAKE_SOURCE_DIR}/common/zirahapp.cpp")
+target_link_libraries(zirah-windowlevel-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
 
 # Which little screens the Arrange card offers on which screen, and its keys (make tests APP=arrange)
 add_executable(zirah-arrange-tests EXCLUDE_FROM_ALL tests/tst_arrange.cpp)

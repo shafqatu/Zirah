@@ -18,6 +18,10 @@
 #include <QStringList>
 #include <QVariant>
 #include <QVariantMap>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
 
 namespace zirah::windowlevel
 {
@@ -78,6 +82,60 @@ inline double see(const QVariantMap &prefs, const QString &theme)
     if (prefs.value(QStringLiteral("a11y.solid")).toBool()) return 0.0;
     const double v = chosen(prefs, theme);
     return v < 0 ? -1.0 : v / 100.0;
+}
+
+// How WindowBackdrop decodes the wallpaper it shows softened under the glass
+// (Image.sourceSize): this small, and drawn large
+inline constexpr int softWidth = 144;
+inline constexpr int softHeight = 90;
+
+// How light a wallpaper is under Glass's pane (0.9.14), as WindowBackdrop
+// shows it softened, in WCAG's luminance, 0 black to 1 white: top, the middle
+// (median) of its top 14 rows of 90, the top 15%, where the title row falls
+// for most windows' shapes (a window wider than the picture shows its middle
+// band); dark and light, its darkest and lightest tenth anywhere (the 10th and
+// the 90th percentile), which the panels may lie over. PIXELS: the picture
+// decoded softWidth × softHeight (its middle, when its shape is another),
+// 0xAARRGGBB from the top, STRIDE pixels from one row to the next. The shell
+// measures it once when the wallpaper changes (shell.json "wallpaperLight");
+// Glass's pane and panels are as strong as their words need over it
+// (src/ui/panetint.js). All -1: no picture.
+struct Light
+{
+    double top = -1, dark = -1, light = -1;
+};
+inline Light wallpaperLight(const quint32 *pixels, int width, int height, int stride)
+{
+    if (!pixels || width <= 0 || height <= 0 || stride < width) return {};
+    static const std::array<double, 256> lin = [] {
+        std::array<double, 256> t{};
+        for (int i = 0; i < 256; ++i) {
+            const double v = i / 255.0;
+            t[size_t(i)] = v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+        }
+        return t;
+    }();
+    const int rows = std::max(1, int(std::lround(height * 14.0 / softHeight)));
+    std::vector<double> top, all;
+    top.reserve(size_t(rows) * size_t(width));
+    all.reserve(size_t(height) * size_t(width));
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x) {
+            const quint32 p = pixels[size_t(y) * size_t(stride) + size_t(x)];
+            const double l = 0.2126 * lin[(p >> 16) & 0xff] + 0.7152 * lin[(p >> 8) & 0xff] + 0.0722 * lin[p & 0xff];
+            all.push_back(l);
+            if (y < rows) top.push_back(l);
+        }
+    const auto at = [](std::vector<double> &v, double share) {
+        const auto it = v.begin() + std::ptrdiff_t(std::min(v.size() - 1, size_t(double(v.size()) * share)));
+        std::nth_element(v.begin(), it, v.end());
+        return *it;
+    };
+    Light out;
+    out.top = at(top, 0.5);
+    out.dark = at(all, 0.1);
+    out.light = at(all, 0.9);
+    return out;
 }
 
 }

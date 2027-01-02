@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "panetint.js" as PaneTint
 
 // The six Zirah themes from the design, as QML tokens. Main.qml binds
 // name/level/accent/reduceMotion from the shell's settings; everything else
@@ -59,6 +60,27 @@ QtObject {
     property string wallpaper: ""
     readonly property string wallpaperSource: wallpaper === "" ? ""
         : (wallpaper.startsWith("/") ? "file://" + wallpaper : "file:///usr/share/zirah/wallpapers/" + wallpaper + ".webp")
+    // How light each look's wallpaper is, as WindowBackdrop shows it
+    // softened: its name as above → { top, dark, light }, 0 (black) to 1
+    // (white): the middle of its top, where windows' title rows sit, and its
+    // darkest and lightest tenth. The shell measures it once for each picture
+    // (shell.json "wallpaperLight", common/windowlevel.h); registerAppTypes
+    // sets it. Glass's pane and panels are as strong as the words on them need
+    // over it (panetint.js). wallTone: the current one's, null when not known
+    // (yet), or no picture.
+    property var wallLights: ({})
+    readonly property var wallTone: toneOf(wallLights, wallpaper)
+    function toneOf(lights, name) {
+        if (!lights || name === "") return null
+        const v = lights[name]
+        if (!v) return null
+        const ok = x => typeof x === "number" && x >= 0 && x <= 1
+        return ok(v.top) && ok(v.dark) && ok(v.light) ? { top: v.top, dark: v.dark, light: v.light } : null
+    }
+    // Accessibility › Reduce transparency (prefs "a11y.solid"), which also
+    // makes the level Basic and windows Solid: Glass's pane is solid enamel
+    // then, not glass over the softened wallpaper. Set by registerAppTypes.
+    property bool solid: false
 
     // This program is in a once-locker ("Open it just this once",
     // src/once/CONTRACT.md): TitleBar leaves room for the compositor's chip.
@@ -92,7 +114,7 @@ QtObject {
     readonly property int durSlow: reduceMotion ? 0 : 300
     readonly property int durBreath: 800
     readonly property int durRun: 1400
-    readonly property var t: build(name, level, accentOverride, uiFont, monoFont, night)
+    readonly property var t: build(name, level, accentOverride, uiFont, monoFont, night, wallTone, solid)
     // A font size in pixels at the person's text size. Small print is drawn
     // larger than it was designed (19 Dec 2026): nothing one reads is under 12,
     // and the smallest labels, in charts and tags, gain a pixel. With Large and
@@ -118,7 +140,7 @@ QtObject {
 
     function rgba(r, g, b, a) { return Qt.rgba(r / 255, g / 255, b / 255, a) }
 
-    function build(name, level, accentOverride, uiFont, monoFont, night) {
+    function build(name, level, accentOverride, uiFont, monoFont, night, wallTone, solid) {
         const frosted = {
             style: "frosted", dark: false, font: "Inter", brandFont: "Sora",
             text: "#0F172A", muted: "#475569", accent: "#2563EB", onAccent: "#FFFFFF",
@@ -256,6 +278,27 @@ QtObject {
         // backdrop (WindowBackdrop: the softened wallpaper, and as much of the
         // blurred desktop as Theme.winClear lets through)
         t.winTint = t.winBg; t.sideTint = t.sideBg; t.cTint = t.cBg
+        // Glass (0.9.14): the words on the pane (the title row's, a path) and
+        // on the panels over it (the sidebar's, the content's) read at 4.5:1
+        // or more on any wallpaper. The paint is as drawn over a light
+        // wallpaper and stronger over a dark one (at night, over a light one),
+        // as strong as the weakest words on it need (panetint.js): the pane's
+        // over the middle of the wallpaper's top, where title rows sit, the
+        // panels' over the pane where the wallpaper is darkest (at night,
+        // lightest). With Reduce transparency the pane is solid enamel, the
+        // wallpaper unseen.
+        if (t.style === "glass") {
+            if (solid) t.winTint = t.winSolid
+            else if (wallTone) {
+                const rgba4 = colour => { const q = Qt.color(colour); return [q.r, q.g, q.b, q.a] }
+                const alpha = (colour, a) => { const q = Qt.color(colour); return Qt.rgba(q.r, q.g, q.b, a) }
+                const pane = rgba4(t.winBg)
+                t.winTint = alpha(t.winBg, PaneTint.alpha(pane, [rgba4(t.winText), rgba4(t.winMuted)], wallTone.top))
+                const under = PaneTint.over(pane, Qt.color(t.winTint).a, t.night ? wallTone.light : wallTone.dark)
+                t.sideTint = alpha(t.sideBg, PaneTint.alpha(rgba4(t.sideBg), [rgba4(t.sideText), rgba4(t.sideMuted)], under))
+                t.cTint = alpha(t.cBg, PaneTint.alpha(rgba4(t.cBg), [rgba4(t.cText), rgba4(t.cMuted)], under))
+            }
+        }
         if (level === "Basic") {
             // No translucency without a GPU: the compositor would have to blur.
             t.barBg = t.barSolid; t.popBg = t.popSolid; t.dockBg = t.dockSolid
@@ -459,7 +502,9 @@ QtObject {
                 cBg: rgba(10, 18, 17, 0.8), cSolid: "#0B1312", cText: "#EEF7F4", cMuted: rgba(230, 244, 240, 0.72), cHover: w(0.06),
                 selBg: rgba(96, 165, 250, 0.24), selText: "#FFFFFF", selIcon: "#FFFFFF", cSelBg: rgba(96, 165, 250, 0.22), cSelText: "#FFFFFF",
                 folderC1: "#3C7FDB", folderC2: "#6AA6F5", docStroke: "#7D8A94", imageC1: "#1E3A3A",
-                winBg: rgba(10, 20, 18, 0.43), winSolid: "#0C1614", winText: "#EEF7F4", winMuted: rgba(230, 244, 240, 0.6),
+                // (the words on the pane muted as the look's others are, 74%: they were 60%
+                // until 0.9.13, under 4.5:1 over a light wallpaper however smoked the pane)
+                winBg: rgba(10, 20, 18, 0.43), winSolid: "#0C1614", winText: "#EEF7F4", winMuted: rgba(230, 244, 240, 0.74),
                 panelBorder: rgba(0, 20, 16, 0.55), panelShadow: k(0.3),
                 // Beads dimmer than drawn on the board, so their light signs read at night
                 wbFill: [rgba(255, 255, 255, 0.3), rgba(120, 190, 170, 0.14), rgba(40, 100, 86, 0.26)],

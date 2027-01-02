@@ -1261,6 +1261,7 @@ Window {
                 height: parent ? parent.height : 40
                 ink: titleBar.ink
                 inkMuted: titleBar.inkMuted
+                halo: titleBar.halo
                 host: win
                 folder: folder
                 commands: commands

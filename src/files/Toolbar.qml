@@ -27,6 +27,9 @@ Item {
     property bool inHeader: false
     property color ink: c.text
     property color inkMuted: c.muted
+    // Glass: its words on the clear pane get the title's halo (TitleBar.halo),
+    // so they read over the darker parts of any wallpaper
+    property bool halo: false
     // The height of its pills, fields and buttons: less in a title bar
     readonly property real ch: inHeader ? Math.max(22, Math.min(30, height - 6)) : 32   // (26 in the 32-point row)
     // A light wash behind a group, on the panel or on the title bar
@@ -305,6 +308,8 @@ Item {
                                 elide: Text.ElideMiddle
                                 text: crumb.modelData.label
                                 color: crumb.last ? bar.ink : bar.inkMuted
+                                style: bar.halo ? Text.Outline : Text.Normal
+                                styleColor: bar.t.titleHalo
                                 font.family: bar.t.font; font.pixelSize: Theme.fs(13)
                                 font.weight: crumb.last ? Font.DemiBold : Font.Medium
                             }
@@ -483,7 +488,8 @@ Item {
         radius: bar.square ? 0 : 9
         // (typing in it: the field's own colours, on a title bar too)
         readonly property bool lit: input.activeFocus || !bar.inHeader
-        color: input.activeFocus && !bar.mono ? bar.c.fieldBg : (bar.mono ? bar.t.cBg : bar.wash(0.07, 0.05))
+        // (on Glass's clear pane, the look's own field: a dark wash there took its word under 4.5:1)
+        color: input.activeFocus && !bar.mono ? bar.c.fieldBg : (bar.mono ? bar.t.cBg : bar.halo ? bar.t.toolInputBg : bar.wash(0.07, 0.05))
         border.width: input.activeFocus ? 2 : (bar.mono || bar.t.bevel || (bar.t.style === "gel" && !bar.inHeader) ? 1 : 0)
         border.color: input.activeFocus ? (bar.mono ? bar.t.cText : bar.t.accent) : (bar.mono ? bar.t.cText : bar.c.fieldBorder)
         // Unix Classic: a sunken field
@@ -525,7 +531,9 @@ Item {
                 width: parent.width
                 elide: Text.ElideRight
                 text: search.open ? qsTr("Search %1").arg(bar.folder.title) : qsTr("Search")
-                color: search.lit ? bar.c.muted : bar.inkMuted; opacity: 0.85
+                color: search.lit ? bar.c.muted : bar.inkMuted; opacity: bar.halo && !search.lit ? 1 : 0.85
+                style: bar.halo && !search.lit ? Text.Outline : Text.Normal
+                styleColor: bar.t.titleHalo
                 font: input.font
             }
         }
@@ -706,6 +714,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Guide")
                     color: guide.on && bar.mono ? bar.t.cBg : bar.ink
+                    style: bar.halo ? Text.Outline : Text.Normal
+                    styleColor: bar.t.titleHalo
                     font.family: bar.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                 }
             }

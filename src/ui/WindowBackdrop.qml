@@ -30,8 +30,10 @@ Item {
     // on battery, where nothing blurs; up to 1
     readonly property real blend: glass ? Math.min(1, clear / Math.max(0.01, 1 - Qt.color(t.winTint).a))
                                         : (open > 0 ? Math.min(1, clear / open) : 0)
+    // Glass's tint solid (Reduce transparency, Theme.solid): nothing shows under it
+    readonly property bool solidPane: glass && Qt.color(t.winTint).a >= 1
     // The softened wallpaper shows under glass, and under Gel and the stripes once they open
-    readonly property bool softWall: blend < 1 && (glass || ((gel || slats) && open > 0))
+    readonly property bool softWall: blend < 1 && !solidPane && (glass || ((gel || slats) && open > 0))
     // How wide the softened wallpaper is decoded: 144 for a window; a small
     // picture of one (Appearance › See-through windows) decodes it smaller,
     // to look as soft as a window does
@@ -146,7 +148,9 @@ Item {
             asynchronous: true
         }
     }
-    // The glass's tint, over the picture and the desktop alike
+    // The glass's tint, over the picture and the desktop alike: as drawn over
+    // a light wallpaper, stronger over a dark one, so the words on it read
+    // (Theme.build, panetint.js); solid enamel with Reduce transparency
     Rectangle {
         anchors.fill: parent
         radius: backdrop.radius
