@@ -12,10 +12,13 @@ keys kept at pairing, the password and the second step are between the app
 and the Zirah, end to end. A relay that someone takes over can drop or slow
 the packets, and learn which address talks to which Zirah, when and how much;
 never the picture, what is typed, a password or a private key. It does see
-each Zirah's public key when it links (that's how it checks its list), and
-with it someone who has taken the relay over could knock on that Zirah's own
-port where its address can be reached; they still can't get in, as only an
-app paired with it can. Keep the relay as you keep your other servers.
+each Zirah's public key when it links (that's how it checks its list). Each
+paired app knocks with a secret of its own that the relay never has, so
+someone who has taken the relay over can't knock on a Zirah's own port; only
+while a Zirah still has an app paired from before Zirah 0.9.14 (Zirah Remote
+0.1.0, not updated yet) could they, with its public key, and even then they
+can't get in, as only an app paired with it can. Keep the relay as you keep
+your other servers.
 Pairing never goes through a relay: an app is paired on the Zirah's own
 network, or at its own address, first.
 

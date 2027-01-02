@@ -7,6 +7,7 @@
 #include <QList>
 #include <QHash>
 #include <QMap>
+#include <QSet>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -136,8 +137,24 @@ public:
     void doorLog(uint uid, const QString &text);
     // Someone is connected through Zirah Remote now (as the shell's door says)
     bool viewing() const { return m_desktop.on && !m_door.value(QLatin1String("sessions")).toArray().isEmpty(); }
-    // The apps paired for this person, with their ML-DSA keys (the door's)
+    // The apps paired for this person, with their ML-DSA keys
     QJsonArray apps(uint uid) const { return appsOf(uid); }
+    // Each pairing's knock secret (CONTRACT.md "A knock of its own"): 32
+    // random bytes, made here when the app is paired (paired() again: a new
+    // one) or, for a pairing from before, the first time the door asks; kept
+    // in kKeys/<uid>.knock-<its Ed25519 key> (root's, 0600, in the 0700
+    // folder) with the "since" of the pairing it was made for, never in
+    // saved(); wiped and gone when the app is forgotten (by hand or after 6
+    // months unused), and at load() when its app isn't paired; made again for
+    // a pairing still "old" that it wasn't made for (paired again on 0.9.13,
+    // which keeps the files).
+    // An app's "knock" is "old" until the door says it holds it (knockHeld),
+    // then "own": the public key no longer knocks for it. The door's apps
+    // (RemoteDoor): each with "knockSecret" (64 hex) and "own", without "knock"
+    QJsonArray doorApps(uint uid);
+    // The shell's door says this paired app holds its knock secret: false if
+    // it isn't paired or has none here
+    bool knockHeld(uint uid, const QString &key);
     // Every 2 seconds: turns off at the time chosen, notices logins
     void tick();
     uint desktopOwner() const { return m_desktop.owner; }
@@ -233,10 +250,21 @@ private:
     QString fingerprint() const;
     static Part partFrom(const QJsonObject &choices, uint uid, const QString &networkId);
     static QString describe(const Part &p, const QString &networkName);
-    static QJsonArray publicApps(const QJsonArray &apps);
+    static QJsonArray publicApps(uint uid, const QJsonArray &apps);
     void forgetUnused(qint64 t);
 
     QJsonArray appsOf(uint uid) const { return m_apps.value(QString::number(uid)).toArray(); }
+
+    // The knock secrets' files (doorApps)
+    static QString knockFile(uint uid, const QString &ed25519);
+    static QString knockOf(const QJsonObject &app);
+    // "<64 hex digits>\n<since>\n": its 64 hex digits (the caller wipes them)
+    // and in made the since of the pairing it was made for, or nothing
+    static QByteArray readKnock(uint uid, const QString &ed25519, qint64 *made = nullptr);
+    static bool knockMissing(uint uid, const QString &ed25519);      // no file at all (not one that can't be read)
+    static bool makeKnock(uint uid, const QString &ed25519, qint64 since);
+    static void wipeKnock(uint uid, const QString &ed25519);
+    void pruneKnocks();
 
     struct Second {
         QByteArray key;               // wiped when this goes
@@ -260,6 +288,7 @@ private:
     qint64 m_pairUntil = 0;       // pairing is open until then (not saved: ends with the service)
     QString m_pairMay;
     QJsonObject m_door;           // the shell's door now (not saved)
+    QSet<QString> m_knockSaid;    // "uid/ed25519/lost" or "…/unread": a secret the log said it lacks, once (not saved)
     QJsonObject m_held;           // {login, desktop}: what was on when travelling began
     QJsonObject m_trusted;        // network id → its name
     int m_comeBack = kComeBackDefault;   // seconds a dropped Zirah Remote session is kept

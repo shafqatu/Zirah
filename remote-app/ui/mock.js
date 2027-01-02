@@ -34,7 +34,7 @@ window.ZirahMock = (function () {
     const failures = {
       'key-changed': { code: 'key-changed', message: 'This isn’t the Zirah you paired with', detail: 'Its keys aren’t the ones kept when you paired, so someone may be in between. Nothing was sent to it. If the Zirah was set up again, forget it here and pair again.' },
       'no-answer': { code: 'no-answer', message: 'The Zirah didn’t answer', detail: 'It may be off or asleep, Zirah Remote may be off on it (Control Panel › Remote access; Sharing on older Zirahs), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked. From outside the Zirah’s own network, the router in front of the Zirah must pass one of those ports to it, or the Zirah can be reached through a relay its company runs (Control Panel › Remote access › Reach it through).' },
-      'not-paired': { code: 'not-paired', message: 'The Zirah doesn’t know this computer any more', detail: 'It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.' }
+      'not-paired': { code: 'not-paired', message: 'The Zirah doesn’t know this computer any more', detail: 'It was forgotten on the Zirah, or not used for six months, or its knock secret is gone there or here. Forget it on the Zirah first, then forget it here and pair again.' }
     };
     let channel = null;
     let live = null;

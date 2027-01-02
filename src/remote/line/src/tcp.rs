@@ -32,7 +32,6 @@
 use crate::knock;
 use quinn::udp::{RecvMeta, Transmit};
 use quinn::{AsyncUdpSocket, UdpPoller};
-use ring::hmac;
 use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, IoSliceMut};
@@ -231,6 +230,8 @@ struct Conn {
     knocked: Arc<AtomicBool>,
     /// Its QUIC handshake is done (the door said so)
     settled: Arc<AtomicBool>,
+    /// What the key was that its first packet knocked with (matched())
+    which: Option<knock::Which>,
 }
 
 type Outs = Mutex<HashMap<SocketAddr, Conn>>;
@@ -281,13 +282,17 @@ fn halfway(o: &HashMap<SocketAddr, Conn>, here: (bool, u128), but: u64) -> usize
 }
 
 /// The knock on one frame (packet and tag): a right tag, and a QUIC Initial
-/// is one never seen before; the first frame must be such an Initial
-fn knocks(keys: &RwLock<Vec<hmac::Key>>, replays: &knock::Replays, frame: &[u8], first: bool) -> bool {
-    frame.len() > knock::TAG && {
-        let keys = keys.read().unwrap();
-        let (p, t) = frame.split_at(frame.len() - knock::TAG);
-        knock::tagged(&keys, p, t) && (!first || knock::is_initial(p)) && (!knock::is_initial(p) || replays.first(t))
+/// is one never seen before; the first frame must be such an Initial. The key
+/// that tagged it (tried with `hint` first: where the connection's first one's
+/// was; a later frame also with a key kept for the connection, by its address
+/// as quinn sees it, `from`: knock::Keys::find_after)
+fn knocks(keys: &RwLock<knock::Keys>, replays: &knock::Replays, frame: &[u8], first: bool, hint: Option<usize>, from: &SocketAddr) -> Option<(usize, knock::Which)> {
+    if frame.len() <= knock::TAG {
+        return None;
     }
+    let (p, t) = frame.split_at(frame.len() - knock::TAG);
+    let by = keys.read().unwrap().find_from(p, t, hint, from, !first && !knock::is_initial(p))?;
+    ((!first || knock::is_initial(p)) && (!knock::is_initial(p) || replays.first(t))).then_some(by)
 }
 
 /// What a connection sent before it was taken (already in the system's
@@ -320,7 +325,7 @@ impl Server {
     /// packets tagged with one of `keys` (the knock's, the same list the UDP
     /// door takes, kept up to date by the door), and first packets not in
     /// `replays` (the UDP door's too)
-    pub fn serve(listener: TcpListener, keys: Arc<RwLock<Vec<hmac::Key>>>, replays: Arc<knock::Replays>) -> io::Result<Arc<Server>> {
+    pub fn serve(listener: TcpListener, keys: Arc<RwLock<knock::Keys>>, replays: Arc<knock::Replays>) -> io::Result<Arc<Server>> {
         let local = listener.local_addr()?;
         let (tx, rx) = mpsc::channel(INBOX);
         let outs: Arc<Outs> = Arc::default();
@@ -348,9 +353,12 @@ impl Server {
                 let n = stream.try_read(&mut pre).unwrap_or(0);
                 pre.truncate(n);
                 let mut first_packet = None;
+                let mut by = None;
                 if let Some((f, rest)) = first_frame(&pre) {
-                    if knocks(&keys, &replays, f, true) {
+                    // (a first frame: no key kept for later packets is tried, whatever the address)
+                    if let Some(b) = knocks(&keys, &replays, f, true, None, &real) {
                         first_packet = Some(f[..f.len() - knock::TAG].to_vec());
+                        by = Some(b);
                         pre = rest.to_vec();
                     }
                 }
@@ -368,7 +376,7 @@ impl Server {
                         continue;
                     }
                     let from = as_quinn(&o, real, mine);
-                    let c = Conn { number: mine, real, out: out_tx, gone: gone.clone(), knocked: knocked.clone(), settled: settled.clone() };
+                    let c = Conn { number: mine, real, out: out_tx, gone: gone.clone(), knocked: knocked.clone(), settled: settled.clone(), which: by.map(|(_, w)| w) };
                     o.insert(from, c);
                     from
                 };
@@ -398,6 +406,7 @@ impl Server {
                         }
                     });
                     let mut first = !already;
+                    let mut hint = by.map(|(at, _)| at);
                     loop {
                         let by = if first { since + FIRST_WITHIN } else { tokio::time::Instant::now() + IDLE };
                         let got = tokio::select! {
@@ -433,8 +442,15 @@ impl Server {
                         // The knock: a packet without its tag ends the connection
                         // (the first must be a QUIC Initial not seen before), as
                         // does a first one from a place with enough halfway
-                        let ok = knocks(&keys, &replays, &buf, first)
-                            && (!first || halfway(&outs.lock().unwrap(), place(real.ip()), mine) < MOST_HALFWAY_FROM_ONE);
+                        let knocked_by = knocks(&keys, &replays, &buf, first, hint, &from);
+                        let ok = knocked_by.is_some() && (!first || {
+                            let mut o = outs.lock().unwrap();
+                            let room = halfway(&o, place(real.ip()), mine) < MOST_HALFWAY_FROM_ONE;
+                            if let (true, Some(c)) = (room, o.get_mut(&from).filter(|c| c.number == mine)) {
+                                c.which = knocked_by.map(|(_, w)| w);
+                            }
+                            room
+                        });
                         if !ok {
                             dropped.fetch_add(1, Ordering::Relaxed);
                             // Before it knocked: no word at all, and the end only
@@ -447,6 +463,7 @@ impl Server {
                         if first {
                             knocked.store(true, Ordering::Relaxed);
                             first = false;
+                            hint = knocked_by.map(|(at, _)| at);
                         }
                         buf.truncate(buf.len() - knock::TAG);
                         if tx.try_send((from, buf)).is_err() {
@@ -469,6 +486,12 @@ impl Server {
             }
         });
         Ok(server)
+    }
+
+    /// What the key was that the connection at `addr` (as quinn sees it)
+    /// knocked with: the door's check once it knows the app (door.rs)
+    pub fn matched(&self, addr: &SocketAddr) -> Option<knock::Which> {
+        self.outs.lock().unwrap().get(addr).and_then(|c| c.which)
     }
 
     /// The connection quinn sees at `addr` finished its QUIC handshake: it
@@ -740,6 +763,7 @@ pub(crate) fn same_host(a: SocketAddr, b: SocketAddr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ring::hmac;
 
     /// A QUIC Initial's first bytes (long header, type 0, version 1), then `n`
     fn initial(n: u8) -> Vec<u8> {
@@ -779,8 +803,31 @@ mod tests {
         (n == 0).then(|| t.elapsed().as_secs_f64())
     }
 
-    fn serving(seed: u8) -> (hmac::Key, Arc<RwLock<Vec<hmac::Key>>>, Arc<knock::Replays>) {
-        (knock::paired_key(&[seed; 32]), Arc::new(RwLock::new(vec![knock::paired_key(&[seed; 32])])), knock::Replays::new())
+    fn serving(seed: u8) -> (hmac::Key, Arc<RwLock<knock::Keys>>, Arc<knock::Replays>) {
+        let keys = knock::Keys::new(vec![(knock::paired_key(&[seed; 32]), knock::Which::Public), (knock::own_key(&[seed; 32]), knock::Which::Own([seed; 32]))]);
+        (knock::paired_key(&[seed; 32]), Arc::new(RwLock::new(keys)), knock::Replays::new())
+    }
+
+    #[tokio::test]
+    async fn the_pairing_connection_finishes_after_pairing_closed() {
+        // Pairing open, then closed (door.rs): the connection that knocked
+        // with the pairing key goes on a while; a new one with it gets nothing
+        let keys = Arc::new(RwLock::new(knock::Keys::new(vec![(knock::pairing_key(), knock::Which::Pairing)])));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = Server::serve(listener, keys.clone(), knock::Replays::new()).unwrap();
+        let pairing = knock::pairing_key();
+        let mut s = TcpStream::connect(addr).await.unwrap();
+        send(&mut s, Some(&pairing), &initial(3)).await;
+        let (_, from) = next(&server).await;
+        assert_eq!(server.matched(&from), Some(knock::Which::Pairing));
+        let until = std::time::Instant::now() + Duration::from_secs(20);
+        *keys.write().unwrap() = knock::Keys::new(Vec::new()).with_after(knock::pairing_key(), knock::Which::Pairing, until, vec![from]);
+        send(&mut s, Some(&pairing), b"\x41 still pairing").await;
+        assert_eq!(next(&server).await.0, b"\x41 still pairing");
+        let mut t = TcpStream::connect(addr).await.unwrap();
+        send(&mut t, Some(&pairing), &initial(4)).await;
+        assert!(closed_after(&mut t, 4).await.unwrap() > 1.8, "a new one: never a word");
     }
 
     #[tokio::test]
@@ -799,6 +846,14 @@ mod tests {
         assert_eq!(got, p);
         assert_eq!(from.ip(), s.local_addr().unwrap().ip());
         assert_ne!(from.port(), s.local_addr().unwrap().port());
+        // What it knocked with, for the door: the public key here; another
+        // connection with a pairing's own (its first frame read later, too)
+        assert_eq!(server.matched(&from), Some(knock::Which::Public));
+        let mut own = TcpStream::connect(addr).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        send(&mut own, Some(&knock::own_key(&[9; 32])), &initial(2)).await;
+        let (_, own_from) = next(&server).await;
+        assert_eq!(server.matched(&own_from), Some(knock::Which::Own([9; 32])));
         // The answer goes back on the same connection, framed, untagged
         let back = Transmit { destination: from, ecn: None, contents: b"the answer", segment_size: None, src_ip: None };
         server.try_send(&back).unwrap();
@@ -938,6 +993,7 @@ mod tests {
             gone: Arc::default(),
             knocked: Arc::new(AtomicBool::new(knocked)),
             settled: Arc::new(AtomicBool::new(knocked)),
+            which: None,
         };
         (SocketAddr::new(real.ip(), number as u16), c)
     }

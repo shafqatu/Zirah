@@ -168,6 +168,7 @@ QString refusedWords(const QString &why)
     if (why == QLatin1String("wrong-numbers")) return QStringLiteral("an app typed the six numbers wrong");
     if (why == QLatin1String("bad-proof")) return QStringLiteral("an app's post-quantum proof was wrong");
     if (why == QLatin1String("no-hybrid")) return QStringLiteral("an app offered no post-quantum key exchange, so it wasn't let in");
+    if (why == QLatin1String("knock")) return QStringLiteral("a paired app knocked with a knock that isn't its own (the old way, or another pairing's), so it wasn't let in; if it lost its knock secret, forget it on this Zirah first, then pair it again");
     return {};
 }
 }   // namespace
@@ -386,7 +387,7 @@ void RemoteDesktop::apply(const QVariantMap &remote)
     QStringList seen;
     for (const QVariant &v : d.value(QStringLiteral("apps")).toList()) {
         const QVariantMap a = v.toMap();
-        seen << a.value(QStringLiteral("key")).toString() + u':' + a.value(QStringLiteral("may")).toString();
+        seen << a.value(QStringLiteral("key")).toString() + u':' + a.value(QStringLiteral("may")).toString() + u':' + a.value(QStringLiteral("knock")).toString();
     }
     const QString appsSeen = seen.join(u',');
     if (appsSeen != m_appsSeen) {
@@ -458,16 +459,21 @@ void RemoteDesktop::fetchDoor(bool start)
         json.fill('\0');
         m_apps = door.value(QLatin1String("apps")).toArray();
         if (start) {
-            if (!m_wanted || m_line || m_restarting) return;
+            if (!m_wanted || m_line || m_restarting) {
+                dropKnockSecrets();
+                return;
+            }
             QByteArray keys = door.value(QLatin1String("keys")).toString().toUtf8();
             const QJsonObject relay = remoterelay::fromDoor(door);
             door = {};
             startLine(keys, relay);
             keys.fill('\0');
+            dropKnockSecrets();   // (startLine drops them too, but it may not start)
             return;
         }
         // Forgotten apps are let go; apps that may now only see stop using
         toLine("peers", QJsonObject{{"peers", peers()}});
+        dropKnockSecrets();
         for (const QString &id : m_conns.keys()) {
             const Conn &c = m_conns[id];
             const QString may = mayOf(c.key);
@@ -482,11 +488,58 @@ QJsonArray RemoteDesktop::peers() const
     QJsonArray out;
     for (const QJsonValue &v : m_apps) {
         const QJsonObject a = v.toObject();
-        out.append(QJsonObject{{"ed25519", a.value(QLatin1String("ed25519"))}, {"mldsa", a.value(QLatin1String("mldsa"))},
-                               {"name", a.value(QLatin1String("name"))}, {"system", a.value(QLatin1String("system"))},
-                               {"may", a.value(QLatin1String("may"))}});
+        QJsonObject p{{"ed25519", a.value(QLatin1String("ed25519"))}, {"mldsa", a.value(QLatin1String("mldsa"))},
+                      {"name", a.value(QLatin1String("name"))}, {"system", a.value(QLatin1String("system"))},
+                      {"may", a.value(QLatin1String("may"))}};
+        addKnock(a, p);
+        out.append(p);
     }
     return out;
+}
+
+// ---- each pairing's knock secret (CONTRACT.md "A knock of its own") -----------------
+
+namespace {
+bool hex64(const QString &s)
+{
+    static const QRegularExpression h(QStringLiteral("^[0-9a-f]{64}$"));
+    return h.match(s).hasMatch();
+}
+}
+
+void RemoteDesktop::addKnock(const QJsonObject &app, QJsonObject &peer)
+{
+    // For the line only: the pairing's secret, and whether its app holds it
+    const QString secret = app.value(QLatin1String("knockSecret")).toString();
+    if (hex64(secret)) peer.insert(QStringLiteral("knockSecret"), secret);
+    peer.insert(QStringLiteral("own"), app.value(QLatin1String("own")).toBool());
+}
+
+void RemoteDesktop::dropKnockSecrets()
+{
+    // (given to the line: not kept here; the next RemoteDoor brings them again)
+    for (qsizetype i = 0; i < m_apps.size(); ++i) {
+        QJsonObject a = m_apps.at(i).toObject();
+        if (!a.contains(QLatin1String("knockSecret"))) continue;
+        a.remove(QStringLiteral("knockSecret"));
+        m_apps.replace(i, a);
+    }
+}
+
+void RemoteDesktop::knockHeld(const QString &key)
+{
+    // The app with this key showed the line it holds its knock secret: the
+    // security service keeps that (from then on only that knocks for it)
+    if (!hex64(key)) return;
+    QDBusMessage m = security(QStringLiteral("RemoteKnockHeld"));
+    m << key;
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [w] {
+        w->deleteLater();
+        QDBusPendingReply<bool> r = *w;
+        if (r.isError() || !r.value())
+            qWarning("zirah-shell: remote desktop: an app's knock of its own wasn't kept: %s", qPrintable(r.isError() ? r.error().message() : QStringLiteral("not paired, or no secret")));
+    });
 }
 
 QString RemoteDesktop::mayOf(const QString &keyId) const
@@ -557,6 +610,7 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     if (!m_relay.isEmpty()) body.insert(QStringLiteral("relay"), m_relay);
     QByteArray start = "start " + QJsonDocument(body).toJson(QJsonDocument::Compact);
     body = {};
+    dropKnockSecrets();
     if (fenced) {
         m_held = {start};
         if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
@@ -841,6 +895,8 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         m << body.value(QLatin1String("why")).toString();
         QDBusConnection::systemBus().asyncCall(m);
         endPairing();
+    } else if (kind == "knock-held") {
+        knockHeld(body.value(QLatin1String("key")).toString());
     } else if (kind == "relay") {
         // Its link to the relay: for Control Panel and Security Center (the
         // security service says it in words, and keeps only what it knows)

@@ -16,7 +16,7 @@ use std::time::Duration;
 use tokio::io::unix::AsyncFd;
 use tokio::sync::mpsc;
 use zirah_remote::door::{self, FromShell, PairedPeer, ToShell};
-use zirah_remote::keys::{Identity, Peer};
+use zirah_remote::keys::{Identity, KnockSecret, Peer};
 
 fn recv_packet(fd: RawFd) -> std::io::Result<(Vec<u8>, Option<OwnedFd>)> {
     let mut buf = vec![0u8; 256 * 1024];
@@ -74,17 +74,27 @@ fn text(kind: &str, v: serde_json::Value) -> Vec<u8> {
     out
 }
 
-fn peers_of(v: &serde_json::Value) -> Vec<PairedPeer> {
-    v.as_array()
-        .map(|a| {
-            a.iter()
-                .filter_map(|p| {
-                    let may = p["may"].as_str().unwrap_or("use").to_string();
-                    serde_json::from_value::<Peer>(p.clone()).ok().map(|peer| PairedPeer { peer, may })
-                })
-                .collect()
+/// The shell's app list: each app's keys, name, may, and its pairing's knock
+/// secret with whether it holds it ("knockSecret", "own"). The secrets are
+/// moved out of the JSON, so the copy that goes with it holds none.
+fn peers_of(v: &mut serde_json::Value) -> Vec<PairedPeer> {
+    let Some(a) = v.as_array_mut() else { return Vec::new() };
+    a.iter_mut()
+        .filter_map(|p| {
+            let may = p["may"].as_str().unwrap_or("use").to_string();
+            let own = p["own"] == true;
+            let secret = match p.get_mut("knockSecret") {
+                Some(serde_json::Value::String(s)) => KnockSecret(std::mem::take(s)),
+                _ => KnockSecret::default(),
+            };
+            if let Some(o) = p.as_object_mut() {
+                o.remove("knockSecret");
+            }
+            let mut peer = serde_json::from_value::<Peer>(p.clone()).ok()?;
+            peer.knock = if secret.bytes().is_some() { secret } else { KnockSecret::default() };
+            Some(PairedPeer { peer, may, own })
         })
-        .unwrap_or_default()
+        .collect()
 }
 
 fn to_shell_bytes(m: ToShell) -> Vec<u8> {
@@ -136,6 +146,7 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
         ToShell::Stats { id, stats } => text("stats", json!({"id": id, "stats": stats})),
         ToShell::Bye { id, why } => text("bye", json!({"id": id, "why": why})),
         ToShell::Relay(r) => text("relay", json!({"state": r.state, "why": r.why, "via": r.via, "address": r.address})),
+        ToShell::KnockHeld { key } => text("knock-held", json!({"key": key})),
     }
 }
 
@@ -185,7 +196,7 @@ fn main() {
         #[allow(deprecated)]
         let line = AsyncFd::new(unsafe { OwnedFd::from_raw_fd(line_fd) }).expect("its line");
         // First the shell's "start"
-        let start = loop {
+        let mut start = loop {
             let mut g = line.readable().await.expect("its line");
             match g.try_io(|f| recv_packet(f.get_ref().as_raw_fd())) {
                 Ok(Ok((p, _))) if p.is_empty() => return 0,
@@ -202,7 +213,7 @@ fn main() {
             eprintln!("zirah-remote-line: the shell said {k} first");
             return 3;
         }
-        let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+        let mut v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
         let identity = match v["keys"].as_str().filter(|s| !s.is_empty()).map(Identity::from_json) {
             Some(Ok(i)) => i,
             Some(Err(e)) => {
@@ -230,9 +241,15 @@ fn main() {
             announce: v["announce"].as_bool().unwrap_or(false),
             tcp: v["tcp"].as_bool().unwrap_or(false),
             identity,
-            peers: peers_of(&v["peers"]),
+            peers: peers_of(&mut v["peers"]),
             relay: zirah_remote::relay::Setting::from_json(&v["relay"]),
         };
+        // (its keys and the pairings' knock secrets were in it: not left about)
+        if let Some(serde_json::Value::String(k)) = v.get_mut("keys") {
+            zirah_remote::wipe::string(k);
+        }
+        drop(v);
+        zirah_remote::wipe::bytes(&mut start);
         let (tsx, mut tsr) = mpsc::channel::<ToShell>(64);
         let (fsx, fsr) = mpsc::channel::<FromShell>(64);
         let door = tokio::spawn(door::run(cfg, tsx, fsr));
@@ -264,10 +281,12 @@ fn main() {
                         Some(n) => (&body[..n], &body[n + 1..]),
                         None => (body, &[][..]),
                     };
-                    let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+                    let mut v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+                    // (their knock secrets moved out first)
+                    let peers = if k == "peers" { peers_of(&mut v["peers"]) } else { Vec::new() };
                     let s = |n: &str| v[n].as_str().unwrap_or("").to_string();
                     let m = match k {
-                        "peers" => FromShell::Peers(peers_of(&v["peers"])),
+                        "peers" => FromShell::Peers(peers),
                         "pair-open" => FromShell::PairOpen { code: s("code"), may: s("may"), seconds: v["seconds"].as_u64().unwrap_or(300) },
                         "pair-close" => FromShell::PairClose,
                         "pair-answer" => FromShell::PairAnswer { id: s("id"), ok: v["ok"] == true },
