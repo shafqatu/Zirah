@@ -697,7 +697,9 @@ Column {
                                                 : "linking"
                 readonly property string why: relayRow.relay.why || ""
                 // (its name's answers of the other kind: kept out, CONTRACT.md "Inside or outside, once")
-                readonly property string keptOut: relayRow.relay.keptOut === "office"
+                // (not while a guess of both kinds is shown: its note says the same)
+                readonly property string keptOut: relayRow.relay.mixed === true ? ""
+                                                  : relayRow.relay.keptOut === "office"
                                                   ? qsTr("%1 now points inside the office, but this relay is set as on the internet, so those answers aren’t used. Ask your administrator.").arg(relayRow.relay.host)
                                                   : relayRow.relay.keptOut === "internet"
                                                   ? qsTr("%1 now points to the internet, but this relay is set as inside the office, so those answers aren’t used. Ask your administrator.").arg(relayRow.relay.host)
