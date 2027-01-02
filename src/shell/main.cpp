@@ -177,6 +177,9 @@ public slots:
     void Lend() { m_c->closePanels(); LendDesk::create(qmlEngine(m_c), nullptr)->openSheet(); }
     // A lending's note again (Security Center › Lending's "Open the note"): an id yyyyMMdd-HHmmss
     void LendNote(const QString &id) { m_c->closePanels(); LendDesk::create(qmlEngine(m_c), nullptr)->openNote(id.left(15)); }
+    // Remote desktop stopped as its line stopped too often: Control Panel ›
+    // Remote access's Try again (remotedesktop.h; nothing else changes)
+    void TryRemoteDesktopAgain() { if (RemoteDesktop *r = RemoteDesktop::instance()) r->tryAgain(); }
     void SetTheme(const QString &name) { m_c->setThemeName(name); }
     void SetDockPosition(const QString &position) { m_c->setDockPosition(position); }
     // Lockers: an app from a Linux box on the dock, or off it

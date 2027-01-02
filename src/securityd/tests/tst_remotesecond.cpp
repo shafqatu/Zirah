@@ -8,11 +8,16 @@
 #include "../linerules.h"
 #include "knock0913.h"
 #include "../remote.h"
+#include "remote0913.h"
 #include "../secondstep.h"
 #include "../../keyring/totp.h"
 #include "../../shell/remoterelay.h"
 
+#include <openssl/evp.h>
+
 #include <QCryptographicHash>
+#include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -20,6 +25,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -27,6 +33,8 @@
 #include <QUrl>
 #include <QUrlQuery>
 
+#include <fcntl.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -428,7 +436,7 @@ private slots:
         keys.write(keysJson(kSeed, QByteArray::fromHex(kPublic.toLatin1())));
         keys.close();
         QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, QStringLiteral("wifi:home"), QStringLiteral("Home"), false).isEmpty());
-        QCOMPARE(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kPublic}}, m_uid),
+        QCOMPARE(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}, {"key", kPublic}}, m_uid),
                  QStringLiteral("That’s this computer’s own key. The relay’s is the one zirah-relay key prints on the relay."));
         QVERIFY(!r.hasRelay());
         QCOMPARE(r.setRelay(QJsonObject{{"host", "relay example"}, {"key", kRelayKey}}, m_uid).isEmpty(), false);
@@ -440,7 +448,8 @@ private slots:
             QCOMPARE(r.setRelay(QJsonObject{{"host", a.toString()}, {"key", kRelayKey}}, m_uid),
                      QStringLiteral("That address is this computer itself, or not one another computer can have."));
             QVERIFY(!r.hasRelay());
-            QCOMPARE(RemoteAccess::usable({a, QHostAddress(QStringLiteral("203.0.113.5"))}), QList<QHostAddress>{QHostAddress(QStringLiteral("203.0.113.5"))});
+            QCOMPARE(RemoteAccess::usable({a, QHostAddress(QStringLiteral("203.0.113.5"))}, QStringLiteral("internet")), QList<QHostAddress>{QHostAddress(QStringLiteral("203.0.113.5"))});
+            QCOMPARE(RemoteAccess::relayKeeps(a, kRelayKey, linerules::addressKind(a)), QStringLiteral("no"));
             // (kept from before, when it wasn't this computer's: never given
             // to the line or the firewall while it is)
             QJsonObject kept = r.saved();
@@ -458,23 +467,25 @@ private slots:
         if (!triedOwn) qWarning("relaySetAndRemove: this computer has no IPv4 address of its own to try");
         logged.clear();
         changed.clear();
-        QCOMPARE(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}}, m_uid), QString());
+        QCOMPARE(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}, {"port", 4433}, {"key", kRelayKey}}, m_uid), QString());
         QVERIFY(r.hasRelay());
         QCOMPARE(changed.size(), 1);
         QCOMPARE(logged.size(), 1);
-        QVERIFY(logged.first().at(1).toString().startsWith(QStringLiteral("Zirah Remote goes through the relay relay.example.com:4433 now (its key begins 3d4017c3e843895a)")));
+        QVERIFY(logged.first().at(1).toString().startsWith(QStringLiteral("Zirah Remote goes through the relay relay.example.com:4433 now (on the internet; its key begins 3d4017c3e843895a)")));
         QCOMPARE(logged.first().at(2).toLongLong(), qint64(m_uid));   // (its key: only theirs to see in Security Center)
         // (on: looked up at once)
         QCOMPARE(lookUp.size(), 1);
         QCOMPARE(lookUp.first().at(1).toString(), QStringLiteral("relay.example.com"));
         // The same again: nothing
-        QCOMPARE(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}}, m_uid), QString());
+        QCOMPARE(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}, {"port", 4433}, {"key", kRelayKey}}, m_uid), QString());
         QCOMPARE(changed.size(), 1);
         // Kept with the rest, and back from it
         const QJsonObject saved = r.saved().value(QLatin1String("relay")).toObject();
         QCOMPARE(saved, (QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}}));
+        QVERIFY(!r.saved().contains(QLatin1String("relayWhere")));
+        QCOMPARE(r.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}}));
         RemoteAccess again;
-        again.load(r.saved());
+        again.load(r.saved(), r.whereSaved());
         QVERIFY(again.relay() == r.relay());
         // (a saved one that doesn't pass the checks is none)
         QJsonObject broken = r.saved();
@@ -501,7 +512,7 @@ private slots:
         QSignalSpy lookUp(&r, &RemoteAccess::lookUp), changed(&r, &RemoteAccess::changed), logged(&r, &RemoteAccess::logged);
         const QString home = QStringLiteral("wifi:home");
         // Off: set, but not looked up
-        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}}, m_uid).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}, {"key", kRelayKey}}, m_uid).isEmpty());
         r.relayTick(home);
         QCOMPARE(lookUp.size(), 0);
         QVERIFY(!r.relayActive(home));
@@ -597,11 +608,11 @@ private slots:
         QCOMPARE(lookUp.size(), 1);
         r.lookedUp(lookUp.takeFirst().at(0).toULongLong(), {QHostAddress(QStringLiteral("203.0.113.5"))}, QString());
         // Another port: the same addresses at it, not looked up again
-        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 8443}, {"key", kRelayKey}}, m_uid).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}, {"port", 8443}, {"key", kRelayKey}}, m_uid).isEmpty());
         QCOMPARE(r.relayAddresses(), QStringList{"203.0.113.5:8443"});
         QCOMPARE(lookUp.size(), 0);
         // Another name: looked up at once, nothing of the old one's kept
-        QVERIFY(r.setRelay(QJsonObject{{"host", "relay2.example.com"}, {"key", kRelayKey}}, m_uid).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay2.example.com"}, {"where", "internet"}, {"key", kRelayKey}}, m_uid).isEmpty());
         QVERIFY(r.relayIps().isEmpty());
         QCOMPARE(lookUp.size(), 1);
         QCOMPARE(lookUp.takeFirst().at(1).toString(), QStringLiteral("relay2.example.com"));
@@ -615,22 +626,22 @@ private slots:
         QCOMPARE(r.relayForLine(), (QJsonObject{{"name", "2001:db8::7"}, {"addresses", QJsonArray{"[2001:db8::7]:4433"}}, {"key", kRelayKey}}));
         // At most four addresses (the line tries no more)
         QCOMPARE(RemoteAccess::usable({QHostAddress(QStringLiteral("203.0.113.1")), QHostAddress(QStringLiteral("203.0.113.2")), QHostAddress(QStringLiteral("2001:db8::3")),
-                                       QHostAddress(QStringLiteral("203.0.113.4")), QHostAddress(QStringLiteral("203.0.113.5"))}).size(), 4);
+                                       QHostAddress(QStringLiteral("203.0.113.4")), QHostAddress(QStringLiteral("203.0.113.5"))}, QStringLiteral("internet")).size(), 4);
         // Name servers that turn six round: the four it had stay, first
         QList<QHostAddress> six;
         for (int i = 1; i <= 6; ++i) six << QHostAddress(QStringLiteral("203.0.113.%1").arg(i));
-        const QList<QHostAddress> had = RemoteAccess::usable(six);
+        const QList<QHostAddress> had = RemoteAccess::usable(six, QStringLiteral("internet"));
         QCOMPARE(had, six.mid(0, 4));
         for (int turn = 1; turn < 6; ++turn) {
             QList<QHostAddress> turned = six.mid(turn) + six.mid(0, turn);
-            QCOMPARE(RemoteAccess::usable(turned, had), had);
+            QCOMPARE(RemoteAccess::usable(turned, QStringLiteral("internet"), had), had);
         }
         // (one of them gone: the other three first, then the next one found)
         const QList<QHostAddress> less{six[5], six[4], six[0], six[2], six[3]};
-        QCOMPARE(RemoteAccess::usable(less, had), (QList<QHostAddress>{six[0], six[2], six[3], six[5]}));
+        QCOMPARE(RemoteAccess::usable(less, QStringLiteral("internet"), had), (QList<QHostAddress>{six[0], six[2], six[3], six[5]}));
         // (and the line gets them in that order from the lookups too)
         r.relayTick(QStringLiteral("wifi:office"));
-        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}}, m_uid).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}, {"key", kRelayKey}}, m_uid).isEmpty());
         r.lookedUp(lookUp.takeLast().at(0).toULongLong(), six, QString());
         QCOMPARE(r.relayIps(), (QStringList{"203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.4"}));
         remotetests::setClock(kStart + 6000);
@@ -639,6 +650,458 @@ private slots:
         r.lookedUp(lookUp.takeLast().at(0).toULongLong(), six.mid(3) + six.mid(0, 3), QString());
         QCOMPARE(r.relayIps(), (QStringList{"203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.4"}));
         QCOMPARE(changed.size(), 0);
+    }
+
+    // Inside or outside, once (CONTRACT.md): a relay's name leads only to
+    // addresses of the kind set for it; numbers work either way; a name set
+    // before Zirah asked takes its first lookup's, until an administrator says
+    void relayWhere()
+    {
+        const auto kind = [](const char *a) { return linerules::addressKind(QHostAddress(QString::fromLatin1(a))); };
+        for (const char *a : {"10.0.0.5", "10.255.255.254", "172.16.0.1", "172.31.255.1", "192.168.1.10", "100.64.0.1", "100.127.255.1", "fd00::5", "fc00::1",
+                              "::ffff:10.0.0.5"})
+            QVERIFY2(kind(a) == QLatin1String("office"), a);
+        for (const char *a : {"203.0.113.5", "8.8.8.8", "172.32.0.1", "172.15.255.1", "100.128.0.1", "100.63.255.1", "192.169.0.1", "11.0.0.1", "2001:db8::5",
+                              "2a00:1450::1", "::ffff:8.8.8.8", "64:ff9b::808:808"})
+            QVERIFY2(kind(a) == QLatin1String("internet"), a);
+        // (no relay's: loopback, link-local, groups, nothing, kept-back
+        // ranges, RFC 6666's, old ways to write IPv4 in IPv6, NAT64 to
+        // inside, RFC 8215's local NAT64 to anywhere)
+        for (const char *a : {"127.0.0.1", "::1", "169.254.1.1", "fe80::1", "224.0.0.251", "ff02::fb", "0.0.0.0", "0.1.2.3", "::", "255.255.255.255", "240.0.0.1",
+                              "198.18.0.1", "198.19.255.1", "192.0.0.8", "fec0::1", "100::5", "::a00:5", "64:ff9b::a00:5", "64:ff9b::7f00:1",
+                              "64:ff9b:1::a00:5", "64:ff9b:1::808:808", "64:ff9b:1:ffff:ffff:ffff:ffff:ffff"})
+            QVERIFY2(kind(a).isEmpty(), a);
+        // (the local prefix's neighbours are as they were)
+        QCOMPARE(kind("64:ff9b:2::808:808"), QStringLiteral("internet"));
+        QCOMPARE(kind("64:ff9b:0:1::808:808"), QStringLiteral("internet"));
+        QCOMPARE(RemoteAccess::relayKeeps(QHostAddress(QStringLiteral("64:ff9b:1::a00:5")), kRelayKey, QStringLiteral("internet")), QStringLiteral("no"));
+        // The one kind all answers are (those of neither aside); both kinds: none
+        const QHostAddress in(QStringLiteral("10.0.0.5")), in2(QStringLiteral("10.0.0.6")), out(QStringLiteral("203.0.113.5"));
+        QCOMPARE(linerules::whereOf({in, in2}), QStringLiteral("office"));
+        QCOMPARE(linerules::whereOf({out, QHostAddress(QStringLiteral("2001:db8::5"))}), QStringLiteral("internet"));
+        QCOMPARE(linerules::whereOf({in, out}), QString());
+        QCOMPARE(linerules::whereOf({in, in2, out}), QString());
+        QCOMPARE(linerules::whereOf({in, QHostAddress(QStringLiteral("127.0.0.1"))}), QStringLiteral("office"));
+        QCOMPARE(linerules::whereOf({QHostAddress(QStringLiteral("127.0.0.1"))}), QString());
+        QCOMPARE(linerules::whereOf({}), QString());
+        QVERIFY(linerules::bothKinds({in, out}));
+        QVERIFY(linerules::bothKinds({in, in2, QHostAddress(QStringLiteral("2001:db8::5"))}));
+        QVERIFY(!linerules::bothKinds({in, in2}));
+        QVERIFY(!linerules::bothKinds({out, QHostAddress(QStringLiteral("127.0.0.1"))}));
+        QVERIFY(!linerules::bothKinds({in, QHostAddress(QStringLiteral("64:ff9b:1::808:808"))}));
+        QVERIFY(!linerules::bothKinds({}));
+        // The one check, each way
+        QCOMPARE(RemoteAccess::relayKeeps(in, kRelayKey, QStringLiteral("office")), QString());
+        QCOMPARE(RemoteAccess::relayKeeps(out, kRelayKey, QStringLiteral("office")), QStringLiteral("internet"));
+        QCOMPARE(RemoteAccess::relayKeeps(out, kRelayKey, QStringLiteral("internet")), QString());
+        QCOMPARE(RemoteAccess::relayKeeps(in, kRelayKey, QStringLiteral("internet")), QStringLiteral("office"));
+        QCOMPARE(RemoteAccess::relayKeeps(QHostAddress(QStringLiteral("::ffff:192.168.1.10")), kRelayKey, QStringLiteral("internet")), QStringLiteral("office"));
+        for (const QString &where : {QStringLiteral("office"), QStringLiteral("internet"), QString()})
+            for (const char *a : {"127.0.0.1", "fe80::1", "169.254.1.1", "::1"})
+                QVERIFY2(RemoteAccess::relayKeeps(QHostAddress(QString::fromLatin1(a)), kRelayKey, where) == QLatin1String("no"), a);
+        QCOMPARE(RemoteAccess::relayKeeps(in, kRelayKey, QString()), QStringLiteral("office"));   // (none said: nothing kept)
+
+        // The setting: a name's where, said; numbers either way
+        RemoteAccess r;
+        QSignalSpy lookUp(&r, &RemoteAccess::lookUp), changed(&r, &RemoteAccess::changed), logged(&r, &RemoteAccess::logged);
+        const QString home = QStringLiteral("wifi:home");
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QCOMPARE(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}}, m_uid), QStringLiteral("Say whether the relay is inside the office or on the internet."));
+        QVERIFY(!r.hasRelay());
+        QCOMPARE(RemoteAccess::checkRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "inside"}}, nullptr), QStringLiteral("That isn’t a relay’s setting."));
+        QCOMPARE(RemoteAccess::checkRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", 1}}, nullptr), QStringLiteral("That isn’t a relay’s setting."));
+        QCOMPARE(RemoteAccess::checkRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}, {"guessed", "yes"}}, nullptr),
+                 QStringLiteral("That isn’t a relay’s setting."));
+        for (const char *number : {"10.0.0.5", "203.0.113.5", "fd00::5"}) {
+            QVERIFY(r.setRelay(QJsonObject{{"host", number}, {"key", kRelayKey}}, m_uid).isEmpty());
+            QCOMPARE(r.relayIps(), QStringList{QString::fromLatin1(number)});
+            QVERIFY(r.setRelay(QJsonObject{{"host", number}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
+            QCOMPARE(r.relay().where, QString());   // (nothing to hold numbers to)
+        }
+        QCOMPARE(lookUp.size(), 0);
+        const auto found = [&](const QList<QHostAddress> &answers) { r.lookedUp(lookUp.takeLast().at(0).toULongLong(), answers, QString()); };
+        const auto relayNow = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("relay")).toObject(); };
+        const auto fenced = [&] {
+            linerules::Want w;
+            w.may = true;
+            w.relayIps = r.relayIps();
+            w.relayPort = r.relay().port;
+            return linerules::fence(w);
+        };
+
+        // An office relay's name turning public: kept out, said
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
+        QCOMPARE(r.whereSaved().value(QLatin1String("where")).toString(), QStringLiteral("office"));
+        QVERIFY(!r.saved().value(QLatin1String("relay")).toObject().contains(QLatin1String("where")));
+        found({in});
+        QCOMPARE(r.relayIps(), QStringList{"10.0.0.5"});
+        QCOMPARE(relayNow().value(QLatin1String("keptOut")).toString(), QString());
+        remotetests::setClock(kStart + 700);
+        r.relayTick(home);
+        logged.clear();
+        changed.clear();
+        found({QHostAddress(QStringLiteral("203.0.113.9"))});
+        QVERIFY(r.relayIps().isEmpty());
+        QCOMPARE(relayNow().value(QLatin1String("keptOut")).toString(), QStringLiteral("internet"));
+        QCOMPARE(relayNow().value(QLatin1String("found")).toString(), QStringLiteral("no"));
+        QVERIFY(!fenced().four.join(u' ').contains(QLatin1String("203.0.113.9")));
+        QVERIFY(changed.size() >= 1);
+        QVERIFY(logged.first().at(1).toString().contains(QStringLiteral("the relay’s name relay.example.com now points to the internet, but the relay is set as inside the office")));
+        // (and back: nothing kept out)
+        remotetests::setClock(kStart + 800);
+        r.relayTick(home);
+        found({in});
+        QCOMPARE(r.relayIps(), QStringList{"10.0.0.5"});
+        QCOMPARE(relayNow().value(QLatin1String("keptOut")).toString(), QString());
+        // Mixed: only the office's
+        remotetests::setClock(kStart + 1500);
+        r.relayTick(home);
+        found({out, in, QHostAddress(QStringLiteral("2001:db8::5")), QHostAddress(QStringLiteral("fd00::5")), QHostAddress(QStringLiteral("127.0.0.1"))});
+        QCOMPARE(r.relayIps(), (QStringList{"10.0.0.5", "fd00::5"}));
+        QCOMPARE(relayNow().value(QLatin1String("keptOut")).toString(), QStringLiteral("internet"));
+        QCOMPARE(fenced().four, (QStringList{"10.0.0.5 . udp . 443", "10.0.0.5 . tcp . 443", "224.0.0.251 . udp . 5353"}));
+
+        // The other kind, said by an administrator: looked up again
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}}, m_uid).isEmpty());
+        QVERIFY(r.relayIps().isEmpty());
+        QCOMPARE(lookUp.size(), 1);
+        // An internet relay's name turning private: kept out, said
+        found({out});
+        QCOMPARE(r.relayIps(), QStringList{"203.0.113.5"});
+        remotetests::setClock(kStart + 2200);
+        r.relayTick(home);
+        logged.clear();
+        found({QHostAddress(QStringLiteral("192.168.1.10")), QHostAddress(QStringLiteral("fd12::1"))});
+        QVERIFY(r.relayIps().isEmpty());
+        QCOMPARE(relayNow().value(QLatin1String("keptOut")).toString(), QStringLiteral("office"));
+        QVERIFY(logged.first().at(1).toString().contains(QStringLiteral("the relay’s name relay.example.com now points inside the office, but the relay is set as on the internet")));
+        // Mixed: only the public ones
+        remotetests::setClock(kStart + 2900);
+        r.relayTick(home);
+        found({in, out, QHostAddress(QStringLiteral("fd00::5")), QHostAddress(QStringLiteral("2001:db8::5")), QHostAddress(QStringLiteral("fe80::1"))});
+        QCOMPARE(r.relayIps(), (QStringList{"203.0.113.5", "2001:db8::5"}));
+        QCOMPARE(relayNow().value(QLatin1String("keptOut")).toString(), QStringLiteral("office"));
+        QCOMPARE(fenced().six, (QStringList{"2001:db8::5 . udp . 443", "2001:db8::5 . tcp . 443", "ff02::fb . udp . 5353"}));
+
+        // Set by name in 0.9.13: no where saved. Its first lookup decides,
+        // said in the log and kept, until an administrator says
+        QJsonObject old = r.saved();
+        old.insert(QStringLiteral("relay"), QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}});
+        RemoteAccess was;
+        QSignalSpy wasLookUp(&was, &RemoteAccess::lookUp), wasLogged(&was, &RemoteAccess::logged), wasChanged(&was, &RemoteAccess::changed);
+        was.load(old);
+        QVERIFY(was.hasRelay());
+        QCOMPARE(was.relay().where, QString());
+        was.relayTick(home);
+        QCOMPARE(wasLookUp.size(), 1);
+        // (no answer: nothing decided yet)
+        was.lookedUp(wasLookUp.takeLast().at(0).toULongLong(), {}, QStringLiteral("org.freedesktop.DBus.Error.NoReply"));
+        QCOMPARE(was.relay().where, QString());
+        remotetests::setClock(kStart + 3000);
+        was.relayTick(home);
+        wasLogged.clear();
+        wasChanged.clear();
+        was.lookedUp(wasLookUp.takeLast().at(0).toULongLong(), {in, in2}, QString());
+        QCOMPARE(was.relay().where, QStringLiteral("office"));
+        QVERIFY(was.relay().guessed);
+        QCOMPARE(was.relayIps(), (QStringList{"10.0.0.5", "10.0.0.6"}));
+        QVERIFY(wasChanged.size() >= 1);   // (and so saved)
+        QVERIFY(wasLogged.first().at(1).toString().startsWith(QStringLiteral("Zirah Remote: the relay relay.example.com was set up before Zirah asked where it is; its first lookup points inside the office, so it’s taken to be inside the office until an administrator says")));
+        const QJsonObject wasNow = was.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("relay")).toObject();
+        QCOMPARE(wasNow.value(QLatin1String("where")).toString(), QStringLiteral("office"));
+        QCOMPARE(wasNow.value(QLatin1String("guessed")).toBool(), true);
+        QCOMPARE(was.saved().value(QLatin1String("relay")).toObject(), (QJsonObject{{"host", "relay.example.com"}, {"port", 443}, {"key", kRelayKey}}));
+        QCOMPARE(was.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}, {"guessed", true}}));
+        QVERIFY(!wasNow.value(QLatin1String("mixed")).toBool());
+        // (kept as it was after a restart: not decided again)
+        RemoteAccess later;
+        later.load(was.saved(), was.whereSaved());
+        QCOMPARE(later.relay().where, QStringLiteral("office"));
+        QVERIFY(later.relay().guessed);
+        // (a later answer of the other kind: kept out, the guess stays)
+        remotetests::setClock(kStart + 3700);
+        was.relayTick(home);
+        was.lookedUp(wasLookUp.takeLast().at(0).toULongLong(), {out}, QString());
+        QCOMPARE(was.relay().where, QStringLiteral("office"));
+        QVERIFY(was.relay().guessed);
+        QVERIFY(was.relayIps().isEmpty());
+        remotetests::setClock(kStart + 3800);
+        was.relayTick(home);
+        was.lookedUp(wasLookUp.takeLast().at(0).toULongLong(), {in2}, QString());
+        QCOMPARE(was.relayIps(), QStringList{"10.0.0.6"});
+        // An administrator says so (the shown guess saved): no longer a
+        // guess, and its addresses stay, not looked up again
+        wasLookUp.clear();
+        QVERIFY(was.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}, {"guessed", true}}, m_uid).isEmpty());
+        QVERIFY(!was.relay().guessed);
+        QCOMPARE(was.relay().where, QStringLiteral("office"));
+        QCOMPARE(was.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}));
+        QCOMPARE(wasLookUp.size(), 0);
+        QCOMPARE(was.relayIps(), QStringList{"10.0.0.6"});
+        // (the first lookup of a relay whose answers are none of either: nothing decided)
+        RemoteAccess nothing;
+        QSignalSpy nothingLookUp(&nothing, &RemoteAccess::lookUp);
+        nothing.load(old);
+        nothing.relayTick(home);
+        nothing.lookedUp(nothingLookUp.takeLast().at(0).toULongLong(), {QHostAddress(QStringLiteral("127.0.0.1")), QHostAddress(QStringLiteral("fe80::1"))}, QString());
+        QCOMPARE(nothing.relay().where, QString());
+        QVERIFY(nothing.relayIps().isEmpty());
+        // A first lookup of both kinds decides nothing (one false answer
+        // inside the office mustn't take the line there): only its answers
+        // on the internet are used, and said so, till an administrator says
+        RemoteAccess both;
+        QSignalSpy bothLookUp(&both, &RemoteAccess::lookUp), bothLogged(&both, &RemoteAccess::logged);
+        both.load(old);
+        both.relayTick(home);
+        bothLogged.clear();
+        both.lookedUp(bothLookUp.takeLast().at(0).toULongLong(), {in, out, in2}, QString());
+        QCOMPARE(both.relay().where, QStringLiteral("internet"));
+        QVERIFY(both.relay().guessed);
+        QVERIFY(both.relay().mixed);
+        QCOMPARE(both.relayIps(), QStringList{"203.0.113.5"});
+        const QJsonObject bothNow = both.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("relay")).toObject();
+        QCOMPARE(bothNow.value(QLatin1String("where")).toString(), QStringLiteral("internet"));
+        QCOMPARE(bothNow.value(QLatin1String("guessed")).toBool(), true);
+        QCOMPARE(bothNow.value(QLatin1String("mixed")).toBool(), true);
+        QCOMPARE(bothNow.value(QLatin1String("keptOut")).toString(), QStringLiteral("office"));
+        QVERIFY(bothLogged.first().at(1).toString().startsWith(QStringLiteral("Zirah Remote: the relay relay.example.com was set up before Zirah asked where it is, and its first lookup points both inside the office and to the internet, so only its answers on the internet are used until an administrator says")));
+        QCOMPARE(both.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}, {"guessed", true}, {"mixed", true}}));
+        QCOMPARE(both.saved().value(QLatin1String("relay")).toObject(), (QJsonObject{{"host", "relay.example.com"}, {"port", 443}, {"key", kRelayKey}}));
+        // (kept over a restart, still of both kinds; later lookups decide nothing)
+        RemoteAccess bothLater;
+        bothLater.load(both.saved(), both.whereSaved());
+        QVERIFY(bothLater.relay() == both.relay());
+        remotetests::setClock(kStart + 4500);
+        both.relayTick(home);
+        both.lookedUp(bothLookUp.takeLast().at(0).toULongLong(), {in, in2}, QString());
+        QCOMPARE(both.relay().where, QStringLiteral("internet"));
+        QVERIFY(both.relay().mixed);
+        QVERIFY(both.relayIps().isEmpty());
+        // An administrator says it's inside the office: no longer a guess, its office answers used
+        QVERIFY(both.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
+        QVERIFY(!both.relay().guessed);
+        QVERIFY(!both.relay().mixed);
+        QCOMPARE(both.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}));
+        both.lookedUp(bothLookUp.takeLast().at(0).toULongLong(), {in, out, in2}, QString());
+        QCOMPARE(both.relayIps(), (QStringList{"10.0.0.5", "10.0.0.6"}));
+        // (or the internet, as shown: the same addresses, no longer a guess)
+        RemoteAccess shown;
+        QSignalSpy shownLookUp(&shown, &RemoteAccess::lookUp);
+        shown.load(bothLater.saved(), bothLater.whereSaved());
+        QVERIFY(shown.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}}, m_uid).isEmpty());
+        QVERIFY(!shown.relay().guessed);
+        QVERIFY(!shown.relay().mixed);
+        QCOMPARE(shown.whereSaved(), (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "internet"}}));
+    }
+
+    // Back to 0.9.13 and forward again: 0.9.13's own relay check and what it
+    // keeps (tests/remote0913.h, from 8548c1f6) take the saved relay, key and
+    // all; where it is stays in a file of its own (whereSaved), which 0.9.13
+    // never writes, so what an administrator said is kept on the way back
+    void relayBackAndForth()
+    {
+        const QString home = QStringLiteral("wifi:home");
+        const QHostAddress in(QStringLiteral("10.0.0.5")), out(QStringLiteral("203.0.113.5"));
+        RemoteAccess r;
+        QSignalSpy lookUp(&r, &RemoteAccess::lookUp);
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
+        r.lookedUp(lookUp.takeLast().at(0).toULongLong(), {in}, QString());
+        const QJsonObject file = r.saved(), whereFile = r.whereSaved();
+        QCOMPARE(whereFile, (QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "office"}}));
+        QVERIFY(!file.contains(QLatin1String("relayWhere")));
+        QVERIFY(!file.value(QLatin1String("relay")).toObject().contains(QLatin1String("where")));
+        // (the setting as 0.9.14 kept it at first, where inside "relay":
+        // 0.9.13 took it for no relay at all)
+        QCOMPARE(remote0913::checkRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}}, nullptr),
+                 QStringLiteral("That isn’t a relay’s setting."));
+        // 0.9.13's check: the relay, its port and its key
+        remote0913::Relay old;
+        QCOMPARE(remote0913::checkRelay(file.value(QLatin1String("relay")).toObject(), &old), QString());
+        QCOMPARE(old.host, QStringLiteral("relay.example.com"));
+        QCOMPARE(old.port, 4433);
+        QCOMPARE(old.key, kRelayKey);
+        // 0.9.13 loads it and saves: the relay kept (the where file it never touches)
+        const QJsonObject back = remote0913::loadAndSave(file);
+        QCOMPARE(back.value(QLatin1String("relay")).toObject(), file.value(QLatin1String("relay")).toObject());
+        // Forward again: the same relay and key, and where an administrator said, no guess
+        RemoteAccess forth;
+        QSignalSpy forthLookUp(&forth, &RemoteAccess::lookUp);
+        forth.load(back, whereFile);
+        QVERIFY(forth.hasRelay());
+        QCOMPARE(forth.relay().host, QStringLiteral("relay.example.com"));
+        QCOMPARE(forth.relay().port, 4433);
+        QCOMPARE(forth.relay().key, kRelayKey);
+        QCOMPARE(forth.relay().where, QStringLiteral("office"));
+        QVERIFY(!forth.relay().guessed);
+        QVERIFY(forth.relay() == r.relay());
+        // (so a first lookup on the internet is kept out, not taken for a guess)
+        forth.relayTick(home);
+        QCOMPARE(forthLookUp.size(), 1);
+        forth.lookedUp(forthLookUp.takeLast().at(0).toULongLong(), {out}, QString());
+        QCOMPARE(forth.relay().where, QStringLiteral("office"));
+        QVERIFY(!forth.relay().guessed);
+        QVERIFY(forth.relayIps().isEmpty());
+        // A guess is kept the same way, of both kinds too; "mixed" only for a
+        // guess on the internet
+        QJsonObject guessedFile = whereFile;
+        guessedFile.insert(QStringLiteral("where"), QStringLiteral("internet"));
+        guessedFile.insert(QStringLiteral("guessed"), true);
+        guessedFile.insert(QStringLiteral("mixed"), true);
+        RemoteAccess guessed;
+        guessed.load(back, guessedFile);
+        QCOMPARE(guessed.relay().where, QStringLiteral("internet"));
+        QVERIFY(guessed.relay().guessed);
+        QVERIFY(guessed.relay().mixed);
+        QCOMPARE(guessed.whereSaved(), guessedFile);
+        QJsonObject saidMixed = whereFile;
+        saidMixed.insert(QStringLiteral("mixed"), true);
+        RemoteAccess notMixed;
+        notMixed.load(back, saidMixed);
+        QCOMPARE(notMixed.relay().where, QStringLiteral("office"));
+        QVERIFY(!notMixed.relay().mixed);
+        // Another relay set in 0.9.13 meanwhile (another host, or the same
+        // name with another key): the file isn't for it, so its where is
+        // taken from its first lookup
+        QJsonObject otherHost = back;
+        otherHost.insert(QStringLiteral("relay"), QJsonObject{{"host", "other.example.com"}, {"port", 4433}, {"key", kRelayKey}});
+        RemoteAccess notThis;
+        notThis.load(otherHost, whereFile);
+        QCOMPARE(notThis.relay().host, QStringLiteral("other.example.com"));
+        QCOMPARE(notThis.relay().where, QString());
+        const QString otherKey = QStringLiteral("9fa238961da6ad38b1311eff6b331cee495a6d825e53e33bc26318b171bd9d35");
+        QJsonObject keyChanged = back;
+        keyChanged.insert(QStringLiteral("relay"), QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", otherKey}});
+        RemoteAccess newKey;
+        newKey.load(keyChanged, whereFile);
+        QCOMPARE(newKey.relay().key, otherKey);
+        QCOMPARE(newKey.relay().where, QString());
+        // A file that doesn't pass: the relay all the same, no where
+        for (const QJsonObject &bad : {QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", "moon"}},
+                                       QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}, {"where", 1}},
+                                       QJsonObject{{"host", "relay.example.com"}, {"where", "office"}}, QJsonObject{{"key", kRelayKey}, {"where", "office"}},
+                                       QJsonObject()}) {
+            RemoteAccess oddOne;
+            oddOne.load(back, bad);
+            QVERIFY(oddOne.hasRelay());
+            QCOMPARE(oddOne.relay().key, kRelayKey);
+            QCOMPARE(oddOne.relay().where, QString());
+        }
+        // (a where inside "relay", as 0.9.14 kept it at first, isn't taken:
+        // the file is the only place)
+        QJsonObject inside = back;
+        inside.insert(QStringLiteral("relay"), QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}});
+        RemoteAccess insideOne;
+        insideOne.load(inside);
+        QVERIFY(insideOne.hasRelay());
+        QCOMPARE(insideOne.relay().where, QString());
+        // By its numbers: no where file, and 0.9.13 takes it as ever; a file
+        // for its numbers isn't used (numbers need no where)
+        QVERIFY(r.setRelay(QJsonObject{{"host", "203.0.113.5"}, {"port", 4433}, {"key", kRelayKey}}, m_uid).isEmpty());
+        QVERIFY(r.whereSaved().isEmpty());
+        QCOMPARE(remote0913::checkRelay(r.saved().value(QLatin1String("relay")).toObject(), nullptr), QString());
+        QCOMPARE(remote0913::loadAndSave(r.saved()).value(QLatin1String("relay")).toObject(), r.saved().value(QLatin1String("relay")).toObject());
+        RemoteAccess numbers;
+        numbers.load(r.saved(), QJsonObject{{"host", "203.0.113.5"}, {"key", kRelayKey}, {"where", "office"}});
+        QCOMPARE(numbers.relay().where, QString());
+        // (no relay: no file)
+        QVERIFY(r.setRelay(QJsonObject(), m_uid).isEmpty());
+        QVERIFY(r.whereSaved().isEmpty());
+    }
+
+    // state.json's "remote" as 0.9.13 keeps it, key for key: 0.9.13 going
+    // back keeps each one 0.9.14 saves. Where a relay is (an administrator's
+    // answer, a guess, of both kinds too) is in its own file, relay-where.json
+    // (whereSaved), never in state.json, as "relayWhere" or in "relay"
+    void stateAsIn0913()
+    {
+        const QString home = QStringLiteral("wifi:home");
+        const auto as0913 = [](const QJsonObject &state) {
+            QCOMPARE(remote0913::loadAndSave(state), state);
+            QCOMPARE(state.keys(), (QStringList{"apps", "comeBack", "desktop", "endAfter", "held", "login", "relay", "second", "trusted"}));
+            const QStringList relayKeys = state.value(QLatin1String("relay")).toObject().keys();
+            for (const QString &k : relayKeys) QVERIFY2(k == QLatin1String("host") || k == QLatin1String("port") || k == QLatin1String("key"), qPrintable(k));
+            const QByteArray text = QJsonDocument(state).toJson(QJsonDocument::Compact);
+            for (const char *word : {"relayWhere", "guessed", "mixed", "\"where\":\"office\"", "\"where\":\"internet\""})
+                QVERIFY2(!text.contains(word), word);
+        };
+        // An administrator's answer
+        RemoteAccess r;
+        QSignalSpy lookUp(&r, &RemoteAccess::lookUp);
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "office"}}, m_uid).isEmpty());
+        r.lookedUp(lookUp.takeLast().at(0).toULongLong(), {QHostAddress(QStringLiteral("10.0.0.5"))}, QString());
+        QCOMPARE(r.whereSaved().value(QLatin1String("where")).toString(), QStringLiteral("office"));
+        as0913(r.saved());
+        // A guess, of both kinds: set by name in 0.9.13, its first lookup here
+        RemoteAccess guess;
+        QSignalSpy guessLookUp(&guess, &RemoteAccess::lookUp);
+        guess.load(remote0913::loadAndSave(r.saved()));
+        guess.relayTick(home);
+        QVERIFY(!guessLookUp.isEmpty());
+        guess.lookedUp(guessLookUp.takeLast().at(0).toULongLong(),
+                       {QHostAddress(QStringLiteral("10.0.0.5")), QHostAddress(QStringLiteral("203.0.113.5"))}, QString());
+        QVERIFY(guess.relay().guessed);
+        QVERIFY(guess.relay().mixed);
+        QCOMPARE(guess.whereSaved().value(QLatin1String("mixed")).toBool(), true);
+        as0913(guess.saved());
+        // By numbers, and none
+        QVERIFY(r.setRelay(QJsonObject{{"host", "203.0.113.5"}, {"port", 4433}, {"key", kRelayKey}}, m_uid).isEmpty());
+        as0913(r.saved());
+        QVERIFY(r.setRelay(QJsonObject(), m_uid).isEmpty());
+        as0913(r.saved());
+    }
+
+    // The fence's TCP door: the relay's own addresses at port 443, and only
+    // there (the line tries TCP on 443 alone, whatever the relay's UDP port);
+    // never another address, and this computer's own left out
+    void relayTcpDoor()
+    {
+        RemoteAccess r;
+        QSignalSpy lookUp(&r, &RemoteAccess::lookUp);
+        const QString home = QStringLiteral("wifi:home");
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "internet"}}, m_uid).isEmpty());
+        QList<QHostAddress> answers{QHostAddress(QStringLiteral("203.0.113.5")), QHostAddress(QStringLiteral("2001:db8::5")), QHostAddress(QStringLiteral("127.0.0.1"))};
+        QString own;
+        for (const QHostAddress &a : QNetworkInterface::allAddresses())
+            if (!a.isLoopback() && !a.isLinkLocal() && a.scopeId().isEmpty() && a.protocol() == QAbstractSocket::IPv4Protocol) {
+                answers << a;
+                own = a.toString();
+                break;
+            }
+        if (own.isEmpty()) qWarning("relayTcpDoor: this computer has no IPv4 address of its own to try");
+        r.lookedUp(lookUp.takeLast().at(0).toULongLong(), answers, QString());
+        linerules::Want w;
+        w.may = true;
+        w.relayIps = r.relayIps();
+        w.relayPort = r.relay().port;
+        w.selfPorts = {41234};
+        const linerules::Fence f = linerules::fence(w);
+        const auto tcp = [](const QStringList &l) {
+            QStringList out;
+            for (const QString &e : l) if (e.contains(QLatin1String(" . tcp . "))) out << e;
+            return out;
+        };
+        QCOMPARE(tcp(f.four), QStringList{"203.0.113.5 . tcp . 443"});
+        QCOMPARE(tcp(f.six), QStringList{"2001:db8::5 . tcp . 443"});
+        QVERIFY(f.four.contains(QStringLiteral("203.0.113.5 . udp . 4433")));
+        QVERIFY(!f.four.contains(QStringLiteral("203.0.113.5 . tcp . 4433")));
+        QVERIFY(!f.four.contains(QStringLiteral("127.0.0.1 . tcp . 443")));
+        if (!own.isEmpty()) QVERIFY2(!f.four.join(u' ').contains(own + QStringLiteral(" . ")), qPrintable(own));
+        // (by its numbers, at another UDP port: TCP still 443, at those numbers alone)
+        QVERIFY(r.setRelay(QJsonObject{{"host", "198.51.100.7"}, {"port", 8443}, {"key", kRelayKey}}, m_uid).isEmpty());
+        w.relayIps = r.relayIps();
+        w.relayPort = r.relay().port;
+        const linerules::Fence g = linerules::fence(w);
+        QCOMPARE(tcp(g.four), QStringList{"198.51.100.7 . tcp . 443"});
+        QVERIFY(tcp(g.six).isEmpty());
+        QVERIFY(g.four.contains(QStringLiteral("198.51.100.7 . udp . 8443")));
+        // (no relay: no TCP door at all)
+        QVERIFY(r.setRelay(QJsonObject(), m_uid).isEmpty());
+        w.relayIps = r.relayIps();
+        const linerules::Fence none = linerules::fence(w);
+        QVERIFY(tcp(none.four).isEmpty() && tcp(none.six).isEmpty());
     }
 
     // Remote desktop on for trusted networks only: on one that isn't, the
@@ -650,7 +1113,7 @@ private slots:
         QSignalSpy lookUp(&r, &RemoteAccess::lookUp), changed(&r, &RemoteAccess::changed), logged(&r, &RemoteAccess::logged);
         const QString home = QStringLiteral("wifi:home"), cafe = QStringLiteral("wifi:cafe");
         QVERIFY(r.setDesktop(true, QJsonObject{{"where", "trusted"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
-        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"key", kRelayKey}}, m_uid).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"where", "internet"}, {"key", kRelayKey}}, m_uid).isEmpty());
         r.relayTick(home);
         QCOMPARE(lookUp.size(), 1);
         const QHostAddress a(QStringLiteral("203.0.113.5")), b(QStringLiteral("2001:db8::5")), c(QStringLiteral("198.51.100.7"));
@@ -728,7 +1191,8 @@ private slots:
         QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
         const auto relayNow = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("relay")).toObject(); };
         // None: an empty relay in the status, all there
-        QCOMPARE(relayNow(), (QJsonObject{{"host", ""}, {"port", 443}, {"key", ""}, {"addresses", QJsonArray()}, {"found", ""}, {"used", false},
+        QCOMPARE(relayNow(), (QJsonObject{{"host", ""}, {"port", 443}, {"key", ""}, {"where", ""}, {"guessed", false}, {"mixed", false}, {"keptOut", ""},
+                                          {"addresses", QJsonArray()}, {"found", ""}, {"used", false},
                                           {"state", ""}, {"why", ""}, {"via", ""}, {"address", ""}, {"since", 0}}));
         QVERIFY(r.setRelay(QJsonObject{{"host", "203.0.113.5"}, {"key", kRelayKey}}, m_uid).isEmpty());
         QCOMPARE(relayNow().value(QLatin1String("addresses")).toArray(), QJsonArray{"203.0.113.5:443"});
@@ -884,6 +1348,107 @@ private slots:
         QCOMPARE(r.ownKey(m_uid + 103), QString());
         write(m_uid + 104, "not json");
         QCOMPARE(r.ownKey(m_uid + 104), QString());
+    }
+
+    // The saved key's print, as the line makes it (keys.rs print_of), for
+    // Control Panel while no line says it: none without keys, none for keys
+    // whose ML-DSA half isn't one
+    void ownPrint()
+    {
+        const auto write = [&](uint uid, const QByteArray &json) {
+            QFile f(m_dir.path() + u'/' + QString::number(uid) + QStringLiteral(".json"));
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write(json);
+        };
+        EVP_PKEY *k = EVP_PKEY_Q_keygen(nullptr, nullptr, "ML-DSA-65");
+        QVERIFY(k);
+        QByteArray priv(4032, '\0'), pub(1952, '\0');
+        size_t np = size_t(priv.size()), nq = size_t(pub.size());
+        QVERIFY(EVP_PKEY_get_raw_private_key(k, reinterpret_cast<unsigned char *>(priv.data()), &np) == 1 && np == 4032);
+        QVERIFY(EVP_PKEY_get_raw_public_key(k, reinterpret_cast<unsigned char *>(pub.data()), &nq) == 1 && nq == 1952);
+        EVP_PKEY_free(k);
+        QByteArray keys = keysJson(kSeed, QByteArray::fromHex(kPublic.toLatin1()));
+        keys.replace("\"mldsa_private\":\"00\"", "\"mldsa_private\":\"" + priv.toHex() + '"');
+        // (keys.rs print_of, said again here)
+        QCryptographicHash h(QCryptographicHash::Sha256);
+        h.addData(QByteArray("zirah-remote print v1"));
+        h.addData(QByteArray::fromHex(kPublic.toLatin1()));
+        h.addData(pub);
+        const QString x = QString::fromLatin1(h.result().left(8).toHex()).toUpper();
+        const QString print = x.mid(0, 4) + u' ' + x.mid(4, 4) + u' ' + x.mid(8, 4) + u' ' + x.mid(12, 4);
+        QVERIFY(QRegularExpression(QStringLiteral("^[0-9A-F]{4}( [0-9A-F]{4}){3}$")).match(print).hasMatch());
+
+        RemoteAccess r;
+        QCOMPARE(r.ownPrint(m_uid + 110), QString());            // never made
+        write(m_uid + 110, keys);
+        QCOMPARE(r.ownPrint(m_uid + 110), print);
+        QCOMPARE(r.ownKey(m_uid + 110), kPublic);               // the relay's key, from the same keys
+        write(m_uid + 111, keysJson(kSeed, QByteArray::fromHex(kPublic.toLatin1())));   // ML-DSA "00"
+        QCOMPARE(r.ownPrint(m_uid + 111), QString());
+        QByteArray cut = keys;
+        cut.replace(priv.toHex(), priv.left(4000).toHex());
+        write(m_uid + 112, cut);
+        QCOMPARE(r.ownPrint(m_uid + 112), QString());
+        // (the Ed25519 half not its secret's: no key, so no print either)
+        QByteArray other = QByteArray::fromHex(kPublic.toLatin1());
+        other[0] = char(other[0] ^ 1);
+        QByteArray wrong = keysJson(kSeed, other);
+        wrong.replace("\"mldsa_private\":\"00\"", "\"mldsa_private\":\"" + priv.toHex() + '"');
+        write(m_uid + 113, wrong);
+        QCOMPARE(r.ownPrint(m_uid + 113), QString());
+        priv.fill('\0');
+    }
+
+    // Why the door couldn't open (the shell's one word, I9): kept as said,
+    // nothing else, and only while remote desktop is on
+    void doorTrouble()
+    {
+        RemoteAccess r;
+        const QString home = QStringLiteral("wifi:home");
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        const auto trouble = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("trouble")).toString(); };
+        QCOMPARE(trouble(), QString());
+        for (const char *word : {"user-manager", "firewall", "firewall-library", "stopped-often", "service-away"}) {
+            r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", word}});
+            QCOMPARE(trouble(), QString::fromLatin1(word));
+        }
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "<b>odd</b>"}});
+        QCOMPARE(trouble(), QString());
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "firewall"}});
+        r.doorState(m_uid + 1, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}});   // (someone else's door: not taken)
+        QCOMPARE(trouble(), QStringLiteral("firewall"));
+        // Open at last: the shell says none
+        r.doorState(m_uid, QJsonObject{{"print", "AB12 CD34"}, {"sessions", QJsonArray()}});
+        QCOMPARE(trouble(), QString());
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "user-manager"}});
+        QVERIFY(r.setDesktop(false, {}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QCOMPARE(trouble(), QString());
+        // Stopped, its line having stopped too often (the shell's linestops):
+        // said while it's on, as the shell says, and only by its owner's shell
+        const auto stopped = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("stopped")); };
+        QCOMPARE(stopped(), QJsonValue(false));
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QCOMPARE(stopped(), QJsonValue(false));
+        r.doorState(m_uid + 1, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        QCOMPARE(stopped(), QJsonValue(false));
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        QCOMPARE(stopped(), QJsonValue(true));
+        QCOMPARE(trouble(), QStringLiteral("stopped-often"));
+        // (a reason to mend kept with it)
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "firewall"}, {"stopped", true}});
+        QCOMPARE(stopped(), QJsonValue(true));
+        QCOMPARE(trouble(), QStringLiteral("firewall"));
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"stopped", "yes"}});
+        QCOMPARE(stopped(), QJsonValue(false));
+        // Try again: starting, then open
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}});
+        QCOMPARE(stopped(), QJsonValue(false));
+        QCOMPARE(trouble(), QString());
+        // Off: not stopped, whatever was said last
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "stopped-often"}, {"stopped", true}});
+        QVERIFY(r.setDesktop(false, {}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QCOMPARE(stopped(), QJsonValue(false));
     }
 
     void lineRules()
@@ -1042,10 +1607,10 @@ private slots:
                                       "127.0.0.1 . udp . 41234", "127.0.0.1 . udp . 35000", "224.0.0.251 . udp . 5353"}));
         QCOMPARE(f.six, (QStringList{"2001:db8::5 . udp . 4433", "2001:db8::5 . tcp . 443", "ff02::fb . udp . 5353"}));
         QCOMPARE(linerules::fenceScript(f),
-                 QByteArray("flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n"
-                            "add element inet zirah remote_line4 { 203.0.113.5 . udp . 4433, 203.0.113.5 . tcp . 443, 198.51.100.7 . udp . 4433, "
+                 QByteArray("flush set inet zirah_line remote_line4\nflush set inet zirah_line remote_line6\n"
+                            "add element inet zirah_line remote_line4 { 203.0.113.5 . udp . 4433, 203.0.113.5 . tcp . 443, 198.51.100.7 . udp . 4433, "
                             "198.51.100.7 . tcp . 443, 127.0.0.1 . udp . 41234, 127.0.0.1 . udp . 35000, 224.0.0.251 . udp . 5353 }\n"
-                            "add element inet zirah remote_line6 { 2001:db8::5 . udp . 4433, 2001:db8::5 . tcp . 443, ff02::fb . udp . 5353 }\n"));
+                            "add element inet zirah_line remote_line6 { 2001:db8::5 . udp . 4433, 2001:db8::5 . tcp . 443, ff02::fb . udp . 5353 }\n"));
         // No relay on this network (or its addresses not found yet): mDNS and itself
         w.relayIps.clear();
         w.selfPorts.clear();
@@ -1057,38 +1622,396 @@ private slots:
         w.may = false;
         f = linerules::fence(w);
         QVERIFY(f.four.isEmpty() && f.six.isEmpty());
-        QCOMPARE(linerules::fenceScript(f), QByteArray("flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n"));
+        QCOMPARE(linerules::fenceScript(f), QByteArray("flush set inet zirah_line remote_line4\nflush set inet zirah_line remote_line6\n"));
         QVERIFY(f == linerules::Fence());
+
+        // Where it may go, as the kernel has it (nft 1.1.3's nft -j list set):
+        // just what fence() says, in any order, or it's written again (an
+        // element added by hand while the table had no owner)
+        linerules::Want relayed = w;
+        relayed.may = true;
+        relayed.relayIps = QStringList{"203.0.113.5", "2001:db8::5"};
+        relayed.relayPort = 4433;
+        relayed.selfPorts = {41234};
+        const linerules::Fence want = linerules::fence(relayed);
+        const auto listed = [](const char *set, const char *type, const QByteArray &elems) {
+            return QByteArray("{\"nftables\": [{\"metainfo\": {\"version\": \"1.1.3\", \"release_name\": \"Commodore Bullmoose #4\", \"json_schema_version\": 1}}, "
+                              "{\"set\": {\"family\": \"inet\", \"name\": \"") + set + "\", \"table\": \"zirah_line\", \"type\": " + type
+                   + ", \"handle\": 2" + (elems.isEmpty() ? QByteArray() : ", \"elem\": [" + elems + "]") + "}}]}";
+        };
+        const char *t4 = "[\"ipv4_addr\", \"inet_proto\", \"inet_service\"]", *t6 = "[\"ipv6_addr\", \"inet_proto\", \"inet_service\"]";
+        const QByteArray four = listed("remote_line4", t4, "{\"concat\": [\"224.0.0.251\", \"udp\", 5353]}, {\"concat\": [\"203.0.113.5\", \"tcp\", 443]}, "
+                                                           "{\"concat\": [\"127.0.0.1\", \"udp\", 41234]}, {\"concat\": [\"203.0.113.5\", \"udp\", 4433]}");
+        const QByteArray six = listed("remote_line6", t6, "{\"concat\": [\"2001:db8::5\", \"udp\", 4433]}, {\"concat\": [\"ff02::fb\", \"udp\", 5353]}, "
+                                                          "{\"concat\": [\"2001:db8::5\", \"tcp\", 443]}");
+        QVERIFY(linerules::fenceIs(want, four, six));
+        QCOMPARE(linerules::listedElements(four), (QStringList{"127.0.0.1 . udp . 41234", "203.0.113.5 . tcp . 443", "203.0.113.5 . udp . 4433", "224.0.0.251 . udp . 5353"}));
+        // One more (10.0.0.5 . tcp . 443, by hand), one gone, or another port: not as Zirah has it
+        QByteArray more = four;
+        more.replace("]}}]}", ", {\"concat\": [\"10.0.0.5\", \"tcp\", 443]}]}}]}");
+        QVERIFY(!linerules::fenceIs(want, more, six));
+        QByteArray less = four;
+        less.replace("{\"concat\": [\"224.0.0.251\", \"udp\", 5353]}, ", "");
+        QVERIFY(!linerules::fenceIs(want, less, six));
+        QByteArray port = four;
+        port.replace("\"tcp\", 443", "\"tcp\", 8443");
+        QVERIFY(!linerules::fenceIs(want, port, six));
+        // (an element with a counter: its value inside)
+        QByteArray counted = six;
+        counted.replace("{\"concat\": [\"ff02::fb\", \"udp\", 5353]}", "{\"elem\": {\"val\": {\"concat\": [\"ff02::fb\", \"udp\", 5353]}, \"counter\": {\"packets\": 0, \"bytes\": 0}}}");
+        QVERIFY(linerules::fenceIs(want, four, counted));
+        // Empty sets are empty only for an empty fence; an answer that isn't a listing never matches one with something in it
+        QVERIFY(linerules::fenceIs(linerules::Fence(), listed("remote_line4", t4, {}), listed("remote_line6", t6, {})));
+        QVERIFY(!linerules::fenceIs(want, QByteArray(), six));
+        QVERIFY(!linerules::fenceIs(want, "not json", six));
 
         // Its scopes, in one go, added (the set never emptied: a scope in it
         // stays held); anything that isn't plainly a path is left out
         QCOMPARE(linerules::scopesScript({path, path, QStringLiteral("a\" b"), QStringLiteral("a b"), QStringLiteral("../x"), QString()}),
-                 QByteArray("add element inet zirah remote_line { \"") + path.toLatin1() + "\" }\n");
+                 QByteArray("add element inet zirah_line remote_line { \"") + path.toLatin1() + "\" }\n");
         QCOMPARE(linerules::scopesScript({}), QByteArray());
         QCOMPARE(linerules::scopesScript({QStringLiteral("../x")}), QByteArray());
         QVERIFY(!linerules::scopesScript({path, path + QStringLiteral("x")}).contains("flush"));
 
-        // And the firewall's fixed part has them, at the scope's level, jumped
-        // to from the output chain only for that scope
+        // The line's own table (this service's: flags owner and persist, so
+        // nothing else changes it), made in one go, the chains' rules as the
+        // looks want them, jumped to from the output chain only for the
+        // line's scope at its level; its sets' elements kept
+        const QByteArray take = "add table inet zirah_line { flags owner, persist; }\n";
+        QCOMPARE(linerules::takeScript(), take);
+        const QByteArray table = linerules::tableScript();
+        QCOMPARE(table,
+                 take + "add set inet zirah_line remote_line { type cgroupsv2; }\n"
+                        "add set inet zirah_line remote_line4 { type ipv4_addr . inet_proto . inet_service; }\n"
+                        "add set inet zirah_line remote_line6 { type ipv6_addr . inet_proto . inet_service; }\n"
+                        "add chain inet zirah_line remote_line_out\n"
+                        "add chain inet zirah_line output { type filter hook output priority filter; policy accept; }\n"
+                        "flush chain inet zirah_line output\n"
+                        "flush chain inet zirah_line remote_line_out\n"
+                        "add rule inet zirah_line remote_line_out ct direction reply accept\n"
+                        "add rule inet zirah_line remote_line_out meta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
+                        "add rule inet zirah_line remote_line_out meta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
+                        "add rule inet zirah_line remote_line_out counter drop\n"
+                        "add rule inet zirah_line output socket cgroupv2 level 5 @remote_line jump remote_line_out\n");
+        QVERIFY(!table.contains("flush set") && !table.contains("delete"));
+        // From nothing: the one there deleted in the same go, scopes and fence with it
+        linerules::Want some = w;
+        some.may = true;
+        some.relayIps = QStringList{"203.0.113.5"};
+        const linerules::Fence relayFence = linerules::fence(some);
+        QCOMPARE(linerules::remadeScript({path}, relayFence),
+                 take + "delete table inet zirah_line\n" + table + linerules::scopesScript({path}) + linerules::fenceScript(relayFence));
+        // And the firewall's own rules no longer have any of it (a load of them
+        // leaves the line's table alone; two holds would be looked at as one)
         QFile conf(QStringLiteral(ZIRAH_NFTABLES_CONF));
         QVERIFY(conf.open(QIODevice::ReadOnly));
         const QString nft = QString::fromUtf8(conf.readAll());
-        for (const char *set : {"set remote_line {\n\t\ttype cgroupsv2\n", "set remote_line4 {\n\t\ttype ipv4_addr . inet_proto . inet_service\n",
-                                "set remote_line6 {\n\t\ttype ipv6_addr . inet_proto . inet_service\n"})
-            QVERIFY2(nft.contains(QLatin1String(set)), set);
-        QVERIFY(nft.contains(QStringLiteral("socket cgroupv2 level %1 @remote_line jump remote_line_out\n").arg(linerules::kScopeLevel)));
-        const qsizetype out = nft.indexOf(QLatin1String("chain remote_line_out {"));
-        QVERIFY(out > 0);
-        QCOMPARE(nft.mid(out, nft.indexOf(QLatin1String("\n\t}"), out) - out + 3),
-                 QStringLiteral("chain remote_line_out {\n"
-                                "\t\t# Answers only (the reply direction of a connection that came in, as\n"
-                                "\t\t# the input chain decided): never another program's flow that the\n"
-                                "\t\t# line's packet happens to fit (a port another socket just closed)\n"
-                                "\t\tct direction reply accept\n"
-                                "\t\tmeta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
-                                "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
-                                "\t\tcounter drop\n"
-                                "\t}"));
+        QVERIFY(nft.contains(QLatin1String("flush ruleset")));
+        for (const char *gone : {"remote_line", "socket cgroupv2", "zirah_line {"})
+            QVERIFY2(!nft.contains(QLatin1String(gone)), gone);
+
+        // The rules the service looks at before it holds a line, and in its
+        // looks: as nft 1.1.3 lists them (Debian 13's; its counters' numbers left out)
+        const QByteArray listedOut = "table inet zirah_line {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n"
+                                     "\t\tsocket cgroupv2 level 5 @remote_line jump remote_line_out\n\t}\n}\n";
+        const QByteArray listedLine = "table inet zirah_line {\n\tchain remote_line_out {\n\t\tct direction reply accept\n"
+                                      "\t\tmeta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
+                                      "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
+                                      "\t\tcounter packets 12 bytes 3456 drop\n\t}\n}\n";
+        QCOMPARE(linerules::chainsWhy(listedOut, listedLine), QString());
+        // Anything else: not held (a rule before the jump, the jump taken out,
+        // another level, a rule let through, a chain or the table not there)
+        QByteArray chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("\t\tsocket cgroupv2", "\t\taccept\n\t\tsocket cgroupv2"), listedLine).isEmpty());
+        chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("\t\tsocket cgroupv2 level 5 @remote_line jump remote_line_out\n", ""), listedLine).isEmpty());
+        chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("level 5", "level 4"), listedLine).isEmpty());
+        chain = listedOut;
+        QVERIFY(!linerules::chainsWhy(chain.replace("hook output priority filter", "hook output priority 10"), listedLine).isEmpty());
+        QByteArray line = listedLine;
+        QVERIFY(!linerules::chainsWhy(listedOut, line.replace("\t\tcounter packets", "\t\tudp dport 53 accept\n\t\tcounter packets")).isEmpty());
+        line = listedLine;
+        QVERIFY(!linerules::chainsWhy(listedOut, line.replace(" drop\n", " accept\n")).isEmpty());
+        line = listedLine;
+        QVERIFY(!linerules::chainsWhy(listedOut, line.replace("\t\tct direction reply accept\n", "")).isEmpty());
+        QVERIFY(!linerules::chainsWhy(listedOut, QByteArray()).isEmpty());
+        QVERIFY(!linerules::chainsWhy(QByteArray(), listedLine).isEmpty());
+        QVERIFY(!linerules::chainsWhy("table inet zirah_line {\n\tchain output {\n", listedLine).isEmpty());   // (cut short)
+    }
+
+    void firewallChanges()
+    {
+        // What the kernel says of the firewall's changes, as it writes them:
+        // a message's head, nfgenmsg, then its attributes
+        const auto message = [](int type, int family, const QList<QPair<int, QByteArray>> &attrs) {
+            QByteArray body(NLMSG_ALIGN(sizeof(nfgenmsg)), '\0');
+            reinterpret_cast<nfgenmsg *>(body.data())->nfgen_family = quint8(family);
+            for (const auto &[kind, value] : attrs) {
+                QByteArray a(NLA_HDRLEN, '\0');
+                auto *h = reinterpret_cast<nlattr *>(a.data());
+                h->nla_type = quint16(kind);
+                h->nla_len = quint16(NLA_HDRLEN + value.size() + 1);
+                a += value;
+                a += '\0';
+                a.append(NLA_ALIGN(a.size()) - a.size(), '\0');
+                body += a;
+            }
+            QByteArray m(NLMSG_HDRLEN, '\0');
+            auto *h = reinterpret_cast<nlmsghdr *>(m.data());
+            h->nlmsg_type = quint16((NFNL_SUBSYS_NFTABLES << 8) | type);
+            h->nlmsg_len = quint32(NLMSG_HDRLEN + body.size());
+            return m + body;
+        };
+        const auto look = [](const QByteArray &d) { return linerules::worthALook(d.constData(), int(d.size())); };
+        const QList<QPair<int, QByteArray>> line{{NFTA_SET_ELEM_LIST_TABLE, "zirah_line"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}};
+        const QList<QPair<int, QByteArray>> zirah{{NFTA_TABLE_NAME, "zirah"}};
+        const QList<QPair<int, QByteArray>> own{{NFTA_TABLE_NAME, "zirah_line"}};
+        // inet zirah loaded, a rule or chain of it taken out or put in, a set
+        // of it gone: looked at; the same of another table (the service's own
+        // zirah_offline, a VPN's, OpenSnitch's) or family isn't
+        for (const int t : {NFT_MSG_NEWTABLE, NFT_MSG_DELTABLE, NFT_MSG_NEWCHAIN, NFT_MSG_DELCHAIN, NFT_MSG_NEWRULE, NFT_MSG_DELRULE, NFT_MSG_DELSET}) {
+            QVERIFY(look(message(t, NFPROTO_INET, zirah)));
+            QVERIFY(look(message(t, NFPROTO_INET, {{NFTA_RULE_TABLE, "zirah"}, {NFTA_RULE_CHAIN, "output"}})));
+            QVERIFY(!look(message(t, NFPROTO_INET, {{NFTA_TABLE_NAME, "zirah_offline"}})));
+            QVERIFY(!look(message(t, NFPROTO_INET, {{NFTA_TABLE_NAME, "opensnitch"}})));
+            QVERIFY(!look(message(t, NFPROTO_IPV4, zirah)));
+            QVERIFY(!look(message(t, NFPROTO_INET, {})));
+        }
+        // The line's own table (only this service changes it while it runs):
+        // something of it gone, as while it had no owner, is looked at; what's
+        // put in (the service's own making of it) isn't
+        for (const int t : {NFT_MSG_DELTABLE, NFT_MSG_DELCHAIN, NFT_MSG_DELRULE, NFT_MSG_DELSET}) {
+            QVERIFY(look(message(t, NFPROTO_INET, own)));
+            QVERIFY(look(message(t, NFPROTO_INET, {{NFTA_RULE_TABLE, "zirah_line"}, {NFTA_RULE_CHAIN, "output"}})));
+            QVERIFY(!look(message(t, NFPROTO_IPV4, own)));
+        }
+        for (const int t : {NFT_MSG_NEWTABLE, NFT_MSG_NEWCHAIN, NFT_MSG_NEWRULE}) QVERIFY(!look(message(t, NFPROTO_INET, own)));
+        // A scope taken out of remote_line (never the service itself): looked at
+        QVERIFY(look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, line)));
+        // The service's own writes: elements put in, or out of its other sets
+        QVERIFY(!look(message(NFT_MSG_NEWSETELEM, NFPROTO_INET, line)));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah_line"}, {NFTA_SET_ELEM_LIST_SET, "remote_line4"}})));
+        // (inet zirah has no remote_line any more: its elements are its own)
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah"}, {NFTA_SET_ELEM_LIST_SET, "open_tcp"}})));
+        QVERIFY(!look(message(NFT_MSG_NEWSET, NFPROTO_INET, {})));
+        QVERIFY(!look(message(NFT_MSG_NEWGEN, NFPROTO_UNSPEC, {})));
+        // Another table's set of that name, another family, a name that only starts so
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "opensnitch"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_IPV4, line)));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah_line"}, {NFTA_SET_ELEM_LIST_SET, "remote_l"}})));
+        QVERIFY(!look(message(NFT_MSG_DELSETELEM, NFPROTO_INET, {{NFTA_SET_ELEM_LIST_TABLE, "zirah_l"}, {NFTA_SET_ELEM_LIST_SET, "remote_line"}})));
+        // Another subsystem's message (conntrack's) isn't the firewall's
+        QByteArray other = message(NFT_MSG_NEWRULE, NFPROTO_INET, zirah);
+        reinterpret_cast<nlmsghdr *>(other.data())->nlmsg_type = quint16((NFNL_SUBSYS_CTNETLINK << 8) | NFT_MSG_NEWRULE);
+        QVERIFY(!look(other));
+        // Several in one datagram: the one worth it is found after others
+        QVERIFY(look(message(NFT_MSG_NEWSETELEM, NFPROTO_INET, line) + message(NFT_MSG_NEWGEN, NFPROTO_UNSPEC, {}) + message(NFT_MSG_DELRULE, NFPROTO_INET, zirah)));
+        // Cut short or lying about its lengths: read no further than it is
+        QByteArray cut = message(NFT_MSG_DELSETELEM, NFPROTO_INET, line);
+        QVERIFY(!look(cut.left(cut.size() - 8)));
+        reinterpret_cast<nlattr *>(cut.data() + NLMSG_LENGTH(NLMSG_ALIGN(sizeof(nfgenmsg))))->nla_len = 0xffff;
+        QVERIFY(!look(cut));
+        QVERIFY(!look(QByteArray(3, '\xff')));
+        QVERIFY(!look(QByteArray()));
+        // From a port of the service's own (its writes, as when it makes the
+        // line's table so again): not looked at, or each would start another
+        // look. The kernel's own (port 0) and anyone else's are
+        QByteArray mine = message(NFT_MSG_DELSETELEM, NFPROTO_INET, line);
+        reinterpret_cast<nlmsghdr *>(mine.data())->nlmsg_pid = 4242;
+        const auto lookOwn = [](const QByteArray &d, const QList<quint32> &own) { return linerules::worthALook(d.constData(), int(d.size()), own); };
+        QVERIFY(!lookOwn(mine, {4242}));
+        QVERIFY(!lookOwn(mine, {7, 4242}));
+        QVERIFY(lookOwn(mine, {4243}));
+        QVERIFY(lookOwn(mine, {}));
+        QVERIFY(lookOwn(message(NFT_MSG_DELTABLE, NFPROTO_INET, own), {0}));
+        QByteArray theirs = message(NFT_MSG_DELRULE, NFPROTO_INET, own);
+        reinterpret_cast<nlmsghdr *>(theirs.data())->nlmsg_pid = 4243;
+        QVERIFY(!lookOwn(mine + mine, {4242}));
+        QVERIFY(lookOwn(mine + theirs, {4242}));
+        QVERIFY(!lookOwn(mine + theirs, {4242, 4243}));
+    }
+
+    // The service's own ports, as the kernel's messages say them: its
+    // netfilter sockets' only
+    void ownPortsKnown()
+    {
+        const auto bound = [](int protocol) -> QPair<int, quint32> {
+            const int fd = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, protocol);
+            sockaddr_nl a{};
+            a.nl_family = AF_NETLINK;
+            socklen_t n = sizeof a;
+            if (fd < 0 || ::bind(fd, reinterpret_cast<sockaddr *>(&a), sizeof a) != 0 || ::getsockname(fd, reinterpret_cast<sockaddr *>(&a), &n) != 0) {
+                if (fd >= 0) ::close(fd);
+                return {-1, 0};
+            }
+            return {fd, a.nl_pid};
+        };
+        // Ports are each protocol's own: a process's first route socket and
+        // its first netfilter one both get its pid. So only netfilter ones
+        // count, whatever their numbers, and what this process had open
+        // before (another test's, the firewall's library's) is left as it is
+        const auto sorted = [] { QList<quint32> p = linerules::ownNetfilterPorts(); std::sort(p.begin(), p.end()); return p; };
+        const QList<quint32> before = sorted();
+        QVERIFY(!before.contains(0));
+        const auto [route, routePort] = bound(NETLINK_ROUTE);
+        const auto [route2, route2Port] = bound(NETLINK_ROUTE);
+        QVERIFY(route >= 0 && routePort != 0 && route2 >= 0 && route2Port != 0 && route2Port != routePort);
+        QCOMPARE(sorted(), before);
+        const auto [filter, filterPort] = bound(NETLINK_NETFILTER);
+        if (filter < 0) {
+            ::close(route);
+            ::close(route2);
+            QSKIP("no netfilter netlink here");
+        }
+        QVERIFY(!before.contains(filterPort));
+        QList<quint32> with = before;
+        with.append(filterPort);
+        std::sort(with.begin(), with.end());
+        QCOMPARE(sorted(), with);
+        ::close(filter);
+        QCOMPARE(sorted(), before);
+        ::close(route);
+        ::close(route2);
+    }
+
+    // Gone scopes in remote_line, as nft -j lists them (by number: it can't
+    // name them), taken out; the ones still there put back in the same go
+    void goneScopes()
+    {
+        const QString a = QStringLiteral("user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-123456.scope");
+        const QString b = QStringLiteral("user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-654321.scope");
+        const auto listing = [](const QJsonArray &elem) {
+            QJsonObject set{{"family", "inet"}, {"name", "remote_line"}, {"table", "zirah_line"}, {"type", "cgroupsv2"}, {"handle", 3}};
+            if (!elem.isEmpty()) set.insert(QStringLiteral("elem"), elem);
+            return QJsonDocument(QJsonObject{{"nftables", QJsonArray{QJsonObject{{"metainfo", QJsonObject{{"version", "1.1.3"}}}}, QJsonObject{{"set", set}}}}})
+                .toJson(QJsonDocument::Compact);
+        };
+        QStringList there;
+        QVERIFY(linerules::goneListed(listing({a, QStringLiteral("8123"), b}), &there));
+        QCOMPARE(there, (QStringList{a, b}));
+        QVERIFY(linerules::goneListed(listing({8123, 9001}), &there));
+        QCOMPARE(there, QStringList());
+        // Nothing gone, or nothing there: as it is
+        QVERIFY(!linerules::goneListed(listing({a, b}), &there));
+        QVERIFY(!linerules::goneListed(listing({}), &there));
+        // A listing it can't read all of, or none: nothing taken out
+        QVERIFY(!linerules::goneListed(listing({a, QStringLiteral("8123"), QJsonObject{{"elem", QJsonObject{{"val", a}}}}}), &there));
+        QVERIFY(!linerules::goneListed(listing({QStringLiteral("8123"), QString()}), &there));
+        QVERIFY(!linerules::goneListed({}, &there));
+        QVERIFY(!linerules::goneListed("not json", &there));
+        // Emptied and put back in one go; with none to put back, just emptied
+        QCOMPARE(linerules::rescopedScript({a, b}), QByteArray("flush set inet zirah_line remote_line\nadd element inet zirah_line remote_line { \"")
+                                                        + a.toLatin1() + "\", \"" + b.toLatin1() + "\" }\n");
+        QCOMPARE(linerules::rescopedScript({}), QByteArray("flush set inet zirah_line remote_line\n"));
+        QCOMPARE(linerules::rescopedScript({QStringLiteral("x\"; flush ruleset")}), QByteArray("flush set inet zirah_line remote_line\n"));
+    }
+
+    // The security service's ExecStopPost (zirah-remote-lines-stop): each of
+    // the lines' scopes still there once it has stopped is stopped, all of
+    // it; nothing else. It waits for them first (the shell's own way, 3 s),
+    // and not when there are none
+    void linesStopAfterService()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const auto scope = [&root](const QString &path) {
+            QVERIFY(QDir().mkpath(root.filePath(path)));
+            QFile kill(root.filePath(path + QStringLiteral("/cgroup.kill")));
+            QVERIFY(kill.open(QIODevice::WriteOnly));
+        };
+        const auto killed = [&root](const QString &path) {
+            QFile kill(root.filePath(path + QStringLiteral("/cgroup.kill")));
+            return kill.open(QIODevice::ReadOnly) ? kill.readAll() : QByteArray("?");
+        };
+        const auto run = [&root](int tenths, QByteArray *out = nullptr) {
+            QProcess p;
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert(QStringLiteral("ZIRAH_CGROUP_ROOT"), root.path());
+            env.insert(QStringLiteral("ZIRAH_LINES_WAIT"), QString::number(tenths));
+            p.setProcessEnvironment(env);
+            p.start(QStringLiteral("/bin/sh"), {QStringLiteral(ZIRAH_LINES_STOP)});
+            const bool ok = p.waitForFinished(20000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+            if (out) *out = p.readAllStandardOutput();
+            return ok;
+        };
+        const QString app = QStringLiteral("user.slice/user-1000.slice/user@1000.service/app.slice/");
+        const QString other = QStringLiteral("user.slice/user-1001.slice/user@1001.service/app.slice/");
+        // None: at once, even with 3 s to wait
+        QElapsedTimer t;
+        t.start();
+        QVERIFY(run(30));
+        QVERIFY(t.elapsed() < 2000);
+        for (const QString &s : {app + QStringLiteral("zirah-remote-line-123456.scope"), app + QStringLiteral("zirah-remote-line-654321.scope"),
+                                 other + QStringLiteral("zirah-remote-line-000001.scope"), app + QStringLiteral("zirah-remote-line-12.scope"),
+                                 app + QStringLiteral("zirah-remote-line-1234567.scope"), app + QStringLiteral("app-other.scope"),
+                                 QStringLiteral("user.slice/user-1000.slice/zirah-remote-line-222222.scope"),
+                                 QStringLiteral("system.slice/zirah-remote-line-333333.scope")})
+            scope(s);
+        // Still there (these never go by themselves): waited for, then stopped
+        t.restart();
+        QByteArray said;
+        QVERIFY(run(3, &said));
+        QVERIFY(t.elapsed() >= 250);
+        QCOMPARE(killed(app + QStringLiteral("zirah-remote-line-123456.scope")), QByteArray("1\n"));
+        QCOMPARE(killed(app + QStringLiteral("zirah-remote-line-654321.scope")), QByteArray("1\n"));
+        QCOMPARE(killed(other + QStringLiteral("zirah-remote-line-000001.scope")), QByteArray("1\n"));
+        QVERIFY(said.contains("zirah-remote-line-123456.scope") && said.contains("zirah-remote-line-000001.scope"));
+        // Not the lines' own (not the shell's names, or not in a person's app.slice)
+        for (const QString &s : {app + QStringLiteral("zirah-remote-line-12.scope"), app + QStringLiteral("zirah-remote-line-1234567.scope"),
+                                 app + QStringLiteral("app-other.scope"), QStringLiteral("user.slice/user-1000.slice/zirah-remote-line-222222.scope"),
+                                 QStringLiteral("system.slice/zirah-remote-line-333333.scope")})
+            QVERIFY2(killed(s).isEmpty(), qPrintable(s));
+        // The unit runs it after the service, however it stopped
+        QFile unit(QStringLiteral(ZIRAH_LINES_STOP).section(u'/', 0, -2) + QStringLiteral("/zirah-securityd.service"));
+        QVERIFY(unit.open(QIODevice::ReadOnly));
+        QVERIFY(unit.readAll().contains("\nExecStopPost=/usr/libexec/zirah/zirah-remote-lines-stop\n"));
+    }
+
+    // The line's table made so again once a minute at most
+    void remakeOncePerMinute()
+    {
+        qint64 last = -1;
+        QVERIFY(linerules::remakeDue(last, 5000));
+        QCOMPARE(last, 5000);
+        QVERIFY(!linerules::remakeDue(last, 5050));
+        QVERIFY(!linerules::remakeDue(last, 64999));
+        QCOMPARE(last, 5000);
+        QVERIFY(linerules::remakeDue(last, 65000));
+        QCOMPARE(last, 65000);
+        // (the first, at a clock's start, too)
+        last = -1;
+        QVERIFY(linerules::remakeDue(last, 0));
+        QVERIFY(!linerules::remakeDue(last, 59999));
+    }
+
+    // The line's table's socket isn't given to programs the service starts
+    // (libnftables opens it without SOCK_CLOEXEC): netlink sockets only
+    void netlinkKeptHere()
+    {
+        const int route = ::socket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE);
+        const int kept = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
+        const int udp = ::socket(AF_INET, SOCK_DGRAM, 0);
+        int pipe[2] = {-1, -1};
+        QVERIFY(route >= 0 && kept >= 0 && udp >= 0 && ::pipe(pipe) == 0);
+        QVERIFY(!(::fcntl(route, F_GETFD) & FD_CLOEXEC));
+        QVERIFY(linerules::keepNetlinkHere() >= 1);
+        QVERIFY(::fcntl(route, F_GETFD) & FD_CLOEXEC);
+        QVERIFY(::fcntl(kept, F_GETFD) & FD_CLOEXEC);
+        QVERIFY(!(::fcntl(udp, F_GETFD) & FD_CLOEXEC));
+        QVERIFY(!(::fcntl(pipe[0], F_GETFD) & FD_CLOEXEC));
+        QCOMPARE(linerules::keepNetlinkHere(), 0);
+        // A program started: the pipe and the UDP socket are there, the netlink one isn't
+        const auto there = [](int fd) {
+            QProcess p;
+            p.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("[ -e /proc/self/fd/%1 ]").arg(fd)});
+            return p.waitForFinished(10000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+        };
+        QVERIFY(there(pipe[1]));
+        QVERIFY(there(udp));
+        QVERIFY(!there(route));
+        for (const int fd : {route, kept, udp, pipe[0], pipe[1]}) ::close(fd);
     }
 
     // Each pairing's knock secret (CONTRACT.md "A knock of its own"): made when

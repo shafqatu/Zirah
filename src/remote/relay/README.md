@@ -28,7 +28,9 @@ network, or at its own address, first.
   apps can both reach: a public address, or one inside the company network
   for people on its VPN. Give it a name in DNS (relay.example.com).
 - UDP port 443 and TCP port 443 open to it (TCP is for networks that let no
-  UDP through). The relay answers nobody who doesn't know its key, so to
+  UDP through). The UDP port can be another one, given with the address on
+  each Zirah; TCP is always 443 as the world sees it (passed on to another
+  port inside, if you like). The relay answers nobody who doesn't know its key, so to
   anyone else both ports look closed.
 - Zirah has it already (`/usr/bin/zirah-relay`, off until you turn it on).
   Anywhere else: the container below.
@@ -102,7 +104,7 @@ out (it uses the one shown then). Restart it after a change
 |---|---|---|
 | `listen` | `"::"` | where it listens: every address, IPv6 and IPv4 |
 | `port` | `443` | its UDP port |
-| `tcpPort` | `443` | its TCP port (`0`: none). Zirahs and apps try TCP on 443 only |
+| `tcpPort` | `443` | its TCP port (`0`: none). Zirahs and apps try TCP on 443 only, so the port the outside world sees must be 443; a router or container that passes 443 to another port here (as below) is fine |
 | `links` | `1000` | Zirahs linked at once |
 | `flowsPerZirah` | `64` | apps' connections to one Zirah at once |
 | `fromOnePlace` | `8` | connections from one place (an IPv4 address, an IPv6 /64) at once |

@@ -85,9 +85,9 @@ Control Panel never sees the keys or the six numbers.
 | `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it; makes its knock secret (paired again: a new one) |
 | `RemoteKnockHeld(key) → bool` | the line said `knock-held` for this paired app (Ed25519, 64 hex): its `knock` is `own` from now on; false when it isn't paired or has no secret |
 | `RemotePairingClosed(why)` | time or tries |
-| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
+| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `firewall-library` (it couldn't, as the library that writes its rules, libnftables, couldn't be loaded), `stopped-often` (5 starts in 10 minutes, none of them for one of those), `service-away` (the security service went from the bus, so its line was let go until it's back); any other word is left out. `stopped: true` while its line isn't started again, having started 5 times in 10 minutes ("Why it's off"); it's left out when false |
 | `RemoteDoorLog(text)` | a line in Security Center |
-| `FenceRemoteLine(pid) → why` | the line through a relay, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Through a relay"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it |
+| `FenceRemoteLine(pid) → why` | the line, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Held in the firewall"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it (a why that starts "the firewall" is the firewall's refusal: `trouble` `firewall`) |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
 | `CheckRemoteCode(keyId, code) → why` | the second step's six numbers from this paired app, for the shell's own person: `""` (right), `wrong`, `none` (not set up, or its file can't be read), `too-many` |
 
@@ -100,9 +100,17 @@ administrator's password, shorter doesn't) and `SetRemoteEndAfter(seconds)`
 administrator's password, sooner doesn't). Longer and later are polkit's
 `org.zirah.security.remote-longer` (the password card: "To let sessions
 from other computers last longer."), shorter and sooner `remote-off`. The status JSON's `desktop` has
-`apps` (each with `knock`: `old` or `own`, "A knock of its own"; never the secret), `pairing {open, until, may}`, `print`, `sessions`, `away`,
-`comeBack` (600 unless the owner chose) and `endAfter` (0 unless the owner
-chose). When pairing opens, the shell makes the six numbers
+`apps` (each with `knock`: `old` or `own`, "A knock of its own"; never the secret), `pairing {open, until, may}`, `print` (the running line's as it
+said it; while no line says it, off or stopped, the security service
+makes it from the keys it saved, as keys.rs `print_of` does, for the
+one whose line it is, the caller while it's off; `""` only while no
+key was ever made), `sessions`, `away`,
+`comeBack` (600 unless the owner chose), `endAfter` (0 unless the owner
+chose), `trouble` (the shell's, as above; `""` unless remote desktop is
+on, and Remote access shows it in the Remote desktop card) and `stopped`
+(the shell's, as above; false unless remote desktop is on: Remote access
+says "Stopped · still turned on" with Try again, and the top bar's Remote
+isn't lit). When pairing opens, the shell makes the six numbers
 (`QRandomGenerator::system()`), shows them on its card at the top right
 with Stop pairing, and sends `pair-open` to the line.
 
@@ -407,9 +415,11 @@ The relay's files never hold a Zirah's key (its list keeps their SHA-256).
 No pairing goes through a relay: pairing is where the app reaches the
 Zirah itself. (Its administrator's guide: src/remote/relay/README.md.)
 
-**The setting** (Control Panel › Sharing › Remote desktop › Relay, the
+**The setting** (Control Panel › Remote access › Relay, the
 administrator's password): the relay's address, `host` or `host:port`
-(port 443 unless said), and the relay's key in full: its Ed25519 public
+(port 443 unless said), for a name whether the relay is inside the
+office or on the internet ("Inside or outside, once", below), and the
+relay's key in full: its Ed25519 public
 key, 64 hex digits (`zirah-relay key` prints it). The full key, never a
 short print: the Zirah pins it, and nothing else is the relay. The page
 shows this Zirah's own key (64 hex, Copy), which the relay's administrator
@@ -587,85 +597,94 @@ changes) and gives the addresses. The line's walls for this are the
 seal's spec `remote-line-relay`: `remote-line` and TCP to port 443,
 nowhere else; its firewall rules let it reach the relay's addresses and
 nothing more, in the app firewall (OpenSnitch's engine) and in the
-kernel's, whether the engine runs or not (its queue lets everything
-through when it stops):
+kernel's, as every line is ("Held in the firewall").
 
-- The shell starts the line through a relay in a scope of its own:
-  `systemd-run --user --scope --unit=zirah-remote-line-<6 digits>
-  --slice=app.slice -- zirah-seal remote-line-relay --` (systemd-run moves
-  itself into the scope, then becomes the seal, then the line: one
-  process). Its cgroup is
-  `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/zirah-remote-line-<n>.scope`,
-  level 5. The line itself can't leave it: its AppArmor profile only reads
-  /sys/fs/cgroup (and denies writing there, whatever a local addition
-  says), it has no systemd (the seal hides the person's bus and user
-  manager), and the seal's seccomp refuses clone3, so no
-  CLONE_INTO_CGROUP (a cgroup folder's fd would pass AppArmor and
-  Landlock by, and the person owns cgroup.procs there). Its sockets are
-  that cgroup's. (The person's own other programs could move it; that
-  takes a foothold outside it already.)
-- It calls `FenceRemoteLine(pid)` once the process has started, and keeps
-  `start` (and anything else for the line) until the answer: the line
-  opens no socket before `start`. The security service checks the pid is
-  the shell's own child, its person's, and in such a scope, then adds it
-  to /etc/nftables.conf's `remote_line` (type cgroupsv2). The set is never
-  emptied for that, or for anything else the service does: a scope in it
-  stays held (another line's, one stopping while the next starts). Any
-  other answer: the line is stopped, never started without it (and
-  started again in 5 s, as a line that stopped).
-- nft takes a cgroup's number when it's added, so a path must be there
-  then: the rule (`socket cgroupv2 level 5 @remote_line jump
-  remote_line_out`, in the output chain) is loaded at boot with the set
-  empty, and the scope is added each time a line starts (another scope,
-  another number). A scope gone leaves a number that matches nothing
-  (cgroup numbers aren't used again); nft can't name a gone cgroup to
-  take it out, so it stays until the firewall is loaded again.
-- `remote_line_out`: answers pass (`ct direction reply`: the reply side
-  of a connection that came in, as the input chain let it); everything
-  the line sends itself, new or not, only to `remote_line4` /
-  `remote_line6` (address . protocol . port). Not `ct state
-  established`: conntrack knows a flow by its addresses and ports, not
-  its socket, so a line binding a port another program's UDP flow just
-  left (resolved's to its DNS server, say) would pass by that one. The
-  service fills them while a relay is set, as the engine's rules say: the
-  relay's addresses at its UDP port and TCP 443 (where it's used, once
-  found), mDNS (224.0.0.251, ff02::fb, UDP 5353), and the line's own UDP
-  sockets on 127.0.0.1; nothing at all when Remote desktop is blocked in
-  Network Monitor (the link to the relay stops at once then too).
-  Everything else from the scope is dropped and counted. (What stays
-  reachable by design: mDNS on the network, the kernel's own IGMP/MLD for
-  the groups it joins, and answers to whoever reaches it first.) Without
-  a relay both are empty, and the line runs as before (no scope).
-- The firewall loaded again (`systemctl restart` or `reload nftables`,
-  `nft -f`) comes back with these sets empty. nftables.service says so
-  to the service (`FirewallLoaded`, root only; a drop-in
-  usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
-  start and after a reload), which adds back the scopes it fenced (still
-  there), where the line may go, and its other sets (open ports,
-  remote_web, tailnet, cast_peers) at once: for that moment the engine
-  alone holds the line. Loaded another way, by hand, the service's minute
-  check finds its scopes missing from `remote_line` and adds them back;
-  if it can't (the table gone), it stops each scope it couldn't hold
-  whole (cgroup.kill), and the line starts again only once it's held.
-  After the service itself started again (it keeps the scopes it fenced
-  in memory only), the scopes it looks for are also the person's
-  `zirah-remote-line-<6 digits>.scope` folders that hold the line's own
-  program (unsteered, as for its rules), 16 at most: an empty folder, or
-  one with only other programs, has nothing of the line to hold and is
-  left out, so such folders can't push the line's own past the 16.
-- The shell stops a line through a relay by its whole scope (cgroup.kill
-  in its folder, next to killing the line itself): when its fence fails,
-  when it's stopped, and when it ends, so nothing it may have started
-  outlives it.
-- The security service gone from the system bus (stopped, crashed,
-  starting again): nothing could hold the line again if the firewall were
-  loaded meanwhile, so the shell stops a line through a relay at once, its
-  whole scope, and starts it again, held, once the service is back (as a
-  line that stopped: an app in through it can't come back with its key,
-  which went with the line, so it signs in again with the password). A
-  line without a relay isn't held there and goes on.
-- `zirah-remote-line --check` runs outside it (by hand), so it needs no
-  loopback here.
+**The relay's addresses come from DNS**, as any name's do, and nothing
+there proves an answer (no DNSSEC asked). So whoever can answer for the
+name on the network the Zirah is on (its Wi-Fi, its DNS server, someone in
+between) can do two things, and only these:
+
+- *Keep the Zirah from its relay*: the line links to the addresses it was
+  given, and at a wrong one nothing has the relay's key, which the Zirah
+  pinned (it says `unreachable`, or `key-changed` when something answers
+  with another key). Nothing the line sends there is any use to anyone: it
+  is a TLS handshake that stops at the relay's key. Apps can still reach
+  the Zirah directly where they could.
+- *Widen the line's fence by the addresses it gave* (at the relay's UDP
+  port and TCP 443; 16 at most, with this computer's own left out), and
+  only by addresses of the kind set for the relay (below): the
+  service puts what it looked up and kept in `remote_line4` / `remote_line6`. For a
+  line as Zirah built it that is nothing more than the handshake above. It
+  matters only for a line that is already taken over (someone's code
+  running in it, past its seal): that one could then send what it holds
+  (the picture, say) to that one address at those two ports, as well as
+  to the relay's real addresses, the apps that reach it, and mDNS, where
+  it could already.
+
+That's accepted, with no change in what the Zirah does, because the pinned
+key is what decides who the relay is: a false answer never gets a line
+through to anyone who isn't the relay, or past its seal; and the widening
+is worth something only to someone who has both taken the line over and
+can answer this computer's lookups, which nearly always means being on the
+path to the relay's real addresses too, where the taken-over line could
+send the same. A relay given by its numbers (`203.0.113.5`, `[2001:db8::5]`)
+is never looked up, and the Remote access page says so under the address.
+
+**Inside or outside, once.** The administrator says, once, where the relay
+is set (Control Panel › Remote access › Relay), whether it is inside the
+office or on the internet; it is kept with the setting as `"where":
+"office" | "internet"`, exactly these words. A name's answers are then
+held to it, by one check (remote.cpp `RemoteAccess::relayKeeps(address,
+key, where)`, the kinds in linerules.h `addressKind`):
+
+- An office relay's name leads only to the office's own addresses: RFC
+  1918's (10/8, 172.16/12, 192.168/16), 100.64/10 (carrier-grade NAT's, as
+  VPNs use) and IPv6's unique local fc00::/7.
+- An internet relay's name leads only to public addresses: none of those,
+  and none kept back (192.0.0/24, 198.18/15, 240/4, fec0::/10; NAT64's
+  64:ff9b::/96 only for a public IPv4 address; never RFC 8215's local
+  64:ff9b:1::/48, which a local NAT64 can take anywhere). (Not known: which
+  public addresses are the office's own, as its IPv6 prefix on the wire
+  it's on.)
+- Neither ever to loopback, link-local, a group, nothing (`::`, 0/8) or
+  this computer's own addresses (looked at each time). IPv4 in IPv6
+  (`::ffff:`) is its IPv4 address.
+- Other answers are kept out of the line and the fence, and the status
+  says so: `relay.keptOut` is the kind they were (`office` or `internet`),
+  and the page says, say, "relay.example.com now points inside the office,
+  but this relay is set as on the internet, so those answers aren't used.
+  Ask your administrator." (the log says it once each time it starts).
+  With no answer of the right kind, the line has no address for the
+  relay, as for a name that has none.
+- A relay given by its numbers works either way: nothing is looked up,
+  and no `where` is kept for it.
+- When a name is first set, the page looks it up (as the service does:
+  resolved, over DNS alone), picks the kind when all answers are that one
+  (answers of both kinds pick nothing: it says so, and the administrator
+  picks), shows it, and saves it only when the administrator does. A name
+  set in 0.9.13 has no `where`: the first lookup that answers after the
+  update picks it only when all its answers are one kind; it is kept as
+  `"guessed": true` and logged, and the page shows "Check: inside the
+  office?" (or "on the internet?") until an administrator saves the relay.
+  A first lookup of both kinds decides nothing (one false answer inside
+  the office mustn't take the line there): it is kept as on the internet,
+  `"guessed": true, "mixed": true`, so only its answers on the internet
+  are used, and the page shows "Check: inside the office?" and says why,
+  until an administrator says. Later lookups never guess again.
+- In the security service's state.json, `remote.relay` stays as 0.9.13
+  keeps it, `{"host", "port", "key"}`, since 0.9.13's check takes no other
+  field and takes a relay with one for none at all. The where is in a
+  file of its own, root's, in the service's folder:
+  /var/lib/zirah-security/relay-where.json, `{"host", "key", "where",
+  "guessed"?, "mixed"?}` (no file for a relay by its numbers, or none),
+  used only while its `host` and `key` are the relay's. 0.9.13 writes
+  state.json again with only what it knows, but never this file, so going
+  back to 0.9.13 and forward again keeps the relay, its port, its key and
+  where an administrator said (or the guess), and a relay 0.9.13 set
+  meanwhile (another host or key) is guessed afresh (tests/remote0913.h
+  holds 0.9.13's check, from 8548c1f6, for tst_remotesecond's
+  `relayBackAndForth`). D-Bus (`SetRemoteRelay`) and the status say
+  `where`, `guessed` and `mixed` in the relay object itself, as above.
 
 The shell's messages for it:
 
@@ -676,11 +695,15 @@ The shell's messages for it:
 | `relay` | line → shell | `{"state": "linking"|"linked"|"refused"|"unreachable", "why": "", "via": "udp"|"tcp"|"", "address": "ip:port"|""}`, each time it changes: `linking` when it starts and after a drop; `linked` with `via` and the relay's `address` it's linked at; `refused` with `why`, `via` and `address`: `not-allowed` (this Zirah's key isn't on its list, or it was forgotten there), `key-changed` (something answered there with another key than the one given), `other-version`, `full`; `unreachable` when nothing answered on any address, over UDP or TCP (the relay off, its ports closed, or the key given not its key) |
 
 The security service's: `RemoteDoor()` gets `relay` as in `start`;
-`SetRemoteRelay(json)` (`{"host", "port", "key"}` or `{}` to remove: the
-administrator's password to set, none to remove) from Control Panel; the
-status JSON's `desktop` gets `relay` `{"host", "port", "key", "state",
-"why", "via"}` (state from the shell's `RemoteDoorState`, which gets
-`relay` as the line said) and `ownKey` (this Zirah's Ed25519 key, 64 hex).
+`SetRemoteRelay(json)` (`{"host", "port", "key", "where"}` or `{}` to
+remove: the administrator's password to set, none to remove; `where`
+needed for a name, and a guess it ends) from Control Panel; the
+status JSON's `desktop` gets `relay` `{"host", "port", "key", "where",
+"guessed", "mixed", "keptOut", "state", "why", "via"}` (state from the shell's `RemoteDoorState`, which gets
+`relay` as the line said) and `ownKey` (this Zirah's Ed25519 public key,
+64 hex: while remote desktop is on, the line's, only to the one who
+turned it on; while it's off, the caller's own, once made, as a relay is
+often set up first).
 
 **The app** learns the relay from HELLO_BACK's `relay` (`"host:port"`, only
 when the Zirah has one: none said, none kept), each time it reaches the
@@ -703,6 +726,211 @@ anyone on the way could say those. The relay's address is never kept as
 the Zirah's. "This connection" says "through the relay
 (relay.example.com)"; when neither answered, it says the relay didn't
 answer either, or doesn't carry this Zirah.
+
+## Held in the firewall
+
+The line is what strangers reach first, so the kernel's firewall holds it
+as well as its seal and the app firewall, with a relay or without (since
+0.9.14; before, only a line through a relay was): the app firewall's
+engine lets everything through when it stops (its queue has bypass), and
+OpenSnitch's rules aren't Zirah's. The rules are in a table of the
+security service's own, `inet zirah_line` (src/securityd/linerules.h), not
+/etc/nftables.conf's: the set `remote_line` (type cgroupsv2), the sets
+`remote_line4` / `remote_line6` (address . protocol . port), the chain
+`remote_line_out`, and the base chain `output` (filter hook at priority
+filter, policy accept) that jumps to it. Its drop holds whatever another
+table's chains accept.
+
+- **The service's own table.** It has the kernel's flags `owner` and
+  `persist` (Linux 6.9 and later; Debian 13's is 6.12): only the netlink
+  socket that owns it may change it, so `flush ruleset` (nftables.conf's
+  first line, so every load of the firewall: `systemctl restart` or
+  `reload nftables`, `nft -f /etc/nftables.conf`) leaves it whole, and
+  `nft` by hand, root's too, gets "Operation not permitted" for any
+  change to it (reading it works). The service writes to it through one
+  libnftables context that it keeps for its whole life (libnftables.so.1,
+  the nftables package's own library, opened at run time), each write led
+  by `add table inet zirah_line { flags owner, persist; }`: a no-op while
+  it owns the table, taking it again when it has no owner. When the
+  service stops, `persist` keeps the table, its rules and its sets as
+  they were, with no owner; the first thing it does when it starts, before
+  anything slower, is take it again and make it as Zirah has it in one go
+  (the sets made if they aren't there, their elements kept; both chains'
+  rules written again), so a line held before the restart stays held
+  through it. While it has no owner, root can change it or take it away
+  (`flush ruleset` then does); "The service gone" below is why no line
+  runs then.
+
+- **Its scope.** The shell starts every line in a scope of its own:
+  `systemd-run --user --scope --unit=zirah-remote-line-<6 digits>
+  --slice=app.slice -- zirah-seal <spec> --`, the spec `remote-line`, or
+  `remote-line-relay` while a relay is set ("Through a relay"; systemd-run
+  moves itself into the scope, then becomes the seal, then the line: one
+  process). Its cgroup is
+  `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/zirah-remote-line-<n>.scope`,
+  level 5. The line itself can't leave it: its AppArmor profile only reads
+  /sys/fs/cgroup (and denies writing there, whatever a local addition
+  says), it has no systemd (the seal hides the person's bus and user
+  manager), and the seal's seccomp refuses clone3, so no
+  CLONE_INTO_CGROUP (a cgroup folder's fd would pass AppArmor and
+  Landlock by, and the person owns cgroup.procs there). Its sockets are
+  that cgroup's. (The person's own other programs could move it; that
+  takes a foothold outside it already.)
+- **Held before it starts.** The shell calls `FenceRemoteLine(pid)` once
+  the process has started, and keeps `start` (and anything else for the
+  line) until the answer: the line opens no socket before `start`. The
+  security service checks the pid is the shell's own child, its person's,
+  and in such a scope; checks its table is its own and as Zirah has it
+  (below); then adds the scope to `remote_line`. The set is never
+  emptied for that, or for anything else the service does: a scope in it
+  stays held (another line's, one stopping while the next starts). Any
+  other answer: the line is stopped, never started without it, and
+  started again in 5 s, as a line that stopped. It fails closed: a line
+  that can't be held doesn't run.
+- **Why it's off.** After 5 starts in 10 minutes its line isn't started
+  again (the shell's `linestops`, remoterelay.h): remote desktop is
+  stopped, still turned on, until Try again in Remote access (the shell's
+  `org.zirah.Shell.TryRemoteDesktopAgain` on the session bus, from its own
+  person's Control Panel: 5 more starts, and no password, as nothing else
+  changes) or until it's turned off and on. A line sent away for the
+  security service, or started again for another relay, didn't stop by
+  itself and isn't counted. The shell says so in `RemoteDoorState`
+  (`stopped`, told again when the security service comes back) and why in
+  its `trouble`, and Remote access shows it in the Remote
+  desktop card with what to do: `user-manager` when systemd-run ended
+  (status 1) before the line was held, as it does when it can't reach the
+  person's own service manager (log out and back in); `firewall` when the
+  security service wouldn't hold it (restart the computer);
+  `firewall-library` when it couldn't, as the firewall's library
+  (libnftables) couldn't be loaded (restart the computer);
+  `service-away` while the security service is away (below: it starts
+  again by itself; over once it's back); else `stopped-often`. Stopped,
+  the last reason is kept while it's one of the first three. It's cleared
+  when the line is ready, on Try again, and when remote desktop is turned
+  on.
+- **nft takes a cgroup's number when it's added**, so a path must be
+  there then: the rule (`socket cgroupv2 level 5 @remote_line jump
+  remote_line_out`, in the output chain) is made with the set empty, and
+  the scope is added each time a line starts (another scope, another
+  number). A scope gone leaves a number that matches nothing (cgroup
+  numbers aren't used again); nft can't name a gone cgroup to take it
+  out, so it stays until the table is made again from nothing (after a
+  restart of the computer). Whether a
+  scope is in the set, the service asks the kernel by its path (`nft get
+  element inet zirah_line remote_line { "<path>" }`, which nft turns into the
+  number the same way), never by reading how `nft -j` prints the set's
+  elements.
+- **`remote_line_out`**: answers pass (`ct direction reply`: the reply side
+  of a connection that came in, as the input chain let it); everything
+  the line sends itself, new or not, only to `remote_line4` /
+  `remote_line6`. Not `ct state established`: conntrack knows a flow by
+  its addresses and ports, not its socket, so a line binding a port
+  another program's UDP flow just left (resolved's to its DNS server,
+  say) would pass by that one. The service fills them as the engine's
+  rules say: mDNS (224.0.0.251, ff02::fb, UDP 5353; its library answers
+  to the group, never one to one), the line's own UDP sockets on
+  127.0.0.1 (its mDNS library's wake-ups), and while a relay is used, the
+  relay's addresses at its UDP port and TCP 443; nothing at all when
+  Remote desktop is blocked in Network Monitor (the link to the relay
+  stops at once then too). Everything else from the scope is dropped and
+  counted. Without a relay that's all a line needs: it never starts a
+  connection of its own (its seal lets it connect over TCP nowhere).
+  (What stays reachable by design: mDNS on the network, the kernel's own
+  IGMP/MLD for the groups it joins, and answers to whoever reaches it
+  first.)
+- **The rules as Zirah has them.** A set holds nothing without the rules
+  that use it, so before it holds a line, and at each look (below), the
+  service takes its table (refused when another program owns it: no line
+  is held then, and the ones it holds are stopped), reads `nft list chain
+  inet zirah_line output` and `… remote_line_out` (the text: `nft -j`
+  leaves the jump's `level` out) and compares them, counters aside, with
+  its own: the output chain a filter hook at priority filter, policy
+  accept, with the jump as its only rule, and remote_line_out's four
+  rules exactly. Anything else (only possible while it had no owner: a
+  rule put before the jump or in the chain, the jump gone or at another
+  level, drop made accept) is made as Zirah has it again in one go (from
+  nothing, with the line's scopes and where it may go, when a set there
+  has another type); if that fails, no new line is held (`firewall`),
+  and the lines it holds are stopped (cgroup.kill in each scope's folder).
+- **Loaded again.** Loading the firewall again (`systemctl restart` or
+  `reload nftables`, `nft -f /etc/nftables.conf`) makes a new inet zirah
+  with every set empty, and nftables.conf's `flush ruleset` takes
+  OpenSnitch's tables away too, until its engine finds them gone and puts
+  them back; the line's table stays as it is, so the line is held all
+  through it. The service fills inet zirah's sets again (open ports,
+  remote_web, tailnet, cast_peers, Network Monitor's block): through
+  nftables.service it's told (`FirewallLoaded`, root only; a drop-in
+  usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
+  start and after a reload). By hand, the kernel tells it: it listens to
+  nfnetlink's nftables group, and a change to inet zirah (the table made
+  or gone, a chain or rule put in or taken out, a set gone) or something
+  of inet zirah_line gone (the table, a chain, a rule, a set, or a scope
+  taken out of `remote_line`, which the service never does itself) is
+  looked at 50 ms later; its own writes to the sets aren't looked at, nor
+  other tables' changes. A look finds a new inet zirah by its handle and
+  fills its sets again, then looks at the line's table as above and that
+  each scope is in `remote_line`; a scope missing is added back, and what
+  it can't hold whole is stopped (cgroup.kill). Filling again never looks
+  again, so it can't start itself over. Each minute the service looks the
+  same way too, in case the kernel's messages were missed (too many at
+  once counts as a change; the look runs all the same if it couldn't
+  listen). Loading the firewall takes root.
+- **The service starting again** keeps the scopes it fenced in memory
+  only, so it looks once at once when it starts (the firewall may have
+  been loaded while it was gone), and the scopes it looks for are also the
+  person's `zirah-remote-line-<6 digits>.scope` folders that hold the
+  line's own program (unsteered, as for its rules), 16 at most: an empty
+  folder, or one with only other programs, has nothing of the line to
+  hold and is left out, so such folders can't push the line's own past
+  the 16.
+- **The service gone** from the system bus (stopped, crashed, starting
+  again): its table has no owner then, so root could change it or take it
+  away (a load of the firewall then does). So no line runs meanwhile,
+  direct or through a relay: the shell lets every line go at once ("The
+  security service starting again" in "Coming back": the sessions in come
+  back by themselves once it's back, with no password), its whole scope
+  stopped if it isn't gone in 3 s. The service's own unit does the same
+  whatever the shell does (it may be gone too, and a line may not heed
+  SIGTERM): its `ExecStopPost=`, `zirah-remote-lines-stop`, which runs
+  after a crash or a kill too, waits as long for the lines' scopes
+  (`zirah-remote-line-<6 digits>.scope` in each person's app.slice) to go,
+  then stops all of each one still there (`cgroup.kill`), before systemd
+  starts the service again. The shell starts the next line, held, once the
+  service is back and has made its table again (the first thing it does
+  when it starts; no line starts before it answers). Meanwhile Remote
+  access says why (`trouble` `service-away`, "waits for the security
+  service"; the same words when it can't reach the service at all). If the
+  service stays away (it keeps crashing, or it failed), the line stays
+  stopped; after 30 s the shell also shuts the door (its kept sessions end
+  as when it's turned off), and opens it again when the service is back
+  and says it's on.
+- **When the service starts again** (each time, the sessions in a line come
+  back by themselves, in about 9 s: the line lingers 2 s for its END, the
+  shell starts the next one 5 s after, and the apps try every 1, 2, 3, then
+  5 s):
+  - a crash or a kill (the out-of-memory killer too): systemd starts it
+    again (`Restart=on-failure`, 100 ms later), up to 5 times in 10 s;
+    past that it stays failed until the computer restarts or someone
+    presses Task Manager's "Try again…";
+  - `systemctl restart zirah-securityd` by hand, or Task Manager's Restart
+    on it (it can be restarted there, never stopped; both take the
+    administrator's password);
+  - `systemctl stop` (it isn't started again by itself then; the next D-Bus
+    call for it does not start it either, as it has no D-Bus activation:
+    the computer's restart, or `systemctl start`, does);
+  - the system's D-Bus broker starting again (the name goes, as for a stop);
+  - not an update: Zirah's updates (a new image, or a security rebuild) take
+    effect when the computer restarts, where the service starts after the
+    firewall and before anyone can sign in, so before any line; an add-on
+    that joins the running system starts again only the units its catalog
+    entry names, and none names this service;
+  - not the firewall's own start or reload (nftables.service), nor
+    OpenSnitch's.
+- The shell stops a line by its whole scope (cgroup.kill in its folder,
+  next to killing the line itself): when its fence fails, when it's
+  stopped, and when it ends, so nothing it may have started outlives it.
+- `zirah-remote-line --check` runs outside it (by hand), so it needs no
+  loopback here.
 
 ## Pairing
 
@@ -809,7 +1037,8 @@ comes back with its come-back key instead (measured 31 Dec: a 30 s drop,
 back 13.6 s after the line was).
 
 - **Offers.** HELLO and HELLO_BACK carry `"offers"`, `wire::OFFERS`
-  (`["come-back", "second-step", "view", "screens"]`, "Control stream"). The
+  (`["come-back", "second-step", "view", "screens", "service-away"]`,
+  "Control stream"). The
   come-back is used only when both sides offer it, so an older app or Zirah
   goes on as in 0.9.12: no key, no come-back.
 - **The key.** When an app that offered it is let in (`live`), the shell makes
@@ -834,7 +1063,40 @@ back 13.6 s after the line was).
   the session at the Zirah goes on as it was, and the top bar says "Coming
   back for …", with End. Anything else (the app left with BYE or a clean
   close, Stop, turned off, the shell or the line restarting) ends it for good
-  and voids the key.
+  and voids the key, but for the one below.
+- **The security service starting again.** Every line, direct or through
+  a relay, is let go while the security service is away ("Held in the
+  firewall": "The service gone"), and the sessions in it come back as after
+  a drop. The shell marks the live
+  sessions whose apps hold a key, and those kept already for theirs to come
+  back, and stops the line with SIGTERM: a
+  thread of the line's own hears it (`sigwait`; it's blocked in all the
+  others), and only one its parent sent by `kill()` (the kernel's sender,
+  `SI_USER`: one sent by `rt_sigqueueinfo` can say any sender) is this
+  cause; any other SIGTERM is `off`, as it always was. The line tells each app `END {"why": "service-away"}` if its HELLO offered
+  `service-away`, or closes its connection at once with no word (code 0,
+  no reason) if it didn't, gives them 2 s to read it, and goes (the shell
+  kills it and its scope if it's still there after 3 s). From the
+  `service-away` on, that line takes no new connection: it doesn't answer
+  one at all (`Incoming::ignore`), so an app coming back at once (through
+  the relay, the old line is still the one linked there for those 2 s)
+  keeps trying until the next line is there, instead of being let in here
+  and ended as this line goes. Any connection still there as it goes is
+  closed with no word, not `off`, and a `COME_BACK` that reached the shell
+  all the same (one in flight as the line was sent away) isn't taken over:
+  the shell closes it with no word and keeps the session for the next line
+  (an app that came back here would have lost its session as this line
+  went, and then needed the password). When the line has gone, only the marked
+  sessions are kept (State::Away, under ids of the shell's own, as the next
+  line's start again at `remote-1`), each for what's left of its
+  `comeBack` time; every other session ends as when a line stops. The next
+  line starts once the service is back, and the apps come back to it with
+  their keys, no password. An app that offers `service-away` reads that END
+  as a dropped line, and says it calmly: "Reconnecting…", nothing to type
+  (words::away), not the page's "The line dropped"; one that doesn't (0.1.1, 0.1.0) reads the close with
+  no word as `lost`, so 0.1.1 comes back too, and 0.1.0, which can't, says
+  the line was lost. Only this cause keeps sessions across a line's start
+  again.
 - **Coming back.** The app makes new connections to the same Zirah (where it
   was, then where it was saved, then this network), each one sealed, knocked
   and proved as any other, every 1, 2, 3, then 5 s, and at once when its

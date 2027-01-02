@@ -53,7 +53,10 @@ StatusRow {
         net: Object.assign({}, Shell.network, netSigns), sound: Shell.sound, bat: Shell.battery, bt: Object.assign({}, Shell.bluetooth, buds ? { buds: buds, present: true, connected: Math.max(1, (Shell.bluetooth || {}).connected || 0) } : {}), sec: Shell.security,
         privacy: Shell.privacy || {}, act: Shell.activity,
         remote: ({
-            on: !!(Security.status.remote && (Security.status.remote.login.on || Security.status.remote.desktop.on)),
+            // (remote desktop stopped, its line having stopped too often, isn't
+            // lit: nobody reaches it till Try again; remotedesktop.h)
+            on: !!(Security.status.remote && (Security.status.remote.login.on
+                                              || (Security.status.remote.desktop.on && !Security.status.remote.desktop.stopped))),
             // (a session kept for its app to come back isn't counted: nobody is
             // connected through it now, and it has its own "Coming back" sign)
             count: (Security.status.remote ? Security.status.remote.login.sessions.length : 0)

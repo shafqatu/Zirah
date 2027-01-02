@@ -78,6 +78,9 @@ public:
     // Pairing: the Pair question's answer; Stop pairing on the numbers' card
     void pairAnswer(const QString &question, bool ok);
     void closePairing();
+    // Control Panel's Try again, for a door whose line stopped too often
+    // (m_stopped): started again, nothing else changed
+    void tryAgain();
     // Ends one connection, or all of them
     Q_INVOKABLE void stop(const QString &id);
     Q_INVOKABLE void stopAll();
@@ -125,6 +128,7 @@ private:
         QString from() const;
         QStringList twins;                 // covered: the twins it was last named (--screens, then "screens")
         QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
+        bool forService = false;           // its line let go while the security service starts again: kept across (lineAwayForService)
     };
 
     // the line
@@ -141,6 +145,27 @@ private:
     // meanwhile (m_held); if it can't, the line is stopped, never started
     void fenceLine(QProcess *line);
     void dropHeld();
+    bool m_lineHeld = false;               // this line was held, and had start
+    bool m_lineLeaving = false;            // sent away for the security service (lineAwayForService)
+    // Through a relay, the security service gone: the line goes (SIGTERM: it
+    // says "service-away" to the apps first), and the sessions whose apps can
+    // come back are kept for the next line, under ids of the shell's own
+    // (keepForNewLine: that line's ids start again at remote-1)
+    void lineAwayForService();
+    void keepForNewLine(const QString &id);
+    int m_keptIds = 0;
+    // Why the door couldn't open, for Control Panel (RemoteDoorState's
+    // "trouble"): user-manager (systemd-run couldn't start the line's scope:
+    // the person's own services don't answer), firewall (it couldn't be held
+    // there), firewall-library (the library that writes its rules there,
+    // libnftables, couldn't be loaded), stopped-often (5 times in 10 minutes,
+    // none of them for one of those); "" while it's open or off
+    QString m_trouble;
+    // Its line stopped too often (linestops, remoterelay.h): not started
+    // again till tryAgain, or till it's turned off and on (RemoteDoorState's
+    // "stopped"; Control Panel says so, and the top bar's Remote isn't lit)
+    bool m_stopped = false;
+    void setTrouble(const QString &why);
     void lineSaid(const QByteArray &kind, const QJsonObject &body, QByteArray &rest);
     QJsonArray peers() const;
     // Each pairing's knock secret (CONTRACT.md "A knock of its own"): passed
@@ -206,7 +231,7 @@ private:
     QJsonArray m_apps;                     // paired apps, with their ML-DSA keys (the security service's)
     // the line
     QProcess *m_line = nullptr;
-    QString m_lineUnit;                    // its scope's unit, through a relay (killScope)
+    QString m_lineUnit;                    // its scope's unit (killScope)
     int m_lineFd = -1;
     QSocketNotifier *m_lineNotifier = nullptr;
     QList<qint64> m_lineStarts;

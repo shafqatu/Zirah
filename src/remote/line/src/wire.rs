@@ -118,9 +118,13 @@ pub mod kind {
 ///     Zirah leaves it out of the pictures; an app that doesn't offer it
 ///     gets it drawn in them, as before;
 ///   - "knock" (0.1.1): the app takes a knock secret of its own (KNOCK), the
-///     Zirah gives one (CONTRACT.md "A knock of its own").
+///     Zirah gives one (CONTRACT.md "A knock of its own");
+///   - "service-away": the app reads END "service-away" as a dropped line and
+///     comes back with its key (the Zirah's security service starting again,
+///     CONTRACT.md "Coming back"); to an app that doesn't offer it the Zirah
+///     says nothing and just closes, which it reads as a dropped line too.
 /// What's for work has a list of its own, HELLO's "desk" (desk.rs)
-pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens", "pointer", "knock"];
+pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens", "pointer", "knock", "service-away"];
 
 /// The offers both sides make: the other side's list, kept to the ones known here
 pub fn offered(theirs: &serde_json::Value) -> Vec<String> {
@@ -234,7 +238,7 @@ mod tests {
         assert_eq!(v, vec!["come-back".to_string()]);
         // Each side's whole list is kept: one list for both (the doors', screens')
         assert_eq!(offered(&serde_json::json!(OFFERS)), OFFERS);
-        for o in ["come-back", "second-step", "view", "screens"] {
+        for o in ["come-back", "second-step", "view", "screens", "service-away"] {
             assert!(OFFERS.contains(&o), "{o} offered");
         }
         // A long list is read only so far

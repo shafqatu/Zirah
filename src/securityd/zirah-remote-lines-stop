@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Zirah Remote's lines stop too once the security service has, however it
+# stopped (its ExecStopPost=: after a crash and SIGKILL too). The line's table
+# has no owner till the service is back, so root loading the firewall again
+# would take it, and the line's hold with it, away; and otherwise only the
+# shell stops a line (it may be gone, and a line may not heed SIGTERM). The
+# shell lets each line go first, as the apps are told it comes back (2 s for
+# them, and it stops what's left at 3 s), so this waits as long for the
+# lines' scopes to go, then stops all of each one still there (cgroup.kill:
+# SIGKILL to each process in it). The scopes are the shell's own names
+# (linerules::scopeOf). ZIRAH_CGROUP_ROOT, and ZIRAH_LINES_WAIT in tenths of
+# a second, are for its test.
+root=${ZIRAH_CGROUP_ROOT:-/sys/fs/cgroup}
+wait=${ZIRAH_LINES_WAIT:-30}
+scopes="$root/user.slice/user-*.slice/user@*.service/app.slice/zirah-remote-line-[0-9][0-9][0-9][0-9][0-9][0-9].scope"
+any() {
+	for s in $scopes; do
+		[ -d "$s" ] && return 0
+	done
+	return 1
+}
+# (by the clock, in hundredths, not by sleeps counted: each sleep's start
+# takes a while too)
+now() {
+	read -r up _ < /proc/uptime
+	up=${up%.*}${up#*.}
+	up=${up#"${up%%[!0]*}"}
+	echo "${up:-0}"
+}
+start=$(now)
+while any && [ $(($(now) - start)) -lt $((wait * 10)) ]; do
+	sleep 0.1
+done
+for s in $scopes; do
+	[ -d "$s" ] || continue
+	if echo 1 > "$s/cgroup.kill"; then
+		echo "zirah-securityd: Zirah Remote's line still ran once the service had stopped: it was stopped (${s##*/})"
+	else
+		echo "zirah-securityd: Zirah Remote's line still ran once the service had stopped, and couldn't be stopped (${s##*/})" >&2
+	fi
+done
+exit 0

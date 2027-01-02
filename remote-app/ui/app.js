@@ -967,9 +967,11 @@ function liveOverlay(k) {
     // one-time key (the board "Coming back on its own")
     const until = new Date(C.away.until);
     const at = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
+    const title = C.away.title ? esc(C.away.title) : 'Coming back…';
+    const detail = C.away.detail ? esc(C.away.detail) : `The line dropped. Your Zirah keeps everything as you left it, until ${at}. Nothing to type: this window tries again every few seconds.`;
     return wrap(`${spinner(30, c.mono ? '#000000' : c.dark ? 'rgba(255,255,255,0.85)' : c.accent)}
-      <h2 style="font-size:18px;font-weight:600;">Coming back… <span id="awayclock" style="font-variant-numeric:tabular-nums;">${awayClock(C)}</span></h2>
-      <p style="margin:0;line-height:1.55;color:${c.muted};font-size:13px;">The line dropped. Your Zirah keeps everything as you left it, until ${at}. Nothing to type: this window tries again every few seconds.</p>
+      <h2 style="font-size:18px;font-weight:600;">${title} <span id="awayclock" style="font-variant-numeric:tabular-nums;">${awayClock(C)}</span></h2>
+      <p style="margin:0;line-height:1.55;color:${c.muted};font-size:13px;">${detail}</p>
       <span style="display:flex;gap:8px;margin-top:6px;">${button(k, 'Leave', 'disconnect', 'secondary')}${button(k, 'Try now', 'comeBackNow', 'primary')}</span>`);
   }
   if (C.ended) {
@@ -1308,7 +1310,9 @@ function onEvent(m) {
       if (S.page === 'Live') renderLiveOver();
       return;
     case 'away':
-      C.away = { since: Date.now(), until: m.until, tries: 0 };
+      // (title and detail: the Zirah starting its security service again,
+      // "service-away", is said calmly as Reconnecting…, words::away)
+      C.away = { since: Date.now(), until: m.until, tries: 0, why: m.why || '', title: m.title || '', detail: m.detail || '' };
       if (C.engine) C.engine.end();
       // For work, the parts were that connection's (main.rs): its sound and
       // this computer's microphone stop, pages not printed went, and the
@@ -1318,7 +1322,7 @@ function onEvent(m) {
       wantKeys();
       awayTicks(C);
       if (S.page === 'Live') renderLiveOver();
-      announce('The line dropped. Coming back…');
+      announce(C.away.title || 'The line dropped. Coming back…');
       return;
     case 'trying':
       if (!C.away) return;

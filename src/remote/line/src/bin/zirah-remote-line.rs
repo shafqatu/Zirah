@@ -164,10 +164,60 @@ async fn check() -> i32 {
     }
 }
 
+/// SIGTERM, heard on a thread of its own, blocked first, before the
+/// runtime's threads start, so all of them leave it to that one. From the
+/// shell (its parent, the one that started it) it's "service-away": the
+/// shell lets the line go while this computer's security service starts
+/// again (CONTRACT.md "Coming back"), and the apps that offer it come back.
+/// From anyone else (a kill by hand; the kernel's when the shell goes, as
+/// the line was reparented by then) it's "off", as a SIGTERM always was
+fn told_to_go() -> mpsc::Receiver<&'static str> {
+    let (tx, rx) = mpsc::channel(1);
+    let set = unsafe {
+        let mut set: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut set);
+        libc::sigaddset(&mut set, libc::SIGTERM);
+        libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());
+        set
+    };
+    std::thread::spawn(move || loop {
+        let Some(why) = sent_by(&set) else { continue };
+        if tx.try_send(why).is_err() && tx.is_closed() {
+            return;
+        }
+    });
+    rx
+}
+
+/// Whose SIGTERM it was (told_to_go): the parent's is "service-away", any
+/// other "off"; None for a wait that was cut short
+#[cfg(target_os = "linux")]
+fn sent_by(set: &libc::sigset_t) -> Option<&'static str> {
+    // (the kernel's SI_USER, a kill(): Debian's libc crate hasn't its name)
+    const SI_USER: libc::c_int = 0;
+    let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+    if unsafe { libc::sigwaitinfo(set, &mut info) } != libc::SIGTERM {
+        return None;
+    }
+    // (the parent now: once the shell is gone, the line's parent is another;
+    // and by kill(), whose sender the kernel writes: rt_sigqueueinfo lets
+    // anyone say any sender, with a code of its own)
+    let from_parent = info.si_code == SI_USER && unsafe { info.si_pid() } == unsafe { libc::getppid() };
+    Some(if from_parent { "service-away" } else { "off" })
+}
+#[cfg(not(target_os = "linux"))]
+fn sent_by(set: &libc::sigset_t) -> Option<&'static str> {
+    // (no sender to read here: never "service-away")
+    let mut sig: libc::c_int = 0;
+    (unsafe { libc::sigwait(set, &mut sig) } == 0 && sig == libc::SIGTERM).then_some("off")
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    let check_only = args.iter().any(|a| a == "--check");
+    let told = (!check_only).then(told_to_go);
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio");
-    if args.iter().any(|a| a == "--check") {
+    if check_only {
         std::process::exit(rt.block_on(check()));
     }
     // The line to the shell: stdin, a SOCK_SEQPACKET socket
@@ -253,8 +303,18 @@ fn main() {
         let (tsx, mut tsr) = mpsc::channel::<ToShell>(64);
         let (fsx, fsr) = mpsc::channel::<FromShell>(64);
         let door = tokio::spawn(door::run(cfg, tsx, fsr));
+        let mut go = told.unwrap_or_else(|| mpsc::channel(1).1);
+        let mut leaving: Option<tokio::time::Instant> = None;
         loop {
+            let until = leaving;
             tokio::select! {
+                // Told to go: every app told first (door.rs stop_all), each
+                // has up to 1.5 s to read it, then out
+                Some(why) = go.recv(), if leaving.is_none() => {
+                    if fsx.send(FromShell::StopAll { why: why.into() }).await.is_err() { break; }
+                    leaving = Some(tokio::time::Instant::now() + Duration::from_secs(2));
+                }
+                _ = async move { match until { Some(t) => tokio::time::sleep_until(t).await, None => std::future::pending().await } } => break,
                 m = tsr.recv() => {
                     let Some(m) = m else { break };
                     // (wiped once sent: a password or a come-back key may be in it)
@@ -347,4 +407,77 @@ fn main() {
 fn split(p: &[u8]) -> (&str, &[u8]) {
     let end = p.iter().position(|&b| b == b' ').unwrap_or(p.len());
     (std::str::from_utf8(&p[..end]).unwrap_or(""), if end < p.len() { &p[end + 1..] } else { &[] })
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::sent_by;
+
+    #[derive(Clone, Copy, PartialEq)]
+    enum Sender {
+        /// the parent, by kill()
+        Parent,
+        /// the child itself, by kill()
+        Itself,
+        /// the parent, by rt_sigqueueinfo, saying it's the parent
+        ParentQueued,
+    }
+
+    /// In a child of its own (SIGTERM blocked there), whose SIGTERM it
+    /// heard: 0 "service-away", 1 "off", 2 anything else
+    fn child_hears(from: Sender) -> i32 {
+        unsafe {
+            let mut set: libc::sigset_t = std::mem::zeroed();
+            libc::sigemptyset(&mut set);
+            libc::sigaddset(&mut set, libc::SIGTERM);
+            libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());
+            let pid = libc::fork();
+            assert!(pid >= 0);
+            if pid == 0 {
+                // (the child: only calls that are safe after fork)
+                if from == Sender::Itself {
+                    libc::kill(libc::getpid(), libc::SIGTERM);
+                }
+                let code = match sent_by(&set) {
+                    Some("service-away") => 0,
+                    Some("off") => 1,
+                    _ => 2,
+                };
+                libc::_exit(code);
+            }
+            libc::pthread_sigmask(libc::SIG_UNBLOCK, &set, std::ptr::null_mut());
+            if from == Sender::Parent {
+                libc::kill(pid, libc::SIGTERM);
+            }
+            if from == Sender::ParentQueued {
+                // (the kernel's siginfo: signo, errno, code, then on 64 bits
+                // after 4 bytes more, the sender's pid and uid; SI_QUEUE is -1)
+                let mut info = [0 as libc::c_int; 32];
+                let at = if cfg!(target_pointer_width = "64") { 4 } else { 3 };
+                info[0] = libc::SIGTERM;
+                info[2] = -1;
+                info[at] = libc::getpid();
+                info[at + 1] = libc::getuid() as libc::c_int;
+                assert_eq!(libc::syscall(libc::SYS_rt_sigqueueinfo, pid, libc::SIGTERM, info.as_ptr()), 0);
+            }
+            let mut status = 0;
+            libc::waitpid(pid, &mut status, 0);
+            assert!(libc::WIFEXITED(status));
+            libc::WEXITSTATUS(status)
+        }
+    }
+
+    #[test]
+    fn only_the_shells_sigterm_is_service_away() {
+        // The shell, its parent, letting it go while the security service
+        // starts again: the apps that offer it are told so, and come back
+        assert_eq!(child_hears(Sender::Parent), 0);
+        // Anyone else's (here its own; a kill by hand, the kernel's when the
+        // shell goes): "off", as a SIGTERM always was
+        assert_eq!(child_hears(Sender::Itself), 1);
+        // One that only says it's the parent's (rt_sigqueueinfo, which
+        // another program of the person's could send, saying the shell's
+        // pid): "off" too, even from the parent itself
+        assert_eq!(child_hears(Sender::ParentQueued), 1);
+    }
 }

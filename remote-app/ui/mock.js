@@ -8,7 +8,8 @@
 //   index.html?theme=Glass&computer=Windows&go=Live
 //   go=  Zirahs (the start) · Find · Numbers · Checking · Words · Paired ·
 //        Reaching · SignIn · Wrong · Waiting · Live · Panel · Ended · NoCodec ·
-//        KeyChanged · NoAnswer
+//        KeyChanged · NoAnswer · Reconnecting (the Zirah starting its
+//        security service again: the calm bar, then back by itself)
 //   &empty=1 nothing paired yet · &none=1 nothing found on this network ·
 //   &see=1 see only · &slow=1 a slow, lossy line · &path=tcp, relay or
 //   relay-tcp the way the line went
@@ -412,6 +413,18 @@ window.ZirahMock = (function () {
           L.timers.push(step);
         }, 3800));
       }
+      // ?go=Reconnecting: the Zirah lets its line go as its security service
+      // starts again ("service-away", the words main.rs takes from
+      // words::away), tries as main.rs's come_back does, and is back in 9 s
+      if (go === 'Reconnecting') {
+        L.timers.push(setTimeout(() => {
+          const until = Date.now() + 600000;
+          send({ type: 'away', why: 'service-away', seconds: 600, until, title: 'Reconnecting…',
+            detail: 'The Zirah is starting its security service again, so it closed its line for a moment. Your session is kept: nothing to type, this window connects again by itself.' });
+          [1, 3, 6].forEach((s, i) => L.timers.push(setTimeout(() => send({ type: 'trying', tries: i + 1, until, left: 600 - s }), s * 1000)));
+          L.timers.push(setTimeout(() => send({ type: 'back', path: 'udp', relay: '' }), 9000));
+        }, 2500));
+      }
       // ?go=Back: the Zirah prints here (the card waits for Print… or Dismiss), then sends two
       // files, the second asked about first (&askall=1: both) and with no room here; then prints
       // again while the first pages still wait
@@ -502,6 +515,7 @@ window.ZirahMock = (function () {
         case 'Files':
         case 'Back':
         case 'Ended':
+        case 'Reconnecting':
         case 'NoCodec': {
           const z = (q.get('see') ? zirahs[2] : zirahs[0]) || zirahs[0];
           app.connect(z.id);

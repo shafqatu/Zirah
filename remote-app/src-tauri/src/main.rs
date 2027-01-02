@@ -172,9 +172,11 @@ struct BackKey {
     seconds: u32,
 }
 
-/// Why a line ended that the app may come back from: dropped, not ended by anyone
+/// Why a line ended that the app may come back from: dropped, not ended by
+/// anyone ("service-away": the Zirah let its line go while its security
+/// service starts again, and keeps the session; wire::OFFERS)
 fn dropped(why: &str) -> bool {
-    why.starts_with("lost") || why == "app-gone"
+    why.starts_with("lost") || why == "app-gone" || why == "service-away"
 }
 
 /// Copies made on the Zirah, on their way to this computer's clipboard: only
@@ -1094,7 +1096,10 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                             }
                             let _ = events.send(json_msg(json!({"type": "full", "on": false})));
                         }
-                        let _ = events.send(json_msg(json!({"type": "away", "why": why, "seconds": seconds, "until": unix_ms(until)})));
+                        // (the words for a restart of the Zirah's security service: calm, words::away)
+                        let calm = words::away(&why);
+                        let _ = events.send(json_msg(json!({"type": "away", "why": why, "seconds": seconds, "until": unix_ms(until),
+                            "title": calm.map(|c| c.0), "detail": calm.map(|c| c.1)})));
                         tauri::async_runtime::spawn(come_back(app.clone(), generation));
                         return;
                     }
@@ -2145,6 +2150,19 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_it_comes_back_from() {
+        // A dropped line, and the Zirah's security service starting again
+        // (its END, from a Zirah that offers "service-away")
+        for why in ["lost", "lost: timed out", "app-gone", "service-away"] {
+            assert!(dropped(why), "{why}");
+        }
+        // Ended by someone, or refused: not
+        for why in ["stopped", "off", "time-up", "kept-over", "not-paired", "ended", "", "service"] {
+            assert!(!dropped(why), "{why}");
+        }
+    }
 
     #[test]
     fn only_the_apps_own_pages() {
