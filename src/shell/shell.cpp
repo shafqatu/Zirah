@@ -881,22 +881,31 @@ void ShellController::applyThemeToCompositor()
     // "Frosted Night" and the like for the dark versions
     set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
-    // Zirah apps get it too, whatever their look's level (See-through
-    // windows): a window that opened while the apps were left out, and was
-    // let in later, is drawn faded by Wayfire 0.9, unblurred, pages and all
-    // (QEMU, 2 Jan 2027: Control Panel opened in Gel, whose own level is
-    // Solid, then Glass at 70; or opened at Solid, then raised). With each
-    // look keeping its own level (0.9.14), every switch between a solid look
-    // and a see-through one did that. Behind a solid window the blur shows
+    // Zirah apps are in it too, whatever their look's level, and whether
+    // there's blur now or not (See-through windows): Wayfire 0.9 reads this
+    // only when a window opens, so a window that opened while the apps (or
+    // everything, "none") were left out stayed out when they were let in,
+    // see-through but unblurred, pages and all (QEMU, 2 Jan 2027: Control
+    // Panel opened in Gel, whose own level is Solid, then Glass at 70;
+    // opened on Balanced, then Full). Behind a solid window the blur shows
     // nothing; 0.9.7 to 0.9.13 blurred behind every look's windows too.
-    // (Blur off and on again, "none" below, still lets windows opened in the
-    // meantime in late: on battery under Auto, Balanced, Basic, Reduce
-    // transparency.)
     const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
-    set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : panels + QStringLiteral(" | app_id contains \"org.zirah.\"")}});
+    set({{"blur/blur_by_default", panels + QStringLiteral(" | app_id contains \"org.zirah.\"")}});
     // How soft: Glass's clear pane lets the desktop through blurred about
     // 16 px, the other looks about 28 px (wayfire.ini) (0.9.14)
     set({{"blur/kawase_offset", m_theme == QLatin1String("Glass") ? QStringLiteral("1.0") : QStringLiteral("1.7")}});
+    // No blur (Balanced, Basic, battery under Auto, Reduce transparency):
+    // the blur plugin comes out of Wayfire's plugin list and goes back in
+    // (src/capture/guard.hpp), which costs nothing while it's out and blurs
+    // every open window again after. Until 0.9.14 "none" above turned it
+    // off for new windows only: those already open, the top bar and the dock
+    // too, stayed blurred at full cost (QEMU, 2 Jan 2027: a moved Control
+    // Panel took 66 ms of the compositor a frame blurred, still 66 on
+    // Balanced that way, 35 without the plugin; 50 with no blur passes,
+    // which still copy and blend what's behind).
+    m_ipc->call(QStringLiteral("zirah-capture/blur"), QJsonObject{{"on", blur}}, [](const QJsonObject &r) {
+        if (r.contains("error")) qWarning() << "zirah-shell: blur on/off:" << r;
+    });
     set({{"animate/duration", m_reduceMotion ? "0ms" : "220ms"}, {"animate/fade_duration", m_reduceMotion ? "0ms" : "180ms"}});
 }
 

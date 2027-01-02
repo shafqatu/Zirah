@@ -8,7 +8,9 @@
 #include <wayfire/signal-definitions.hpp>
 #include <wayfire/util/log.hpp>
 
+#include <algorithm>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -129,6 +131,34 @@ bool ipc_may_change(const std::string& option)
     return (option != "core/plugins") && (option != "core/xwayland");
 }
 
+std::string plugins_with_blur(const std::string& list, bool on, std::optional<size_t>& at)
+{
+    std::vector<std::string> words;
+    std::istringstream in(list);
+    for (std::string w; in >> w;)
+    {
+        words.push_back(w);
+    }
+
+    const auto it = std::find(words.begin(), words.end(), "blur");
+    if (!on && (it != words.end()))
+    {
+        at = static_cast<size_t>(it - words.begin());
+        words.erase(it);
+    } else if (on && (it == words.end()))
+    {
+        words.insert(words.begin() + std::min(at.value_or(words.size()), words.size()), "blur");
+    }
+
+    std::string out;
+    for (const auto& w : words)
+    {
+        out += (out.empty() ? "" : " ") + w;
+    }
+
+    return out;
+}
+
 ipc_guard_t::ipc_guard_t()
 {
     set_config_options = [] (const nlohmann::json& data) -> nlohmann::json
@@ -187,6 +217,42 @@ ipc_guard_t::ipc_guard_t()
         return wf::ipc::json_error("Zirah doesn't allow creating screens over IPC");
     };
 
+    // Blur off and on (guard.hpp). Wayfire unloads or loads the plugin once
+    // the call is answered (the plugin list's own handler, when idle).
+    set_blur = [this] (const nlohmann::json& data) -> nlohmann::json
+    {
+        if (!data.is_object() || !data.contains("on") || !data["on"].is_boolean())
+        {
+            return wf::ipc::json_error("Expected {\"on\": true or false}");
+        }
+
+        auto opt = wf::get_core().config.get_option("core/plugins");
+        if (!opt)
+        {
+            return wf::ipc::json_error("core/plugins: Option not found!");
+        }
+
+        const std::string list = opt->get_value_str();
+        const std::string next = plugins_with_blur(list, data["on"].get<bool>(), blur_at);
+        if (next != list)
+        {
+            opt->set_value_str(next);
+            // As options set over IPC are: a change to wayfire.ini doesn't
+            // bring the blur back while the shell has it off
+            if (!plugins_locked)
+            {
+                opt->set_locked(true);
+                plugins_locked = true;
+            }
+
+            // As after any change over IPC or to wayfire.ini
+            wf::reload_config_signal event;
+            wf::get_core().emit(&event);
+        }
+
+        return wf::ipc::json_ok();
+    };
+
     install();
     // Once every plugin has started (ipc-rules registers its own versions
     // while it starts), take them over again
@@ -204,6 +270,7 @@ ipc_guard_t::~ipc_guard_t()
     // methods' code goes with the plugin
     ipc->unregister_method("wayfire/set-config-options");
     ipc->unregister_method("wayfire/create-headless-output");
+    ipc->unregister_method("zirah-capture/blur");
 }
 
 void ipc_guard_t::idle_install(void *data)
@@ -217,5 +284,6 @@ void ipc_guard_t::install()
 {
     ipc->register_method("wayfire/set-config-options", set_config_options);
     ipc->register_method("wayfire/create-headless-output", refuse_headless);
+    ipc->register_method("zirah-capture/blur", set_blur);
 }
 }

@@ -544,6 +544,7 @@ QtObject {
                 tOff: "#000000", tOffBorder: "#FFFFFF", danger: "#FFFFFF",
                 segBg: "#000000", segBorder: "#FFFFFF", segSelBg: "#FFFFFF", segSelText: "#000000", segText: "#FFFFFF",
                 okDot: "#FFFFFF", warnDot: "#FFFFFF", pillBg: "#FFFFFF", pillText: "#000000", shadow: "#FFFFFF",
+                panelBorder: "#FFFFFF", panelShadow: "#FFFFFF",   // one bit (0.9.14; the night's faint edge and grey shadow until then)
                 winOutline: "#FFFFFF", sideBg: "#000000", sideSolid: "#000000", sideText: "#FFFFFF", sideMuted: "#FFFFFF", sideBorder: "#FFFFFF", sideHover: "#333333",
                 toolBg: "#000000", toolText: "#FFFFFF", toolMuted: "#FFFFFF", toolBorder: "#FFFFFF",
                 toolInputBg: "#000000", toolInputBorder: "#FFFFFF", toolInputText: "#FFFFFF", stripeA: "#000000", stripeB: "#FFFFFF",
