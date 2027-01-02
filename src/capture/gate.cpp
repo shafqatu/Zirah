@@ -88,6 +88,9 @@ const std::vector<sensitive_t>& sensitive_globals()
         // Fcitx 5 (input-method-v2 types through it)
         {"zwp_virtual_keyboard_manager_v1", {remoteDesktop, shell, fcitx}},
         {"zwlr_virtual_pointer_manager_v1", {remoteDesktop}},
+        // The pointer's picture and place (zirah-pointer-v1.xml, pointer.hpp):
+        // remote desktop, so the other computer shows it as its own pointer
+        {"zirah_pointer_manager_v1", {remoteDesktop}},
         // Reading and setting the clipboard without being the focused app:
         // the shell keeps clipboard history (Super+V) and puts a copy back.
         // Remote desktop doesn't share the clipboard (yet), so not it; Fcitx's

@@ -1287,7 +1287,7 @@ mod tests {
         let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         let base = quinn::Runtime::wrap_udp_socket(&quinn::TokioRuntime, sock).unwrap();
         flows.link_up(Current { number, mac: link_mac(), out: Out::Udp(base), relay: "127.0.0.1:9".parse().unwrap() });
-        let keys = Arc::new(RwLock::new(vec![relay_key.clone()]));
+        let keys = Arc::new(RwLock::new(knock::Keys::new(vec![(relay_key.clone(), knock::Which::Public)])));
         let door = knock::Knock::guarded(flows.clone(), keys, knock::Replays::new());
         let mut initial = vec![0xc0, 0, 0, 0, 1];
         initial.extend_from_slice(&[4u8; 60]);

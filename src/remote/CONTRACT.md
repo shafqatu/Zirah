@@ -30,7 +30,7 @@ The shell sends:
 
 | kind | JSON |
 |---|---|
-| `start` (first) | `{"keys": "<identity JSON or empty>", "port": 4741, "name": "…", "look": "…", "announce": bool, "tcp": bool, "peers": [peer…]}`: `tcp`, the same line over TCP on the same port number too ("Over TCP") |
+| `start` (first) | `{"keys": "<identity JSON or empty>", "port": 4741, "name": "…", "look": "…", "announce": bool, "tcp": bool, "peers": [peer…], "off": [part…]}`: `tcp`, the same line over TCP on the same port number too ("Over TCP"); `off`, the parts the rules turn off ("Rules") |
 | `peers` | `{"peers": [peer…]}`: the paired list changed (Forget, may see/use) |
 | `pair-open` | `{"code": "123456", "may": "use"|"see", "seconds": 300}` |
 | `pair-close` | `{}` |
@@ -44,10 +44,15 @@ The shell sends:
 | `come-back-result` | `{"id", "ok", "why"}`: `why` is `gone` (not kept: the password then, on the same connection) or `left` (the line itself answers `wrong` for a key that isn't 32 bytes in hex) |
 | `no` / `stop` | `{"id", "why"}` |
 | `ends` | `{"id", "in"}`: the session ends in `in` seconds, the owner's limit ("Long days"); `0`, it doesn't. Once it's live, and again when the limit changes |
+| `rules` | `{"off": [part…]}`: the parts the rules turn off now ("Rules"); those newly off stop at once for everyone in |
 | `stop-all` | `{"why"}` |
 | `off` | `{}` |
 
-A peer is `{"ed25519": hex, "mldsa": hex, "name", "system", "may"}`.
+A peer is `{"ed25519": hex, "mldsa": hex, "name", "system", "may", "knockSecret": hex, "own": bool}`:
+`knockSecret` (64 hex, when the security service has one) and `own` (its app
+has shown it holds it) are "A knock of its own"'s; the shell drops its own
+copy of the secrets once they're sent, and the line moves them out of the
+message and wipes it.
 
 The line sends:
 
@@ -55,7 +60,7 @@ The line sends:
 |---|---|
 | `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made; the shell hands them to the security service (`SaveRemoteKeys`), which keeps them once, 0600, in `/var/lib/zirah-security/remote/<uid>.json`, never in the person's home |
 | `ready` | `{"port", "id", "print", "tcp"}`: the door is open; `print` is the key's fingerprint shown in Control Panel; `tcp` the TCP port of the same line, 0 if it couldn't take one (UDP works without it) |
-| `refused` | `{"address", "why", "path"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up`; `path` as `hello`'s (`""` while pairing) |
+| `refused` | `{"address", "why", "path"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up`, `knock` (a paired app knocked with a key that isn't its own: "A knock of its own"; said once for each app while the line runs); `path` as `hello`'s (`""` while pairing) |
 | `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
 | `paired` | peer JSON + `"id"`: save it |
 | `pair-closed` | `{"why": "time"|"tries"}` |
@@ -64,6 +69,7 @@ The line sends:
 | `code` | `{"id"}`, then a newline and the second step's six numbers (only after `password-result` asked for them; the line passes at most 7 bytes, spaces taken out, and only six digits are ever right) |
 | `come-back` | `{"id", "leave": bool}`, then a newline and the come-back key the app sent, in hex (at most once a connection) |
 | `come-back-got` | `{"id"}`: the app has the newest come-back key (COME_BACK_GOT) |
+| `knock-held` | `{"key": hex}`: the app paired with this Ed25519 key holds its pairing's knock secret now (it said KNOCK_GOT, or knocked with it): the shell calls `RemoteKnockHeld(key)` ("A knock of its own") |
 | `live` | `{"id", "group", "cipher"}` |
 | `stats` | `{"id", "stats": {…}}`, every second while live |
 | `bye` | `{"id", "why"}`: `lost` (QUIC gave up on the line: timed out or reset; or the app let it go because its computer slept, closing with `slept`), `app-gone` (the app stopped reporting), `app` (it left), or what the shell said |
@@ -75,13 +81,15 @@ Control Panel never sees the keys or the six numbers.
 
 | method | what |
 |---|---|
-| `RemoteDoor() → JSON` | `{"keys", "apps": [peer…]}`: what the line starts with |
+| `RemoteDoor() → JSON` | `{"keys", "apps": [peer…]}`: what the line starts with (each app with its `knockSecret` and `own`, "A knock of its own"; a pairing without a secret yet gets one now) |
 | `SaveRemoteKeys(json) → bool` | the line's new keys, saved once |
-| `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it |
+| `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it; makes its knock secret (paired again: a new one) |
+| `RemoteKnockHeld(key) → bool` | the line said `knock-held` for this paired app (Ed25519, 64 hex): its `knock` is `own` from now on; false when it isn't paired or has no secret |
 | `RemotePairingClosed(why)` | time or tries |
-| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
+| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `firewall-library` (it couldn't, as the library that writes its rules, libnftables, couldn't be loaded), `stopped-often` (5 starts in 10 minutes, none of them for one of those), `service-away` (the security service went from the bus, so its line was let go until it's back); any other word is left out. `stopped: true` while its line isn't started again, having started 5 times in 10 minutes ("Why it's off"); it's left out when false |
 | `RemoteDoorLog(text)` | a line in Security Center |
-| `FenceRemoteLine(pid) → why` | the line through a relay, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Through a relay"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it |
+| `RemoteDoorLogAs(kind, text)` | the same, with what it's about for the company's log ("Rules"): `in`, `out`, `dropped`, `refused`, `parts`, `files`, `send`, `print`, `clipboard`, `mic` (anything else, the security service's own kinds too: `door`) |
+| `FenceRemoteLine(pid) → why` | the line, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Held in the firewall"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it (a why that starts "the firewall" is the firewall's refusal: `trouble` `firewall`) |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
 | `CheckRemoteCode(keyId, code) → why` | the second step's six numbers from this paired app, for the shell's own person: `""` (right), `wrong`, `none` (not set up, or its file can't be read), `too-many` |
 
@@ -91,12 +99,22 @@ password), `CloseRemotePairing`, `ForgetRemoteApp(key)` and
 `SetRemoteComeBack(seconds)` (120 to 28800; longer than now asks the
 administrator's password, shorter doesn't) and `SetRemoteEndAfter(seconds)`
 (0, never, or 3600 to 86400; later than now, or never, asks the
-administrator's password, sooner doesn't). Longer and later are polkit's
+administrator's password, sooner doesn't); both refuse while the company's
+file sets them. `SetRemoteRules(json)` and `SetRemoteCompanyKey(key)` are
+the rules for work ("Rules"). Longer and later are polkit's
 `org.zirah.security.remote-longer` (the password card: "To let sessions
 from other computers last longer."), shorter and sooner `remote-off`. The status JSON's `desktop` has
-`apps`, `pairing {open, until, may}`, `print`, `sessions`, `away`,
-`comeBack` (600 unless the owner chose) and `endAfter` (0 unless the owner
-chose). When pairing opens, the shell makes the six numbers
+`apps` (each with `knock`: `old` or `own`, "A knock of its own"; never the secret), `pairing {open, until, may}`, `print` (the running line's as it
+said it; while no line says it, off or stopped, the security service
+makes it from the keys it saved, as keys.rs `print_of` does, for the
+one whose line it is, the caller while it's off; `""` only while no
+key was ever made), `sessions`, `away`,
+`comeBack` (600 unless the owner chose), `endAfter` (0 unless the owner
+chose), the company's when its file sets them, `rules` ("Rules"), `trouble` (the shell's, as above; `""` unless remote desktop is
+on, and Remote access shows it in the Remote desktop card) and `stopped`
+(the shell's, as above; false unless remote desktop is on: Remote access
+says "Stopped · still turned on" with Try again, and the top bar's Remote
+isn't lit). When pairing opens, the shell makes the six numbers
 (`QRandomGenerator::system()`), shows them on its card at the top right
 with Stop pairing, and sends `pair-open` to the line.
 
@@ -106,14 +124,17 @@ A stream: each message is a u32 big-endian length (of kind + body), a kind
 byte, then the body.
 
 From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps"}` ·
-`0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
+`0x02` FRAME u32 frame, u8 (bit 0: a key frame; bit 1: as big as the
+encoder's speed lets it: "The picture", the speed), then the frame (see "The picture") ·
 `0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
 `0x05` CLIPBOARD text · `0x06` FEED_FRAME, `0x07` FEED_TILES, `0x08`
 FEED_SCREEN (u8 feed, then as FRAME, TILES and SCREEN: another of the app's
 windows) · `0x09` SCREENS JSON ("Several screens") · for work: `0x25`
 LAYOUT_SET `{"layout", "variant", "ok"}` · `0x26` SOUND one Opus packet of
 20 ms · `0x27` MIC `{"on", "why"}` · `0x28` CLIP u8 what, the copy · `0x29`
-CLIP_SET u32 n, u8 ok.
+CLIP_SET u32 n, u8 ok · `0x2a` POINTER_LOOK u8 feed, then as the app gets it
+("One pointer"; the door checks it and sends it on only to an app that
+offered `"pointer"`).
 
 To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"[, "options"]}` · `0x0b` TEXT
 UTF-8 · `0x0c` ASK u8 (1: the lock and power menu, 2: the microphone on,
@@ -125,11 +146,12 @@ text, 1 smooth motion) · `0x14` VIEW u16 width, u16 height, u16 scale in
 120ths (the app's window, "The app's window") · `0x15` SHOW u8 count, then
 each window's screen · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
-use, 0 see only) · `0x31` STOP.
+use, 0 see only), u8 (1: the app offered `"pointer"`, "One pointer") ·
+`0x31` STOP.
 
 ## The seal
 
-- QUIC (RFC 9000) on one UDP port per network (Control Panel › Sharing),
+- QUIC (RFC 9000) on one UDP port per network (Control Panel › Remote access),
   TLS 1.3 inside it, ALPN `zirah-remote/1`, server name `zirah-remote`.
 - Key exchange: **X25519MLKEM768 only** (X25519 and ML-KEM-768 together,
   draft-ietf-tls-ecdhe-mlkem), by OpenSSL 3.5. A side that offers X25519
@@ -160,9 +182,166 @@ flood of new first packets, which takes the key, comes), over UDP and TCP
 alike, so nobody can make the Zirah start handshakes with packets they
 recorded in that time of the line's run (the record is in memory: a line
 started again has none). Only QUIC version 1 is taken. The key is
-`HKDF(salt "zirah-remote knock v1", the Zirah's Ed25519 public key)`, which
-only paired apps know. While pairing is open, the Zirah also takes
-`HKDF(salt "zirah-remote knock pairing v1", "")`.
+`HKDF(salt "zirah-remote knock own v1", the pairing's knock secret)`, which
+only that paired app and this Zirah know ("A knock of its own"); an app
+paired before it had one knocks with `HKDF(salt "zirah-remote knock v1", the
+Zirah's Ed25519 public key)`, taken only while such a pairing is left. While
+pairing is open, the Zirah also takes `HKDF(salt "zirah-remote knock pairing
+v1", "")`; once it closes, that key takes no first packet, only the pairing
+connection's own later packets, for 20 s (time to give it its knock secret).
+
+## A knock of its own
+
+From Zirah 0.9.14 and Zirah Remote 0.1.2, each pairing has a knock secret
+of its own, so the knock no longer rests on the Zirah's public key (which
+anyone who ever saw it knows: an old paired computer, a probe's keys, a
+relay): to everyone but the apps paired with it, the Zirah's port looks
+closed.
+
+- **The secret**: 32 random bytes for each paired app, made by the security
+  service when the app is paired (`RemotePaired`; paired again, a new one)
+  or, for a pairing from before, the first time the door asks
+  (`RemoteDoor`). Kept in `/var/lib/zirah-security/remote/<uid>.knock-<the
+  app's Ed25519 key>` (root's, 0600, in the 0700 folder) as its 64 hex
+  digits, a newline, the pairing's `since` (when it was paired, the pairing
+  it was made for) and a newline; anything else there can't be read.
+  Written once, never in the service's saved state; overwritten and removed
+  when the app is forgotten (Forget, or 6 months unused), and at the
+  service's start for any whose app isn't paired. One made for another
+  pairing of the same app keys (its `since` isn't this pairing's) is
+  overwritten and made again while the pairing is `old` (no app can hold
+  it yet); once it's `own` it's used as it is (what its app knocks with).
+  Its knock key: `HKDF(salt "zirah-remote knock own
+  v1", secret)`; through a relay `HKDF(salt "zirah-remote knock relay v1",
+  secret)` ("Through a relay").
+- **Old or own**: each paired app is `old` (its app knocks with the public
+  key's) until it has shown it holds its secret, then `own`. The line
+  takes the public key's knock only while any pairing is `old` (none left:
+  the port says nothing even to someone who knows the Zirah's public key),
+  each pairing's own always, and the pairing key only while pairing is open.
+  A first packet costs at most one HMAC for each of those (2 + the
+  pairings); the later packets of a way in, one (the key its first packet
+  knocked with, tried first).
+- **Giving it** (Zirah → app, on the sealed control stream): an app that
+  takes one offers `"knock"` in HELLO. The line sends `0x15` KNOCK
+  `{"secret": <64 hex>}` right after HELLO_BACK to a paired app whose
+  pairing is `old` (before the password: TLS has already proved it holds
+  the pairing's private key, and a knock lets nobody in), and on the pairing
+  connection after PAIR_DONE, once the shell's next app list brings the new
+  pairing's secret (5 s at most; none in time, and its first sign-in brings
+  it). The app keeps it with the pairing, as its own private key is kept,
+  then sends `0x16` KNOCK_GOT `{}`; from then on it knocks with it alone.
+  On the pairing connection it then waits (3 s at most) for the Zirah to
+  end that connection, as the line does once it has heard KNOCK_GOT: a
+  connection let go at once sends nothing more, and the word would be lost.
+  A connection that got its secret at sign-in goes on knocking as it began
+  (with the public key's): when that leaves no pairing `old`, the line
+  keeps the public key for the later packets of the connections it let in
+  that are still live (never a first packet), from their addresses alone
+  (as QUIC sees them: a UDP source, a TCP connection's, a relay's flow),
+  and only till they end; one of those that moves to another address ends
+  (its app comes back with its own). Through a relay the relay keeps the
+  key in KEYS meanwhile, or it would forget the flow (a new flow it makes
+  with it is dropped at the Zirah's side). The pairing key, kept a while
+  once pairing closes, is kept so too: for the pairing connection's address.
+  The line tells the shell `knock-held {"key"}`, the shell the security
+  service (`RemoteKnockHeld`, the shell's door only, as `RemotePaired`), which
+  marks it `own`; the line has already stopped taking the public key for it.
+  A KNOCK_GOT lost on the way: the app knocks with its secret next time, and
+  a connection whose first packet matched a pairing's own key counts as
+  held too (`knock-held` again).
+- **No going back**: once the TLS handshake says which paired app it is, a
+  connection from an `own` app that knocked with the public key or the
+  pairing key, or from any paired app that knocked with another pairing's
+  secret, is closed with END `knock` (the shell's log says once for each
+  app: "a paired app knocked with a knock that isn't its own (the old way, or
+  another pairing's), so it wasn't let in; if it lost its knock secret,
+  forget it on this Zirah first, then pair it again"). The app takes `knock`
+  as not paired, and says so: "Forget it on the Zirah first, then forget it
+  here and pair again" (while the Zirah still lists it, pairing again isn't
+  taken). Over UDP, which key a connection knocked with is kept for its
+  first packet's source and QUIC connection id together (quinn's
+  `orig_dst_cid`, the client's own, after a Retry too), from datagrams QUIC
+  takes alone (1200 bytes at least), the first said for those kept: someone
+  who sends from the app's address without its connection id writes nothing
+  over it. 4096 are kept, the oldest going first (never all at once). One
+  not kept (gone under a flood) says nothing: no END `knock` for it, and
+  TLS, the proofs and the password decide (the list of keys taken still
+  holds the rest: with no pairing `old` and pairing shut, the public key and
+  the pairing key are taken by nobody). Over TCP the same, by the TCP
+  connection's first frame. Through a relay never: the relay has every
+  relay key and may tag a packet again, so there a key says nothing of the
+  app, neither that it knocked wrong nor that it holds its own.
+- **Apps from before** (remote-v0.1.0, v0.1.1) offer no `"knock"`: they get no
+  KNOCK and go on knocking the old way, taken while their pairing is `old`.
+  Control Panel › Remote access shows such a pairing with "Update Zirah
+  Remote on <name>: it still knocks the old way".
+- **A secret lost on the Zirah**: a new one is made only for a pairing still
+  `old` whose file isn't there at all (a pairing from before 0.9.14); it
+  gets it at its next sign-in. A file that's there but can't be read is
+  never made again (it may read the next time, and its app may hold it):
+  none is given and the file is kept. A pairing that is `own` never gets a
+  new one (it would shut its app out for good) and stays `own` (never back
+  to the old way): without its secret its app gets no answer, the log says
+  so once ("…'s knock secret was lost on this computer; to connect it
+  again, forget it on this Zirah first, then pair it again", or "…can't be
+  read…"), and Control Panel › Remote access shows it under the app. Its
+  file not there at all: "<name> gets no answer: its knock secret is gone
+  from this Zirah. Forget it here first, then pair it again" (the status
+  says `knock` `lost`). Its file there but unreadable (it can't be opened,
+  or what's in it isn't a secret): "<name> gets no answer: this Zirah
+  can't read its knock secret right now. Restarting the Zirah may help; if
+  it doesn't, forget it here, then pair it again" (`knock` `unreadable`:
+  the file is kept, and once it reads the app connects as before, so
+  forgetting it first would lose a pairing that may come back). The status
+  never has the secret. A secret that can't be made (no randomness, a full
+  disk): the app is given none.
+- **Going back to 0.9.13, and forward again**: 0.9.13's security service
+  keeps each pairing as saved and changes it in place (what an app may do,
+  when it was used), so `"knock": "own"` stays; one it pairs again is a new
+  pairing, `old`. It never touches the secrets' files. Its line reads a
+  pairing with `"knock"` like any other, but knows the public knock alone:
+  an app holding its own gets no answer from a 0.9.13 Zirah, directly or
+  through the relay (which it gives the public relay key alone), until the
+  Zirah goes forward again; nothing is lost meanwhile. Forward again, each
+  pairing knocks as it did, with the same secret; one forgotten on 0.9.13
+  has its secret wiped when the service starts; one paired again there
+  with the same app keys (forgotten first or not) is a new pairing, `old`:
+  the secret kept for those keys from before isn't its pairing's (its file
+  has the `since` before), so it's overwritten and a new one made, which
+  its app takes at its next sign-in, the old way until it holds it. On the
+  app, zirahs.json saved by an app of 0.1.1 or older loses the secrets (it
+  drops what it doesn't know), so each is kept in knocks.json as well, with
+  its Zirah and when it was paired: taken back from there for that same
+  pairing, never for one paired again. The relay keys are made from the
+  secrets each time, never kept. Tests: tst_remotesecond knockAcross0913
+  (0.9.13's own code, tests/knock0913.h) and the app's store tests (0.1.1's
+  store, copied).
+- **What's left** (accepted): a first packet recorded on the way can be
+  sent again once the line has forgotten it (after a restart of the line,
+  an hour, or 30 minutes under a flood of new first packets: "The knock"
+  above); the Zirah then starts a handshake it can't
+  finish (it takes only paired apps' keys), and costs that much. No time
+  goes into the tag to stop it: an app with a wrong clock would be shut out.
+- **What's seen through a relay** (accepted for now): each of an app's
+  packets to the relay names its pairing's relay key by its 8-byte id, in
+  the clear, the same on every network and every day (before 0.9.14 one id
+  stood for all of a Zirah's apps, which already told a one-person Zirah's
+  flows apart from others). Someone on the path between the app and the
+  relay (a café's network, a provider) learns one device's relay flows by
+  it, and can link them across networks and days. The relay learns that
+  too, and which Zirah each flow is for, the app's address, and each
+  flow's times and sizes; never what's inside (sealed end to end) nor the
+  app's own key. A key for each day isn't the answer: an app with a wrong
+  clock would lose the relay without a clear reason, KEYS would hold too
+  few pairings for a Zirah many people use, and the id would still be the
+  same all day and linked by the relay across days. The better fix, for a
+  later version, is a change to the relay's protocol: an id sealed to the
+  relay (only the relay can read it, different in every flow), so nobody
+  on the path can link one flow to another.
+- What it doesn't change: the knock is a gate before the seal, never part
+  of it. A paired app, or someone holding one's secret, still meets TLS,
+  which takes paired apps' keys only, then the proofs and the password.
 
 ## Over TCP
 
@@ -229,18 +408,22 @@ relay that is taken over can drop or delay packets, learn who talks to
 which Zirah and when, and how much; never the picture, the input, the
 password or a private key. What it does learn: each Zirah's public
 Ed25519 key, when it links (its TLS key, which the relay checks against
-its list), and the relay knock keys (KEYS). Until each pairing has a
-knock secret of its own (a later version), the Zirah's public key is what its
-direct knock key is made from, so a relay that is taken over could knock
-on the Zirah's own port where that can be reached, as a paired app can:
-it still gets no further than TLS, which takes paired apps' keys only.
+its list), and the relay knock keys (KEYS). Each pairing's direct knock key
+is made from its own secret, never given to the relay ("A knock of its own"),
+so a relay that is taken over can't knock on the Zirah's own port; only
+while a pairing is left from before (its app not updated yet) is the
+public-key one taken there too, which the relay can work out, as anyone who
+ever saw this Zirah's public key can: then it gets no further than TLS, which
+takes paired apps' keys only.
 The relay's files never hold a Zirah's key (its list keeps their SHA-256).
 No pairing goes through a relay: pairing is where the app reaches the
 Zirah itself. (Its administrator's guide: src/remote/relay/README.md.)
 
-**The setting** (Control Panel › Sharing › Remote desktop › Relay, the
+**The setting** (Control Panel › Remote access › Relay, the
 administrator's password): the relay's address, `host` or `host:port`
-(port 443 unless said), and the relay's key in full: its Ed25519 public
+(port 443 unless said), for a name whether the relay is inside the
+office or on the internet ("Inside or outside, once", below), and the
+relay's key in full: its Ed25519 public
 key, 64 hex digits (`zirah-relay key` prints it). The full key, never a
 short print: the Zirah pins it, and nothing else is the relay. The page
 shows this Zirah's own key (64 hex, Copy), which the relay's administrator
@@ -303,11 +486,12 @@ within 10 s (a Zirah that reads none) ends the link.
 **The relay knock keys**: an app tags its packets through a relay with a
 relay knock key, never with a key that knocks on the Zirah directly, so
 the relay, which checks the tags, is never given one that does (though
-until then it can work the Zirah's out from its public key: see above). A relay
-knock key is `HKDF(salt "zirah-remote knock relay v1", ikm)`, expanded as
-the knock's keys (info `zirah-remote knock key`, 32 bytes). For now there
-is one, ikm the Zirah's Ed25519 public key; once each pairing has a secret
-of its own (a later version), one for each pairing, ikm its secret. An app's
+while a pairing from before is left it can work out the public-key one: see
+above). A relay knock key is `HKDF(salt "zirah-remote knock relay v1", ikm)`,
+expanded as the knock's keys (info `zirah-remote knock key`, 32 bytes): one
+for each pairing, ikm its knock secret, and while a pairing from before is
+left one more, ikm the Zirah's Ed25519 public key (at most 255 pairings' in
+a KEYS, with that one). An app's
 packets name the key they're tagged with by its id, the first 8 bytes of
 SHA-256("zirah-relay id v2" ‖ the Zirah's Ed25519 public key (32 bytes) ‖
 key), so the relay checks one tag for each. The id is bound to the Zirah:
@@ -318,11 +502,10 @@ key until each pairing has its own, or learn a pairing's) only gets an id of its
 which no app of the other's names: never the other's flows. Until a
 Zirah's KEYS has come, the relay makes no flows for it. An id another
 linked Zirah has already (two the same: 2^64 to one) isn't taken (and the
-relay logs it). For now a Zirah has the one key, so its id is the
-same for all its apps: the relay (and anyone watching apps' packets to
-it) can tell which packets go to the same Zirah, though not whose apps
-they are; with a key for each pairing, the id tells one pairing's from
-another's only. Each flow keeps its key, and its packets are checked with
+relay logs it). With a key for each pairing, the id tells one pairing's
+packets from another's, and the relay (and anyone watching apps' packets
+to it) can tell which packets are the same pairing's, though not whose;
+apps from before all name the one public-key id. Each flow keeps its key, and its packets are checked with
 that one alone. New KEYS without a flow's key: the flow is forgotten
 (GONE).
 
@@ -418,85 +601,94 @@ changes) and gives the addresses. The line's walls for this are the
 seal's spec `remote-line-relay`: `remote-line` and TCP to port 443,
 nowhere else; its firewall rules let it reach the relay's addresses and
 nothing more, in the app firewall (OpenSnitch's engine) and in the
-kernel's, whether the engine runs or not (its queue lets everything
-through when it stops):
+kernel's, as every line is ("Held in the firewall").
 
-- The shell starts the line through a relay in a scope of its own:
-  `systemd-run --user --scope --unit=zirah-remote-line-<6 digits>
-  --slice=app.slice -- zirah-seal remote-line-relay --` (systemd-run moves
-  itself into the scope, then becomes the seal, then the line: one
-  process). Its cgroup is
-  `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/zirah-remote-line-<n>.scope`,
-  level 5. The line itself can't leave it: its AppArmor profile only reads
-  /sys/fs/cgroup (and denies writing there, whatever a local addition
-  says), it has no systemd (the seal hides the person's bus and user
-  manager), and the seal's seccomp refuses clone3, so no
-  CLONE_INTO_CGROUP (a cgroup folder's fd would pass AppArmor and
-  Landlock by, and the person owns cgroup.procs there). Its sockets are
-  that cgroup's. (The person's own other programs could move it; that
-  takes a foothold outside it already.)
-- It calls `FenceRemoteLine(pid)` once the process has started, and keeps
-  `start` (and anything else for the line) until the answer: the line
-  opens no socket before `start`. The security service checks the pid is
-  the shell's own child, its person's, and in such a scope, then adds it
-  to /etc/nftables.conf's `remote_line` (type cgroupsv2). The set is never
-  emptied for that, or for anything else the service does: a scope in it
-  stays held (another line's, one stopping while the next starts). Any
-  other answer: the line is stopped, never started without it (and
-  started again in 5 s, as a line that stopped).
-- nft takes a cgroup's number when it's added, so a path must be there
-  then: the rule (`socket cgroupv2 level 5 @remote_line jump
-  remote_line_out`, in the output chain) is loaded at boot with the set
-  empty, and the scope is added each time a line starts (another scope,
-  another number). A scope gone leaves a number that matches nothing
-  (cgroup numbers aren't used again); nft can't name a gone cgroup to
-  take it out, so it stays until the firewall is loaded again.
-- `remote_line_out`: answers pass (`ct direction reply`: the reply side
-  of a connection that came in, as the input chain let it); everything
-  the line sends itself, new or not, only to `remote_line4` /
-  `remote_line6` (address . protocol . port). Not `ct state
-  established`: conntrack knows a flow by its addresses and ports, not
-  its socket, so a line binding a port another program's UDP flow just
-  left (resolved's to its DNS server, say) would pass by that one. The
-  service fills them while a relay is set, as the engine's rules say: the
-  relay's addresses at its UDP port and TCP 443 (where it's used, once
-  found), mDNS (224.0.0.251, ff02::fb, UDP 5353), and the line's own UDP
-  sockets on 127.0.0.1; nothing at all when Remote desktop is blocked in
-  Network Monitor (the link to the relay stops at once then too).
-  Everything else from the scope is dropped and counted. (What stays
-  reachable by design: mDNS on the network, the kernel's own IGMP/MLD for
-  the groups it joins, and answers to whoever reaches it first.) Without
-  a relay both are empty, and the line runs as before (no scope).
-- The firewall loaded again (`systemctl restart` or `reload nftables`,
-  `nft -f`) comes back with these sets empty. nftables.service says so
-  to the service (`FirewallLoaded`, root only; a drop-in
-  usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
-  start and after a reload), which adds back the scopes it fenced (still
-  there), where the line may go, and its other sets (open ports,
-  remote_web, tailnet, cast_peers) at once: for that moment the engine
-  alone holds the line. Loaded another way, by hand, the service's minute
-  check finds its scopes missing from `remote_line` and adds them back;
-  if it can't (the table gone), it stops each scope it couldn't hold
-  whole (cgroup.kill), and the line starts again only once it's held.
-  After the service itself started again (it keeps the scopes it fenced
-  in memory only), the scopes it looks for are also the person's
-  `zirah-remote-line-<6 digits>.scope` folders that hold the line's own
-  program (unsteered, as for its rules), 16 at most: an empty folder, or
-  one with only other programs, has nothing of the line to hold and is
-  left out, so such folders can't push the line's own past the 16.
-- The shell stops a line through a relay by its whole scope (cgroup.kill
-  in its folder, next to killing the line itself): when its fence fails,
-  when it's stopped, and when it ends, so nothing it may have started
-  outlives it.
-- The security service gone from the system bus (stopped, crashed,
-  starting again): nothing could hold the line again if the firewall were
-  loaded meanwhile, so the shell stops a line through a relay at once, its
-  whole scope, and starts it again, held, once the service is back (as a
-  line that stopped: an app in through it can't come back with its key,
-  which went with the line, so it signs in again with the password). A
-  line without a relay isn't held there and goes on.
-- `zirah-remote-line --check` runs outside it (by hand), so it needs no
-  loopback here.
+**The relay's addresses come from DNS**, as any name's do, and nothing
+there proves an answer (no DNSSEC asked). So whoever can answer for the
+name on the network the Zirah is on (its Wi-Fi, its DNS server, someone in
+between) can do two things, and only these:
+
+- *Keep the Zirah from its relay*: the line links to the addresses it was
+  given, and at a wrong one nothing has the relay's key, which the Zirah
+  pinned (it says `unreachable`, or `key-changed` when something answers
+  with another key). Nothing the line sends there is any use to anyone: it
+  is a TLS handshake that stops at the relay's key. Apps can still reach
+  the Zirah directly where they could.
+- *Widen the line's fence by the addresses it gave* (at the relay's UDP
+  port and TCP 443; 16 at most, with this computer's own left out), and
+  only by addresses of the kind set for the relay (below): the
+  service puts what it looked up and kept in `remote_line4` / `remote_line6`. For a
+  line as Zirah built it that is nothing more than the handshake above. It
+  matters only for a line that is already taken over (someone's code
+  running in it, past its seal): that one could then send what it holds
+  (the picture, say) to that one address at those two ports, as well as
+  to the relay's real addresses, the apps that reach it, and mDNS, where
+  it could already.
+
+That's accepted, with no change in what the Zirah does, because the pinned
+key is what decides who the relay is: a false answer never gets a line
+through to anyone who isn't the relay, or past its seal; and the widening
+is worth something only to someone who has both taken the line over and
+can answer this computer's lookups, which nearly always means being on the
+path to the relay's real addresses too, where the taken-over line could
+send the same. A relay given by its numbers (`203.0.113.5`, `[2001:db8::5]`)
+is never looked up, and the Remote access page says so under the address.
+
+**Inside or outside, once.** The administrator says, once, where the relay
+is set (Control Panel › Remote access › Relay), whether it is inside the
+office or on the internet; it is kept with the setting as `"where":
+"office" | "internet"`, exactly these words. A name's answers are then
+held to it, by one check (remote.cpp `RemoteAccess::relayKeeps(address,
+key, where)`, the kinds in linerules.h `addressKind`):
+
+- An office relay's name leads only to the office's own addresses: RFC
+  1918's (10/8, 172.16/12, 192.168/16), 100.64/10 (carrier-grade NAT's, as
+  VPNs use) and IPv6's unique local fc00::/7.
+- An internet relay's name leads only to public addresses: none of those,
+  and none kept back (192.0.0/24, 198.18/15, 240/4, fec0::/10; NAT64's
+  64:ff9b::/96 only for a public IPv4 address; never RFC 8215's local
+  64:ff9b:1::/48, which a local NAT64 can take anywhere). (Not known: which
+  public addresses are the office's own, as its IPv6 prefix on the wire
+  it's on.)
+- Neither ever to loopback, link-local, a group, nothing (`::`, 0/8) or
+  this computer's own addresses (looked at each time). IPv4 in IPv6
+  (`::ffff:`) is its IPv4 address.
+- Other answers are kept out of the line and the fence, and the status
+  says so: `relay.keptOut` is the kind they were (`office` or `internet`),
+  and the page says, say, "relay.example.com now points inside the office,
+  but this relay is set as on the internet, so those answers aren't used.
+  Ask your administrator." (the log says it once each time it starts).
+  With no answer of the right kind, the line has no address for the
+  relay, as for a name that has none.
+- A relay given by its numbers works either way: nothing is looked up,
+  and no `where` is kept for it.
+- When a name is first set, the page looks it up (as the service does:
+  resolved, over DNS alone), picks the kind when all answers are that one
+  (answers of both kinds pick nothing: it says so, and the administrator
+  picks), shows it, and saves it only when the administrator does. A name
+  set in 0.9.13 has no `where`: the first lookup that answers after the
+  update picks it only when all its answers are one kind; it is kept as
+  `"guessed": true` and logged, and the page shows "Check: inside the
+  office?" (or "on the internet?") until an administrator saves the relay.
+  A first lookup of both kinds decides nothing (one false answer inside
+  the office mustn't take the line there): it is kept as on the internet,
+  `"guessed": true, "mixed": true`, so only its answers on the internet
+  are used, and the page shows "Check: inside the office?" and says why,
+  until an administrator says. Later lookups never guess again.
+- In the security service's state.json, `remote.relay` stays as 0.9.13
+  keeps it, `{"host", "port", "key"}`, since 0.9.13's check takes no other
+  field and takes a relay with one for none at all. The where is in a
+  file of its own, root's, in the service's folder:
+  /var/lib/zirah-security/relay-where.json, `{"host", "key", "where",
+  "guessed"?, "mixed"?}` (no file for a relay by its numbers, or none),
+  used only while its `host` and `key` are the relay's. 0.9.13 writes
+  state.json again with only what it knows, but never this file, so going
+  back to 0.9.13 and forward again keeps the relay, its port, its key and
+  where an administrator said (or the guess), and a relay 0.9.13 set
+  meanwhile (another host or key) is guessed afresh (tests/remote0913.h
+  holds 0.9.13's check, from 8548c1f6, for tst_remotesecond's
+  `relayBackAndForth`). D-Bus (`SetRemoteRelay`) and the status say
+  `where`, `guessed` and `mixed` in the relay object itself, as above.
 
 The shell's messages for it:
 
@@ -507,11 +699,15 @@ The shell's messages for it:
 | `relay` | line → shell | `{"state": "linking"|"linked"|"refused"|"unreachable", "why": "", "via": "udp"|"tcp"|"", "address": "ip:port"|""}`, each time it changes: `linking` when it starts and after a drop; `linked` with `via` and the relay's `address` it's linked at; `refused` with `why`, `via` and `address`: `not-allowed` (this Zirah's key isn't on its list, or it was forgotten there), `key-changed` (something answered there with another key than the one given), `other-version`, `full`; `unreachable` when nothing answered on any address, over UDP or TCP (the relay off, its ports closed, or the key given not its key) |
 
 The security service's: `RemoteDoor()` gets `relay` as in `start`;
-`SetRemoteRelay(json)` (`{"host", "port", "key"}` or `{}` to remove: the
-administrator's password to set, none to remove) from Control Panel; the
-status JSON's `desktop` gets `relay` `{"host", "port", "key", "state",
-"why", "via"}` (state from the shell's `RemoteDoorState`, which gets
-`relay` as the line said) and `ownKey` (this Zirah's Ed25519 key, 64 hex).
+`SetRemoteRelay(json)` (`{"host", "port", "key", "where"}` or `{}` to
+remove: the administrator's password to set, none to remove; `where`
+needed for a name, and a guess it ends) from Control Panel; the
+status JSON's `desktop` gets `relay` `{"host", "port", "key", "where",
+"guessed", "mixed", "keptOut", "state", "why", "via"}` (state from the shell's `RemoteDoorState`, which gets
+`relay` as the line said) and `ownKey` (this Zirah's Ed25519 public key,
+64 hex: while remote desktop is on, the line's, only to the one who
+turned it on; while it's off, the caller's own, once made, as a relay is
+often set up first).
 
 **The app** learns the relay from HELLO_BACK's `relay` (`"host:port"`, only
 when the Zirah has one: none said, none kept), each time it reaches the
@@ -535,9 +731,214 @@ the Zirah's. "This connection" says "through the relay
 (relay.example.com)"; when neither answered, it says the relay didn't
 answer either, or doesn't carry this Zirah.
 
+## Held in the firewall
+
+The line is what strangers reach first, so the kernel's firewall holds it
+as well as its seal and the app firewall, with a relay or without (since
+0.9.14; before, only a line through a relay was): the app firewall's
+engine lets everything through when it stops (its queue has bypass), and
+OpenSnitch's rules aren't Zirah's. The rules are in a table of the
+security service's own, `inet zirah_line` (src/securityd/linerules.h), not
+/etc/nftables.conf's: the set `remote_line` (type cgroupsv2), the sets
+`remote_line4` / `remote_line6` (address . protocol . port), the chain
+`remote_line_out`, and the base chain `output` (filter hook at priority
+filter, policy accept) that jumps to it. Its drop holds whatever another
+table's chains accept.
+
+- **The service's own table.** It has the kernel's flags `owner` and
+  `persist` (Linux 6.9 and later; Debian 13's is 6.12): only the netlink
+  socket that owns it may change it, so `flush ruleset` (nftables.conf's
+  first line, so every load of the firewall: `systemctl restart` or
+  `reload nftables`, `nft -f /etc/nftables.conf`) leaves it whole, and
+  `nft` by hand, root's too, gets "Operation not permitted" for any
+  change to it (reading it works). The service writes to it through one
+  libnftables context that it keeps for its whole life (libnftables.so.1,
+  the nftables package's own library, opened at run time), each write led
+  by `add table inet zirah_line { flags owner, persist; }`: a no-op while
+  it owns the table, taking it again when it has no owner. When the
+  service stops, `persist` keeps the table, its rules and its sets as
+  they were, with no owner; the first thing it does when it starts, before
+  anything slower, is take it again and make it as Zirah has it in one go
+  (the sets made if they aren't there, their elements kept; both chains'
+  rules written again), so a line held before the restart stays held
+  through it. While it has no owner, root can change it or take it away
+  (`flush ruleset` then does); "The service gone" below is why no line
+  runs then.
+
+- **Its scope.** The shell starts every line in a scope of its own:
+  `systemd-run --user --scope --unit=zirah-remote-line-<6 digits>
+  --slice=app.slice -- zirah-seal <spec> --`, the spec `remote-line`, or
+  `remote-line-relay` while a relay is set ("Through a relay"; systemd-run
+  moves itself into the scope, then becomes the seal, then the line: one
+  process). Its cgroup is
+  `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/zirah-remote-line-<n>.scope`,
+  level 5. The line itself can't leave it: its AppArmor profile only reads
+  /sys/fs/cgroup (and denies writing there, whatever a local addition
+  says), it has no systemd (the seal hides the person's bus and user
+  manager), and the seal's seccomp refuses clone3, so no
+  CLONE_INTO_CGROUP (a cgroup folder's fd would pass AppArmor and
+  Landlock by, and the person owns cgroup.procs there). Its sockets are
+  that cgroup's. (The person's own other programs could move it; that
+  takes a foothold outside it already.)
+- **Held before it starts.** The shell calls `FenceRemoteLine(pid)` once
+  the process has started, and keeps `start` (and anything else for the
+  line) until the answer: the line opens no socket before `start`. The
+  security service checks the pid is the shell's own child, its person's,
+  and in such a scope; checks its table is its own and as Zirah has it
+  (below); then adds the scope to `remote_line`. The set is never
+  emptied for that, or for anything else the service does: a scope in it
+  stays held (another line's, one stopping while the next starts). Any
+  other answer: the line is stopped, never started without it, and
+  started again in 5 s, as a line that stopped. It fails closed: a line
+  that can't be held doesn't run.
+- **Why it's off.** After 5 starts in 10 minutes its line isn't started
+  again (the shell's `linestops`, remoterelay.h): remote desktop is
+  stopped, still turned on, until Try again in Remote access (the shell's
+  `org.zirah.Shell.TryRemoteDesktopAgain` on the session bus, from its own
+  person's Control Panel: 5 more starts, and no password, as nothing else
+  changes) or until it's turned off and on. A line sent away for the
+  security service, or started again for another relay, didn't stop by
+  itself and isn't counted. The shell says so in `RemoteDoorState`
+  (`stopped`, told again when the security service comes back) and why in
+  its `trouble`, and Remote access shows it in the Remote
+  desktop card with what to do: `user-manager` when systemd-run ended
+  (status 1) before the line was held, as it does when it can't reach the
+  person's own service manager (log out and back in); `firewall` when the
+  security service wouldn't hold it (restart the computer);
+  `firewall-library` when it couldn't, as the firewall's library
+  (libnftables) couldn't be loaded (restart the computer);
+  `service-away` while the security service is away (below: it starts
+  again by itself; over once it's back); else `stopped-often`. Stopped,
+  the last reason is kept while it's one of the first three. It's cleared
+  when the line is ready, on Try again, and when remote desktop is turned
+  on.
+- **nft takes a cgroup's number when it's added**, so a path must be
+  there then: the rule (`socket cgroupv2 level 5 @remote_line jump
+  remote_line_out`, in the output chain) is made with the set empty, and
+  the scope is added each time a line starts (another scope, another
+  number). A scope gone leaves a number that matches nothing (cgroup
+  numbers aren't used again); nft can't name a gone cgroup to take it
+  out, so it stays until the table is made again from nothing (after a
+  restart of the computer). Whether a
+  scope is in the set, the service asks the kernel by its path (`nft get
+  element inet zirah_line remote_line { "<path>" }`, which nft turns into the
+  number the same way), never by reading how `nft -j` prints the set's
+  elements.
+- **`remote_line_out`**: answers pass (`ct direction reply`: the reply side
+  of a connection that came in, as the input chain let it); everything
+  the line sends itself, new or not, only to `remote_line4` /
+  `remote_line6`. Not `ct state established`: conntrack knows a flow by
+  its addresses and ports, not its socket, so a line binding a port
+  another program's UDP flow just left (resolved's to its DNS server,
+  say) would pass by that one. The service fills them as the engine's
+  rules say: mDNS (224.0.0.251, ff02::fb, UDP 5353; its library answers
+  to the group, never one to one), the line's own UDP sockets on
+  127.0.0.1 (its mDNS library's wake-ups), and while a relay is used, the
+  relay's addresses at its UDP port and TCP 443; nothing at all when
+  Remote desktop is blocked in Network Monitor (the link to the relay
+  stops at once then too). Everything else from the scope is dropped and
+  counted. Without a relay that's all a line needs: it never starts a
+  connection of its own (its seal lets it connect over TCP nowhere).
+  (What stays reachable by design: mDNS on the network, the kernel's own
+  IGMP/MLD for the groups it joins, and answers to whoever reaches it
+  first.)
+- **The rules as Zirah has them.** A set holds nothing without the rules
+  that use it, so before it holds a line, and at each look (below), the
+  service takes its table (refused when another program owns it: no line
+  is held then, and the ones it holds are stopped), reads `nft list chain
+  inet zirah_line output` and `… remote_line_out` (the text: `nft -j`
+  leaves the jump's `level` out) and compares them, counters aside, with
+  its own: the output chain a filter hook at priority filter, policy
+  accept, with the jump as its only rule, and remote_line_out's four
+  rules exactly. Anything else (only possible while it had no owner: a
+  rule put before the jump or in the chain, the jump gone or at another
+  level, drop made accept) is made as Zirah has it again in one go (from
+  nothing, with the line's scopes and where it may go, when a set there
+  has another type); if that fails, no new line is held (`firewall`),
+  and the lines it holds are stopped (cgroup.kill in each scope's folder).
+- **Loaded again.** Loading the firewall again (`systemctl restart` or
+  `reload nftables`, `nft -f /etc/nftables.conf`) makes a new inet zirah
+  with every set empty, and nftables.conf's `flush ruleset` takes
+  OpenSnitch's tables away too, until its engine finds them gone and puts
+  them back; the line's table stays as it is, so the line is held all
+  through it. The service fills inet zirah's sets again (open ports,
+  remote_web, tailnet, cast_peers, Network Monitor's block): through
+  nftables.service it's told (`FirewallLoaded`, root only; a drop-in
+  usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
+  start and after a reload). By hand, the kernel tells it: it listens to
+  nfnetlink's nftables group, and a change to inet zirah (the table made
+  or gone, a chain or rule put in or taken out, a set gone) or something
+  of inet zirah_line gone (the table, a chain, a rule, a set, or a scope
+  taken out of `remote_line`, which the service never does itself) is
+  looked at 50 ms later; its own writes to the sets aren't looked at, nor
+  other tables' changes. A look finds a new inet zirah by its handle and
+  fills its sets again, then looks at the line's table as above and that
+  each scope is in `remote_line`; a scope missing is added back, and what
+  it can't hold whole is stopped (cgroup.kill). Filling again never looks
+  again, so it can't start itself over. Each minute the service looks the
+  same way too, in case the kernel's messages were missed (too many at
+  once counts as a change; the look runs all the same if it couldn't
+  listen). Loading the firewall takes root.
+- **The service starting again** keeps the scopes it fenced in memory
+  only, so it looks once at once when it starts (the firewall may have
+  been loaded while it was gone), and the scopes it looks for are also the
+  person's `zirah-remote-line-<6 digits>.scope` folders that hold the
+  line's own program (unsteered, as for its rules), 16 at most: an empty
+  folder, or one with only other programs, has nothing of the line to
+  hold and is left out, so such folders can't push the line's own past
+  the 16.
+- **The service gone** from the system bus (stopped, crashed, starting
+  again): its table has no owner then, so root could change it or take it
+  away (a load of the firewall then does). So no line runs meanwhile,
+  direct or through a relay: the shell lets every line go at once ("The
+  security service starting again" in "Coming back": the sessions in come
+  back by themselves once it's back, with no password), its whole scope
+  stopped if it isn't gone in 3 s. The service's own unit does the same
+  whatever the shell does (it may be gone too, and a line may not heed
+  SIGTERM): its `ExecStopPost=`, `zirah-remote-lines-stop`, which runs
+  after a crash or a kill too, waits as long for the lines' scopes
+  (`zirah-remote-line-<6 digits>.scope` in each person's app.slice) to go,
+  then stops all of each one still there (`cgroup.kill`), before systemd
+  starts the service again. The shell starts the next line, held, once the
+  service is back and has made its table again (the first thing it does
+  when it starts; no line starts before it answers). Meanwhile Remote
+  access says why (`trouble` `service-away`, "waits for the security
+  service"; the same words when it can't reach the service at all). If the
+  service stays away (it keeps crashing, or it failed), the line stays
+  stopped; after 30 s the shell also shuts the door (its kept sessions end
+  as when it's turned off), and opens it again when the service is back
+  and says it's on.
+- **When the service starts again** (each time, the sessions in a line come
+  back by themselves, in about 9 s: the line lingers 2 s for its END, the
+  shell starts the next one 5 s after, and the apps try every 1, 2, 3, then
+  5 s):
+  - a crash or a kill (the out-of-memory killer too): systemd starts it
+    again (`Restart=on-failure`, 100 ms later), up to 5 times in 10 s;
+    past that it stays failed until the computer restarts or someone
+    presses Task Manager's "Try again…";
+  - `systemctl restart zirah-securityd` by hand, or Task Manager's Restart
+    on it (it can be restarted there, never stopped; both take the
+    administrator's password);
+  - `systemctl stop` (it isn't started again by itself then; the next D-Bus
+    call for it does not start it either, as it has no D-Bus activation:
+    the computer's restart, or `systemctl start`, does);
+  - the system's D-Bus broker starting again (the name goes, as for a stop);
+  - not an update: Zirah's updates (a new image, or a security rebuild) take
+    effect when the computer restarts, where the service starts after the
+    firewall and before anyone can sign in, so before any line; an add-on
+    that joins the running system starts again only the units its catalog
+    entry names, and none names this service;
+  - not the firewall's own start or reload (nftables.service), nor
+    OpenSnitch's.
+- The shell stops a line by its whole scope (cgroup.kill in its folder,
+  next to killing the line itself): when its fence fails, when it's
+  stopped, and when it ends, so nothing it may have started outlives it.
+- `zirah-remote-line --check` runs outside it (by hand), so it needs no
+  loopback here.
+
 ## Pairing
 
-1. On the Zirah: Control Panel › Sharing › Pair an app (polkit). Six numbers
+1. On the Zirah: Control Panel › Remote access › Pair an app (polkit). Six numbers
    show for 5 minutes on the shell's card at the top right (not in Control
    Panel). They work once, and 3 wrong tries spend them.
 2. The app connects with the pairing knock. Its key is new, so the Zirah
@@ -564,7 +965,7 @@ WAITING. Then GO.
 
 After the password, six numbers from an authenticator app on the person's
 phone (W10, the board "A second step at sign-in", picked 31 Dec). Off until
-the owner sets it up in Control Panel › Sharing › Remote desktop.
+the owner sets it up in Control Panel › Remote access › Remote desktop.
 
 - **The numbers.** RFC 6238 TOTP: HMAC-SHA-1, 6 digits, 30 s, what every
   authenticator app reads from an `otpauth://totp/Zirah:<account>@<computer>`
@@ -640,7 +1041,8 @@ comes back with its come-back key instead (measured 31 Dec: a 30 s drop,
 back 13.6 s after the line was).
 
 - **Offers.** HELLO and HELLO_BACK carry `"offers"`, `wire::OFFERS`
-  (`["come-back", "second-step", "view", "screens"]`, "Control stream"). The
+  (`["come-back", "second-step", "view", "screens", "service-away"]`,
+  "Control stream"). The
   come-back is used only when both sides offer it, so an older app or Zirah
   goes on as in 0.9.12: no key, no come-back.
 - **The key.** When an app that offered it is let in (`live`), the shell makes
@@ -665,7 +1067,40 @@ back 13.6 s after the line was).
   the session at the Zirah goes on as it was, and the top bar says "Coming
   back for …", with End. Anything else (the app left with BYE or a clean
   close, Stop, turned off, the shell or the line restarting) ends it for good
-  and voids the key.
+  and voids the key, but for the one below.
+- **The security service starting again.** Every line, direct or through
+  a relay, is let go while the security service is away ("Held in the
+  firewall": "The service gone"), and the sessions in it come back as after
+  a drop. The shell marks the live
+  sessions whose apps hold a key, and those kept already for theirs to come
+  back, and stops the line with SIGTERM: a
+  thread of the line's own hears it (`sigwait`; it's blocked in all the
+  others), and only one its parent sent by `kill()` (the kernel's sender,
+  `SI_USER`: one sent by `rt_sigqueueinfo` can say any sender) is this
+  cause; any other SIGTERM is `off`, as it always was. The line tells each app `END {"why": "service-away"}` if its HELLO offered
+  `service-away`, or closes its connection at once with no word (code 0,
+  no reason) if it didn't, gives them 2 s to read it, and goes (the shell
+  kills it and its scope if it's still there after 3 s). From the
+  `service-away` on, that line takes no new connection: it doesn't answer
+  one at all (`Incoming::ignore`), so an app coming back at once (through
+  the relay, the old line is still the one linked there for those 2 s)
+  keeps trying until the next line is there, instead of being let in here
+  and ended as this line goes. Any connection still there as it goes is
+  closed with no word, not `off`, and a `COME_BACK` that reached the shell
+  all the same (one in flight as the line was sent away) isn't taken over:
+  the shell closes it with no word and keeps the session for the next line
+  (an app that came back here would have lost its session as this line
+  went, and then needed the password). When the line has gone, only the marked
+  sessions are kept (State::Away, under ids of the shell's own, as the next
+  line's start again at `remote-1`), each for what's left of its
+  `comeBack` time; every other session ends as when a line stops. The next
+  line starts once the service is back, and the apps come back to it with
+  their keys, no password. An app that offers `service-away` reads that END
+  as a dropped line, and says it calmly: "Reconnecting…", nothing to type
+  (words::away), not the page's "The line dropped"; one that doesn't (0.1.1, 0.1.0) reads the close with
+  no word as `lost`, so 0.1.1 comes back too, and 0.1.0, which can't, says
+  the line was lost. Only this cause keeps sessions across a line's start
+  again.
 - **Coming back.** The app makes new connections to the same Zirah (where it
   was, then where it was saved, then this network), each one sealed, knocked
   and proved as any other, every 1, 2, 3, then 5 s, and at once when its
@@ -747,12 +1182,253 @@ picked 31 Dec).
 - **The 24-hour test**, on both chips, before zirah.org says "for work": a
   moving picture, typing every few seconds, and a dropped line every 4 hours.
 
+## Rules
+
+A company sets once what Zirah Remote lets across, sees who used what, and
+takes a lost laptop off every Zirah at once (the board W9, picked 31 Dec:
+"A, all as recommended"). Nothing changes for an owner who sets nothing:
+the rules start as Zirah Remote was.
+
+**The rules**, kept by the security service (its saved file's `work`):
+
+| rule | what | from the start |
+|---|---|---|
+| `printing` | printing on the app's computer ("Printing on people's own computers") | `true` |
+| `filesFrom` | files from the Zirah to the app's computer: Files › Send to ("Files from the Zirah to people's computers") | `true` |
+| `filesTo` | files dropped on the app's window ("Files to the Zirah") | `true` |
+| `copyFrom` | copying from the Zirah, text and pictures ("Copy from the Zirah") | `true` |
+| `copyTo` | copying to the Zirah, text and pictures ("Copy to the Zirah") | `true` |
+| `sound` | the Zirah's sound on the app's computer | `true` |
+| `microphone` | the app's microphone (still off until asked, each time) | `true` |
+| `comeBack` | seconds a dropped session is kept, 120 to 28800 | `600` |
+| `endAfter` | seconds after sign-in a session ends, 0 (never) or 3600 to 86400 | `0` |
+| `adminPairs` | pairing asks an administrator's password; `false`: the person signed in pairs with their own | `true` |
+| `logTo` | `""` (the log stays in Security Center) or the company's syslog server, `host[:port]`, port 6514 unless given | `""` |
+
+Files and copying go each way on their own (the board A13, decided 1 Jan:
+"I want users on the server not to print sensitive documents on their own
+computer, this should be admin controlled"): the same on one-person Zirahs,
+all on from the start. `remoterules::desksDefaults()` is the Zirah for desks'
+start (W8): printing and files from the Zirah off, the rest on. The names
+`clipboard` and `files` (0.9.14 before A13) are read as both ways, never
+failing open (the review's L8; `remoterules::withOldNames`): `clipboard` as
+`copyFrom` and `copyTo`, `files` as `filesFrom` and `filesTo`, in a
+company's file and in this Zirah's saved rules alike; with a way's own name
+there too, off wins; one that isn't true or false refuses the file (saved,
+it's read as off). The page never sets them.
+
+Control Panel › Remote access › Remote desktop shows them (RemoteRules.qml:
+"To people's own computers" and "To the Zirah", a switch's line saying "Off ·
+an administrator turns it back on" or "Set by your company", whoever turned
+it off) and changes them with
+`SetRemoteRules(json)`: one or more names and their
+values. A name that isn't a rule, a value of the wrong kind or out of range,
+or a rule the company's file sets is refused, with why, and nothing changes.
+What each change needs (polkit; the review's L5):
+
+| change | action | default |
+|---|---|---|
+| less: a part off, administrators pairing | `org.zirah.security.remote-off` | `yes` for the active session: turning something off is anyone's at the computer |
+| shorter: `comeBack` shorter or `endAfter` sooner (with or without a part off) | `org.zirah.security.remote-shorter` | `auth_self_keep`: it ends sessions kept for other people |
+| more: a part on, longer, later or never, the person signed in pairing, any change to `logTo` (decided 31 Dec: the log is the company's), the company's key | `org.zirah.security.remote-rules` | `auth_admin_keep` |
+
+Someone this computer is lent to (Lend it safely, `lend::isLentUid`, uids
+59000–59099) changes none of them, nor the company's key: refused before
+polkit. The JSON is 4096 bytes at most and the key 1024, refused before
+anything else; the rules are read before polkit only to know which to ask,
+and read again once it answers: a change that became more meanwhile is
+refused ("The rules were changed meanwhile; this needs an administrator."),
+one that became shorter, "…; this needs your password.". The company's key
+is checked only after polkit said yes. `adminPairs` off,
+`OpenRemotePairing` asks `org.zirah.security.remote-pair` (auth_self)
+instead of `remote`, decided again after polkit too.
+
+The status's `desktop.rules`: the rules in force, with `own` (this Zirah's
+own), `set` (the names the company's file sets), `off` (the parts off, as the
+line names them: `clipboard` for both copy ways, or `copy-from` / `copy-to`
+for one; `send` for `filesFrom`; `files` for `filesTo`; `print`; `sound`;
+`mic`), `company` (below) and `log` (`{state: off | connecting |
+up | down | none, why, held, dropped, address, addresses}`).
+
+**At both ends, twice.** The shell hands the line `off` in `start` and
+`rules` when it changes. The line's HELLO_BACK `"desk"` leaves out what's
+off, and its `"off"` says which; what the app and the line agree is what
+both do, less those. The shell, at its end, takes no part that's off even
+if the line said it (`remoteparts.h` allowed), doesn't start the clipboard,
+the file keeper, the printer or Send to, or the sound helper for one that's
+off, and holds the microphone off. The clipboard, which older apps use
+without a desk name, is dropped by the line both ways, and the shell's
+RemoteClip isn't started, when both copy ways are off; one way off, the line
+drops that way (`copy-from`: CLIPBOARD and pictures to the app; `copy-to`:
+the app's CLIPBOARD, pictures and CLIP to the Zirah), RemoteClip takes no
+copy the other way (`start`/`turnOff` with the ways; one it doesn't know:
+neither way; copies made here waiting to go are dropped when copying from
+here goes off; `remoteparts::ClipWays`, the review's L9), and the app's end
+sends none (`Session::copy_to`, `copy_from`) and keeps none that came
+(`FromZirah::drop_waiting`, the review's L6). Each connection keeps the
+parts off at its let-in and each turned off since, never fewer
+(`remoteparts::offFor`): the shell starts its work parts by the stricter of
+those and the rules now. The Zirah's word on a picture copied from the app
+(CLIP_SET) goes with copying to the Zirah, not from it (the review's M1). With copying to the Zirah off, typed
+text (TEXT) is what typing gives, not a paste by another road (the review's L7): 32 letters a
+piece at most (Unicode's, so an input method's phrase in Chinese, a Hindi or
+Arabic word fits), 16 letters a second after a burst of 32.
+
+**Turned off while someone is in** (decided 31 Dec): off acts at once, for
+what's already going too (the review's M1). The shell stops that part for
+every live session (`RemoteClip`, `RemoteFiles`, `RemoteSound`, or holds the
+microphone off; `RemotePrint::limit` drops the queued pages or files of that
+kind, each answered `off`, and stops the one going between two pieces). The
+line keeps each connection's parts turned off (its `Cut`) in its list of
+connections and turns them off there itself when the shell's `rules` comes,
+never through a queue that could be full: a file or pages going back to the
+app stop at the next piece, the stream reset and the shell told `off`; a
+file dropped on the window stops (its stream stopped, the file dropped); a
+copy waiting to go is dropped. It drops what still comes of it (sound:
+`to_screen::SOUND [0]`) and tells each app TURNED_OFF `{"off": [the parts
+newly off]}`; the app stops them too
+(`Session::has`, `copy_from`, `copy_to`) and its page says which ("Stopped:
+this was turned off on the Zirah." when something was going; "Turned off on
+the Zirah from now on: …"), with a row under the connection's details
+("… (on the Zirah: only its administrator can turn it back on)"). Pages or
+a file that went whole stay in the door's list until the app's word, and
+the stream is reset if the part is turned off before it (the review's L5).
+If the app then says it had it whole after all (the reset came within a
+round trip of its last bytes, and an app that takes them at once had kept
+them), the door passes that on, and the company's log says what happened:
+"Sent a file to …: all of it had arrived when files from this Zirah were
+turned off", or the same for pages (re-review low 3). The same words go when
+the stream wasn't reset, because the app had all of it already, and its word
+came after the part was turned off. When the rules turn off the last of a
+connection's two parts (printing, Send to), what's queued never goes, but
+the shell still waits for the word on one sent whole (10 minutes at most, or
+until the connection ends). The app drops pages waiting for Print…
+when printing goes off, and stops the file coming when Send to does. An older app (remote-v0.1.0, v0.1.1) skips the kind
+and finds the parts gone. Turned on again, a part is for connections from
+then: those in keep it off until they connect again. The log says each.
+
+**The log.** Zirah Remote's lines in Security Center go, as they are, to the
+company's syslog server too while `logTo` is set, each with what it's about
+(its MSGID): `in` (who, which computer, from where and how, the key exchange),
+`out` (and how long), `dropped`, `refused`, `parts` (what the session works
+with, and what the rules turned off in it), `files` (how many dropped on the window, their size), `send`, `print`
+(pages, when the PDF says them plainly, and the size), `clipboard` (how many
+copies each way, text and pictures, and their size: every 5 minutes while
+they go, "so far", and at the session's end), `mic` (on, off), `rules`
+(changed, taken, refused), `pairing`, `paired`, `forgot`, `desktop`,
+`relay`, `second-step`, `may`. Never what went across: no file's name, no
+page's title, nothing copied. Remote login's lines (OpenSSH) aren't Zirah
+Remote's and don't go. "Remote desktop turned on" goes without the network's
+name ("only on the network it was turned on for"); Security Center's line
+keeps it.
+
+The door's kinds (from the shell, `RemoteDoorLogAs`) are `in` to `mic`
+above, and `door`: a kind the shell gives that isn't one of those, the
+security service's own too, becomes `door`. An app's own name and system are
+in quotes (“…”) in every line, the shell's and the security service's, so
+words an app chose for itself can't pass for the log's. Refused tries and
+microphone changes: four a minute of each, then one line of the security
+service's, "6 more refused tries in the same minute". Security Center keeps
+Remote access's last 150 lines apart from the last 200 of everything else.
+
+Each line is RFC 5424, `<PRI>1 TIMESTAMP HOST zirah-remote - MSGID SD BOM MSG`,
+facility authpriv: notice (85), or warning (84) for refused, wrong and too
+many; 2048 bytes at most. SD, which program the line is from, RFC 5424's
+`origin`: `[origin software="zirah-shell"]` for the door's lines,
+`[origin software="zirah-securityd"]` for the security service's own. It goes over TLS 1.2 or later (RFC 5425, octet
+counting), with Qt's TLS and this computer's certificate authorities, the
+server's certificate checked for `logTo`'s name. While the server can't be
+reached, the lines wait in memory, 1000 at most, the oldest dropped first,
+and a line says how many were dropped before the next ones go. A line the
+sender had but hadn't written when the connection went is sent again: after
+a drop a line can come twice, none is lost below the 1000.
+
+**The sender** (decided 31 Dec, "B"): `zirah-remote-logsend`, a program of
+its own, since the security service can't reach the network
+(`RestrictAddressFamilies=AF_UNIX AF_NETLINK`). Its feed is
+`zirah-remote-logsend.socket`, `ListenSequentialPacket=/run/zirah-remote-logsend.sock`,
+root's, mode 0600, `Accept=no`: only root can connect, and the sender
+(`DynamicUser`, started by the socket) takes one connection and keeps it
+only if `SO_PEERCRED` says uid 0 and that process's `/proc/<pid>/cgroup` is
+`0::/system.slice/zirah-securityd.service`; any other it closes. The feed is
+that one connection: no other program can put a line in it, take one out,
+or read one. The security service sends `to {"host", "port", "addresses"}`
+and `line {"n", "msg"}`; the sender answers `up {"address"}`, `sent {"n"}`
+(that line and those before it all given to the network: Qt's
+`bytesToWrite` of them and its `encryptedBytesToWrite` both 0) and `down
+{"why"}` (`refused`, `time`, `closed`, `certificate`, `tls`, `unreachable`).
+Lines waiting and none of them going out for 60 s: `time`, and the next
+address. Anything else from the sender, or a packet that isn't its word and
+a JSON object, and the security service closes the feed; it reads at most 64
+packets each time the feed wakes it. It stops once its feed
+closes, or after 30 s without one. The security service looks the name up
+itself (as the relay's), every 10 minutes while it's set, a minute after a
+failure, and the sender connects only to those addresses, with the name for
+TLS. Walls: its unit has `IPAddressDeny=any`, and the security service sets
+`IPAddressAllow=` to those addresses (systemd's `SetUnitProperties`, for
+the running unit; refused, it stays denied and is asked again a minute
+later); OpenSnitch's `000-zirah-audit-log-to` lets only the sender's path
+reach those addresses and that port over TCP, only while `logTo` is set, and
+`060-zirah-audit-log-others` refuses the sender anything else, always.
+
+**The company's file**, for many Zirahs at once (decided 31 Dec: what this
+Zirah knows is taken). In `/etc/zirah/remote/`, root's and nobody else's to
+change (the folder too; links aren't followed):
+
+- `company.pub`: the company's Ed25519 public key, 64 hex digits (or PEM);
+  a weak key is refused. Control Panel sets it (`SetRemoteCompanyKey(key)`,
+  `""` takes it away; `remote-rules`), or the company's tools copy it.
+- `rules.json`: `{"company": "…", "serial": n, "rules": {…}, "forget": […]}`,
+  256 KB at most. `company`, its name as the page shows it (1 to 80
+  letters); `serial`, a whole number from 1, higher each time; `rules`, any
+  of the rules above; `forget`, apps to forget on every Zirah, each its
+  Ed25519 key (64 hex) or the first 8 bytes of that key's SHA-256 (16 hex),
+  10000 at most.
+- `rules.json.sig`: the Ed25519 signature of `rules.json`'s bytes, 64 bytes.
+
+The security service looks each tick (the files' device, inode, size, times,
+mode and owner). It takes the file when its signature is the key's, it
+parses, and its serial is higher than the highest it took with that key (a
+key's highest is kept with the file's SHA-256: the same serial and the same
+bytes is nothing new; the same serial with other bytes is refused, `reused`).
+Of `rules`, what this Zirah knows, with the right kind of value, is taken;
+names it doesn't know (there or beside `rules`) are left out, and shown on
+the page and in the log. A wrong kind of value, or a broken file, is refused
+whole. A refused file (`bad-key`, `no-signature`, `bad-signature`, `broken`,
+`older`, `reused`) leaves the rules taken before in force while their key
+is still `company.pub`'s; the page and the log say why. `rules.json` or
+`company.pub` taken away, the company's rules stop and this Zirah's own are
+in force again. The file taken is kept (key, bytes, signature) and checked
+again at start. This Zirah's own rules, the serials seen and the file taken
+are kept in `/var/lib/zirah-security/remote-work.json`, beside `state.json`,
+which keeps only what 0.9.13 keeps of it: going back to 0.9.13 and forward
+again loses none of them (0.9.13 never opens the file). A `remote-work.json`
+that's there but can't be read, or isn't a JSON object, is moved aside to
+`remote-work.json.damaged` (the last one only; nothing writes over it).
+This Zirah's own rules are then all off: every part, only administrators
+pairing, no log server. The serials seen are forgotten, so the company's
+next signed file is taken. This stays until an administrator sets the
+rules again. The page and the log say so, with where the file is kept. No
+`remote-work.json` at all is a first start, as before. A change to the
+rules is made only once it's written there. When it can't be, the call
+fails ("The rules couldn't be saved, so nothing changed.") and the rules in
+force stay as they were. An app on `forget` is forgotten when the file is taken (its
+session ends as any forgotten app's) and refused at the door after
+("Your company's rules don't let this app connect."). A rule the file sets
+is greyed on the page, "Set by your company", and can't be changed there.
+
+`zirah-remote-rules` makes and checks the file, with OpenSSL: `new-key DIR`
+(`company.key`, PEM, 0600, and `company.pub`), `sign KEY rules.json`
+(checks it, writes `rules.json.sig`), `check rules.json [company.pub]`. It
+runs with umask 077: a folder it makes is 0700, and the private key is
+0600 from the moment it's made.
+
 ## Control stream (app ↔ Zirah)
 
 One bidirectional stream, opened by the app. Framing: u32 big-endian length,
 kind, body.
 
-App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
+App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM · `0x16` KNOCK_GOT `{}` ·
 `0x20` SIGN_IN · `0x26` COME_BACK `{"key", "leave"}` · `0x28` COME_BACK_GOT `{}` · `0x29` CODE `{"code"}` · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
 (i32 x, i32 y, in the Zirah's screen pixels) · `0x32` BUTTON (u8 1 left,
 2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
@@ -765,11 +1441,13 @@ whose HELLO_BACK offers `"view"`) · `0x44` SHOW `{"feeds": [screen, …]}`
 · `0x3c` SEND_GOT.
 
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
-`0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
+`0x14` PAIR_DONE · `0x15` KNOCK `{"secret"}` · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x25` COME_BACK_KEY `{"key", "seconds"}` · `0x27` COME_BACK_RESULT
-`{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x45` SCREENS (if it
+`{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x2b` TURNED_OFF
+`{"off": [part…]}` ("Rules") · `0x45` SCREENS (if it
 offers `"screens"`; an older app skips it) · `0x60` SCREEN · `0x61` STATS ·
+`0x62` POINTER_LOOK (to an app that offered `"pointer"`: "One pointer") ·
 `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET ·
 `0x38` MIC · `0x39` CLIP_SET · `0x3a` FILE_GOT. Of STATS the app's line keeps
 only its numbers, by name (`kbps`, `sentKbps`, `gotKbps`, `rttMs`, `tripMs`,
@@ -782,7 +1460,10 @@ for both (`wire::OFFERS`): `"come-back"` and `"second-step"` ("Coming
 back", "A second step") are used only when both ends offer them; the app
 sends VIEW (`"view"`, "The app's window") and SHOW (`"screens"`: with
 SCREENS and the feed byte, "Several screens") only to a Zirah that offered
-them. An older app (remote-v0.1.0) offers none of them and an older Zirah
+them; the Zirah leaves its pointer out of the pictures and sends
+POINTER_LOOK only to an app that offered `"pointer"` ("One pointer"), and
+gives KNOCK only to an app that offered `"knock"` ("A knock of its own"). An
+older app (remote-v0.1.0, 0.1.1) offers none of them and an older Zirah
 none, so both go on as before. What's for work has a list of its own,
 `"desk"` ("For work").
 
@@ -801,6 +1482,14 @@ app's side of the handshake has finished (TLS 1.3): it comes back as a
 crypto close, alert 42, 46, 48 or 49, which the app takes as `not-paired`.
 
 ## The picture
+
+H.264 at the screen's own size (even: an odd width or height loses its last
+column or row), its crop in the stream, so a decoder gives exactly the
+screen's pixels, drawn 1:1 with the exact tiles. Before 0.9.14 the Zirah
+sent it rounded up to whole 16-pixel blocks with no crop (1080 rows as
+1088), and an app drawing all of it squeezed the video up to 8 rows above
+the tiles; an app from 0.9.14 on draws only the screen's part of a picture
+less than 16 pixels bigger than the screen.
 
 Frames go as QUIC datagrams, sealed like everything else. Each datagram has
 an 18-byte header (`line/src/fec.rs`), then a fragment of the frame or a
@@ -864,19 +1553,70 @@ The Zirah follows the delay (`line/src/rate.rs`):
   queue is going down, and not while more gets through than 1.3 times the
   speed: that queue isn't one the speed made (what QUIC had before a cut,
   or someone else's traffic), and slowing more wouldn't empty it sooner.
+  When everything sent got through and well under the speed was sent (under
+  70%), the queue is the frames' own time on the line: it slows to 70% of
+  the speed instead (smaller frames), never below 85% of what got through.
+  The speed at a cut is remembered for 60 s.
 - Not while the screen is still: below a tenth of the speed sent, a long
   trip isn't a queue of ours (a dozing Wi-Fi radio) and what got through
   says nothing about the line, so the speed holds.
-- Otherwise every 250 ms (and 1 s after a cut) it goes up by 8% while what
-  gets through keeps up (70% of the speed).
+- Otherwise (1 s after a cut) it goes up. By a quarter, every 90 ms or
+  more, while the screen waits for the speed (the screen's program had a
+  frame held back, or said its frames were as big as the encoder's speed
+  lets them be, FRAME's bit 1, for 0.2 s), the trip is the line's own to within max(8 ms, an eighth of
+  it), 40% of the speed or more got through in the last 0.3 s, and the
+  speed is under half the one remembered at a cut: on a fast line it finds
+  its speed in a second or two (1 Jan 2027: 3.8 Mbit/s a session had kept
+  for minutes went to 24 in 2 s). By 8% every 250 ms while what gets
+  through keeps up (70% of the speed), or while the screen waits and either
+  40% got through or the speed is under 90% of the remembered one.
+  (An encoder sizes each frame at the speed's share of the frames a second
+  it was opened for, so a screen with fewer frames sends only a share of
+  the speed: what got through alone never said the line could carry more.
+  The screen's program says it, each window against its own share and the
+  speed its encoder works at: NVIDIA's and the chip's take a new one only
+  now and then, below, and make frames of three quarters of it on average.
+  It doesn't say it while that encoder is at under half its share, so the
+  speed waits for the encoder, and each time the encoder takes it, it can
+  go twice as high.)
+- Not up, and a queue after all, when what was handed to QUIC waits there:
+  QUIC's own congestion control sends less than the speed (a line that
+  drops what goes over its speed, where the trip stays short because
+  nothing waiting in QUIC is on the line yet). Over 40 ms of the speed
+  waiting there, it doesn't go up; over 150 ms for 0.3 s, and not going
+  down, it slows as for any queue. The screen gets no credit while more
+  than max(96 KiB, 0.3 s of the speed) waits (before 0.9.14: 3 MiB, seconds
+  on a slow line).
 - Above 12% loss in 5 s (with 100 fragments or more, while sending) it
   slows by 8%, at most every 0.5 s.
 
+Not every loss is the network's. The door's UDP socket and each of the
+app's ask for 4 MiB to receive and to send (from 0.9.14, as the relay
+already did; one that already has as much keeps it), so that packets that
+come while the program waits for the processor aren't dropped by the
+system: Linux's 208 KiB held only about a hundred of them (2 Jan 2027, a
+loaded test machine: RcvbufErrors). Linux gives at most
+`net.core.rmem_max` / `wmem_max`, which Zirah raises to 4 MiB
+(`/usr/lib/sysctl.d/60-zirah-remote.conf`; it reserves nothing). What the
+system gave is said once, on stderr (on Linux at the journal's debug level).
+
 A new speed reaches the encoder when it moved by 4% or more. The software
-encoder takes it at once. The chip's (VA-API) has to be made again for it,
-which costs a key frame: that's done only when the speed is off by more
-than 1.5 times or under 0.7 times, at most every 3 s, and that key frame
+encoder takes it at once. NVIDIA's (NVENC, with the NVIDIA add-on, 0.9.14)
+takes it only with a key frame, and the chip's (VA-API) has to be made
+again for it, which costs one too: either is done only when the speed is
+off by more than 1.5 times or under 0.7 times, NVIDIA's at most every
+1.5 s, the chip's every 3 s (checked at each frame, so a speed the line
+said while it waited is taken when its turn comes), and that key frame
 carries only what changed on screen, so the exact tiles the app has stay.
+An encoder that fails mid-session (a card reset, a driver gone wrong) gives
+way to the next one, from a whole picture: NVIDIA's, the chip's, x264; one
+that failed to open twice, or failed mid-session, isn't tried again. A
+window left with none open (none opened at a new speed, or after a
+failure) has one made again, as with a failure at most once a second, so
+its picture never stands still for good. The encoder is NVIDIA's where there's an NVIDIA card (any
+program may use it, the person's choice of 31 Dec 2026), else the chip's,
+else x264 on the processor at 30 frames a second at most;
+`zirah-remote-desktop --encoders` says which and why.
 
 Speed stays between 150 and 40,000 kbit/s and starts at 2,500. The screen's
 program makes a frame only when it has credit. The line gives credit from a
@@ -945,6 +1685,76 @@ theirs and the app doesn't scale the picture at all.
   make one at the old size; until 31 Dec 2026 that waited up to a second).
 - When someone here types the password, or the last one leaves, the twins
   go: this computer's own screens never changed.
+
+## One pointer
+
+From 0.9.14 (1 Jan 2027: "why do I see two cursors… other software like
+Citrix has a single cursor"). Before, the pictures had the Zirah's pointer
+drawn in them and the app's window had this computer's own over it: two,
+the drawn one a round trip behind. Now, as Citrix and other remote desktops
+do it, there is one: this computer's own pointer, in the Zirah's shape.
+
+- **Who.** In "see and use", with an app that offered `"pointer"` (GO's
+  second byte to the screen's program). See only, and an older app, keep
+  the pointer drawn in the pictures, as before (see only: the person at the
+  Zirah moves it).
+- **Its shape.** The compositor's capture plugin says each screen's pointer
+  picture, its size and its hot spot (`src/capture/zirah-pointer-v1.xml`,
+  `pointer.cpp`), to the screen's program alone (the gate, `gate.cpp`):
+  wlroots 0.18 has no protocol for it. It looks every 30 ms while the
+  screen's program watches (nothing runs otherwise), reads the picture back
+  only when it changed (its texture, size or hot spot, or the app whose
+  pointer it is drew it again: an animated one, at most every 100 ms) and
+  every 250 ms (a texture made again at the same address), and sends it
+  when its pixels differ, with the screen's scale. One it can't read (too
+  big, or the graphics won't) goes as its size alone. The screen's program
+  takes the pictures without the pointer (wlr-screencopy `overlay_cursor`
+  0) and sends POINTER_LOOK for each window whose screen's pointer changed.
+  Every session's screen program watches, saying whether its app shows the
+  pointer as its own (`leave_out` 1) or not (2: a vote to keep it in the
+  pictures, with no events and nothing read back, so a see-only session
+  costs the compositor nothing). A twin turned off and on again (Wayfire
+  makes its output anew) is hooked again.
+- **Where it can't be left out.** A screen whose pointer isn't on a plane
+  of its own has it painted into each frame. The covered screen's twins are
+  such screens, seen only from here: the plugin leaves the pointer out of
+  each of their frames while a screen's program whose app shows it watches,
+  and none whose app doesn't (see only, an older app) watches that twin
+  too. It's marked not visible after the frame's windows are drawn
+  (Wayfire's OVERLAY hook) and visible again when the frame is committed
+  (the output's precommit), so wlroots still tells the app whose pointer it
+  is that each frame was shown (X11 and animated pointers go on). A screen
+  someone at the Zirah looks at keeps it, and its pictures have it:
+  `drawn`, and the app shows none of its own over the picture (`drawn` 0
+  again only after half a second without it: another program's capture
+  that asks for the pointer has it painted in while that lasts).
+- **Moved by someone else.** When the Zirah's pointer isn't where the app
+  put it (3 of its pixels off, 250 ms after the app's last move: someone at
+  the Zirah, or an app there, moved it), `elsewhere` says where, and the app
+  draws the shape there over the picture, until its own pointer moves the
+  Zirah's again (`here`). Before the app's first move it's shown where it is.
+- **POINTER_LOOK** (`wire.rs` 0x62, not JSON; `media.rs` `pointer_look`
+  checks it, the door and the app both): u8 feed, u8 what, then
+  - 0 `none`: no pointer on that screen, or the app under it hid it: none over the picture;
+  - 1 `shape`: u16 width, u16 height (on the Zirah's screen, in its pixels,
+    1–512), u16 hot spot x, y (inside it), u16 the screen's scale in 120ths
+    (60–960), then a PNG (RGBA, at most 48 KiB) or nothing (too big to
+    send, or not read there: this computer's own arrow);
+  - 2 `drawn`: the pictures have it, none over the picture;
+  - 3 `elsewhere`: u16 x, y, the hot spot's place in the screen's pixels;
+  - 4 `here`.
+- **In the app** (`live.js`): the shape becomes the picture's CSS cursor,
+  at its size in the picture but never smaller than on the Zirah's own
+  screen (its pixels over the Zirah's scale: a 1920-wide screen in a
+  window 1040 wide would otherwise have a 13-point arrow), at most 128
+  points (WebKit's limit), drawn for this screen's scale (`image-set`), its
+  hot spot where the Zirah's is. A window of another screen has its own;
+  one opened in full screen gets the pointer as last said for it (main.rs
+  keeps each window's last shape and place till its page is there).
+- **Moving it.** The Zirah's pointer counts as the app's again (`here`)
+  only when the app's move reached the compositor (a screen whose place in
+  the desktop isn't known yet moves nothing, and the two would otherwise
+  take turns).
 
 ## Several screens
 
@@ -1385,7 +2195,26 @@ each on the control stream `0x3a` FILE_GOT `{"n", "ok", "why"}` (why when not
 ok: `room` (it keeps 1 GiB and 2 % of the disk free), `big`, `many`,
 `locked`, `off`, `short`, `error`), and stops the stream when it won't take
 it (code 3; 1: too many streams open, 2: not well made). A Zirah that has
-no keeper for the connection says `off`.
+no keeper for the connection says `off`. The app's `send_file` ends
+`Err("refused")` when the Zirah stopped the stream, and then waits a moment
+for FILE_GOT's why (files.rs).
+
+**Tested every way.** `zirah-remote-line --check`'s `rules_every_way`
+(check.rs) sends real data down every way the rules stop, the app's own
+checks skipped as a changed app's would be (`Session::skip_own_checks`;
+`PROBE_RAW=1` in the probe): the control CLIPBOARD, long text, CLIP pictures
+both ways, print and send STARTs and DATA from the start and mid-way, a drop,
+the older apps' CLIPBOARD and a come-back, for each rule (`desk::RULED`, so a
+new part without a row fails) and for files both ways off; each stopped way
+must be stopped with the contract's word, every other way must go. A
+picture from the app is 3 MB on a stream of the check's own, so the app's
+end sees whether the door stopped it or read it all, and one more is sent
+half before the rules change and half after, which only the desk's own gate
+can hold. It fails both ways with the fixes taken out, and with either
+picture gate taken out (the door's fails the copy-to and clipboard rows'
+pictures from the start, coming back and mid-way; the desk's, the same rows'
+picture sent across the change). `send_waits` there tries the Send-to
+waits on a clock 60 times shorter.
 
 **Where they're written.** The line never writes a file: it relays one file
 at a time to the file keeper, `zirah-remote-files`, which the shell starts
@@ -1487,10 +2316,46 @@ gets `.txt` after its name), never in place of one there ("name (2).txt"),
 marked as from elsewhere as the system marks downloads (a Mac's quarantine,
 Windows' Zone.Identifier ZoneId=3; a file that can't be marked isn't kept:
 `error`; Linux, where the file system takes it, `user.xdg.origin.url`
-`zirah-remote://<Zirah>/`). A file goes straight in while the app's window
-has the keys and the person did something in it in the last 30 s; else the
-app's card asks first, Accept or Decline, while it comes (Decline, or no
-answer within 9 minutes of its end: `stopped`). Only the person's own
+`zirah-remote://<Zirah>/`). As the person chose for that Zirah.
+
+**Files and pages from this Zirah** (the app's own choice for each paired
+Zirah, under the Zirah's rules; the board A13, layer 2): Ask, Always or
+Never, on the Zirah's card in Your Zirahs and in the connection's details,
+kept with the pairing (zirahs.json `fromZirah`; none kept, or one it doesn't
+know, is Ask; pairing again starts at Ask). A Never is also in never.json,
+which an older app never opens: it writes zirahs.json back without
+`fromZirah`, so after going back to it and forward again Never is still
+Never, and Always is Ask. A change acts at once, and a
+connection that comes back after its line dropped keeps it.
+- **Ask**: every file waits for the card's Accept or Decline before any of
+  it is read, even while the window is in use: nothing of it is on this
+  computer's disk until Accept (the review's L3; decided 2 Jan, A). The
+  Zirah waits `carry::back::SEND_WAIT` (10 minutes) for it: the door for
+  room for each piece of a file sent (pages: `PRINT_STALL`, 2 minutes, as
+  before: they're read as they come), the shell for each piece and for the
+  word after its end (`kSendWaitMs` in remoteprint.cpp, the same number; a
+  test in carry.rs reads it). The card waits a tenth less (Decline, or no
+  answer within 9 minutes: `stopped`, the stream stopped). What a crash
+  leaves of a file being read (`.zirah-remote-<n>-<stamp>.part` in
+  Downloads, a name only the app makes, untouched for an hour, the
+  person's own; never a folder or a link) goes when the app starts. Pages wait for Print… as
+  always; Never, or printing turned off on the Zirah, while pages come:
+  they stop at the next piece, and pages spooled whole meanwhile aren't
+  kept (`stopped`, `off`; the review's L1).
+- **Always**: files go straight into Downloads (one at a time, the room
+  check and the mark as ever); pages still wait for Print…. Chosen while a
+  file waits for Accept, it's taken.
+- **Never**: the app's HELLO leaves `print` and `send` out of its `desk` for
+  that Zirah (`desk::app_never_back`, `app_offer_to`), so it has no "On
+  <computer>" printer and no Send to for it; chosen while connected, what
+  comes is refused (`stopped`), the file coming stops and the pages waiting
+  go, and the next connection doesn't offer them.
+Where the Zirah's rules keep them off (its `off` when it was last reached,
+zirahs.json `rulesOff`), the note says "Turned off on this Zirah. Only its
+administrator can turn it back on." for both (then Ask and Always are
+greyed; Never never is: it's the person's own), or says which for one.
+zirahs.json's changes are made one at a time (`Store::change`), each write
+under a temp name of its own (the review's L2). Only the person's own
 regular files (no folder, device or pipe; a link chosen is the file it
 points to; 16 GiB at most each, 1000 at once). The shell's notification says
 how it went.

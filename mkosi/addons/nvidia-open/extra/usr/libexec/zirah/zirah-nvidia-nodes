@@ -11,7 +11,12 @@
 #
 # Made: /dev/nvidiactl, /dev/nvidia-modeset and /dev/nvidiaN for each card
 # (its number from the driver), owned and with the rights the driver's
-# settings give (/proc/driver/nvidia/params). Not CUDA's /dev/nvidia-uvm.
+# settings give (/proc/driver/nvidia/params). And CUDA's /dev/nvidia-uvm and
+# /dev/nvidia-uvm-tools, loading its memory module (0.9.14: any program may
+# use the card, the person's choice of 31 Dec 2026, and CUDA starts only with
+# them; Zirah Remote's screen program makes its pictures there, through CUDA,
+# and its walls refuse nvidia-modprobe as well). The AI engine's unit still
+# lets in no CUDA file (zirah-ai-engine-gpu.service.d/zirah-nvidia.conf).
 # nvidia-modprobe leaves files that are already right as they are. Then
 # /run/zirah-nvidia/ready, which zirah-aid looks for before it gives the AI
 # engine NVIDIA's Vulkan driver (its own /dev is private; without the files
@@ -27,6 +32,7 @@ mp=/usr/bin/nvidia-modprobe
 [ -x "$mp" ] || exit 0
 "$mp" -c 255 || exit 0
 "$mp" -m || true
+"$mp" -u -c 0 || true
 cards=0
 for f in /proc/driver/nvidia/gpus/*/information; do
     [ -r "$f" ] || continue

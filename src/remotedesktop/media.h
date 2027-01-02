@@ -29,6 +29,14 @@ constexpr uint8_t kSound = 0x26;       // one Opus packet (20 ms) of the Zirah's
 constexpr uint8_t kMicState = 0x27;    // JSON {"on", "why"}: the app's microphone here, now
 constexpr uint8_t kClipOut = 0x28;     // u8 what (1 text, 2 PNG), then a copy made here: for pictures (text goes as kClipboard)
 constexpr uint8_t kClipSet = 0x29;     // u32 n, u8 ok: this clipboard holds the app's copy n now
+// The pointer over a window's picture, for an app that shows it as its own
+// (GO's second byte; CONTRACT.md "One pointer"): u8 feed, u8 what, then
+//   0 none: no pointer on that screen (or the app under it hid it)
+//   1 its shape: u16 width, u16 height, u16 hot spot x, y (the screen's pixels), PNG (RGBA; none: the app's own arrow)
+//   2 drawn: the pictures have it drawn in (the app shows none of its own)
+//   3 elsewhere: u16 x, y (the screen's pixels): not where the app put it (someone here, or an app here, moved it)
+//   4 here: where the app put it again
+constexpr uint8_t kPointerLook = 0x2a;
 // From the line
 constexpr uint8_t kLayout = 0x0a;      // JSON {"layout", "variant"}: type with the app computer's layout (for work)
 constexpr uint8_t kText = 0x0b;        // UTF-8: text an input method composed there, for the shell to type
@@ -47,7 +55,7 @@ constexpr uint8_t kPointer = 0x21;     // i32 x, i32 y [, u8 feed]
 constexpr uint8_t kButton = 0x22;      // u8 1 left, 2 middle, 3 right, 8 back, 9 forward; u8 down
 constexpr uint8_t kWheel = 0x23;       // i16 dx, i16 dy, 120ths of a notch
 constexpr uint8_t kClipboardIn = 0x24;  // text the app copied (on the control stream: keys after it wait for it)
-constexpr uint8_t kGo = 0x30;          // u8: 1 see and use, 0 see only
+constexpr uint8_t kGo = 0x30;          // u8: 1 see and use, 0 see only [, u8 1: the app shows the pointer as its own (kPointerLook)]
 constexpr uint8_t kStop = 0x31;
 
 // A message, at most: a key frame, or a 16 MiB picture copied with what goes

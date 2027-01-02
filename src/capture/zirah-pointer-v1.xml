@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="zirah_pointer_v1">
+  <copyright>
+    SPDX-License-Identifier: GPL-3.0-or-later
+  </copyright>
+
+  <description summary="the pointer's picture, for Zirah Remote">
+    One pointer on the other computer (1 Jan 2027). Zirah Remote's screen
+    program leaves the pointer out of its pictures of the screen
+    (wlr-screencopy with overlay_cursor 0) and sends the pointer's shape to
+    the app on the other computer, which shows it as that computer's own
+    pointer: it moves with the person's hand at once, in the shape the app
+    under it asked for (the I-beam over text, arrows at a window's edge),
+    and it's gone where an app hides it. wlroots 0.18 has no protocol for
+    the pointer's picture (ext-image-copy-capture came with 0.19), so the
+    zirah-capture plugin reads it from the screen's own pointer image.
+
+    Offered to Zirah Remote's screen program only, when the shell started it
+    (gate.cpp): it sees the pointer in its captures anyway.
+  </description>
+
+  <interface name="zirah_pointer_manager_v1" version="1">
+    <description summary="watch the pointer"/>
+
+    <request name="get_pointer">
+      <description summary="the pointer on one output">
+        Shapes and places of the pointer on this output from now on. The
+        first event comes at once: a shape if the pointer is on it, else
+        hidden.
+
+        leave_out 1: the other computer shows the pointer as its own, so
+        on the covered screen's twins the pointer is left out of the
+        frames (while no watcher of that twin asks 0 or 2: one whose other
+        computer shows the pictures' own). 0: nothing is left out. 2: as 0,
+        and no events come (the pointer only kept in the pictures: nothing
+        is read).
+      </description>
+      <arg name="id" type="new_id" interface="zirah_pointer_v1"/>
+      <arg name="output" type="object" interface="wl_output"/>
+      <arg name="leave_out" type="uint"/>
+    </request>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the manager (pointers made stay)"/>
+    </request>
+  </interface>
+
+  <interface name="zirah_pointer_v1" version="1">
+    <description summary="the pointer on one output"/>
+
+    <event name="shape">
+      <description summary="the pointer's picture">
+        The pointer's picture, width × height pixels of ARGB8888 with the
+        colours premultiplied by alpha, rows of width * 4 bytes, in the file
+        (a sealed memfd: map it read-only, then close it). On the output it
+        takes size_width × size_height of the output's pixels (as captures
+        of the output have them), its hot spot at hotspot_x, hotspot_y of
+        that size; scale is the output's, in 120ths (240: 2×). Sent when the
+        pointer comes onto this output and when its picture changes (while
+        it keeps changing, at most every 100 ms). Width and height 0 (an
+        empty file): a pointer whose picture can't be read, so the other
+        computer shows an arrow of its own at that size.
+      </description>
+      <arg name="pixels" type="fd"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="size_width" type="uint"/>
+      <arg name="size_height" type="uint"/>
+      <arg name="hotspot_x" type="int"/>
+      <arg name="hotspot_y" type="int"/>
+      <arg name="scale" type="uint"/>
+    </event>
+
+    <event name="hidden">
+      <description summary="no pointer on this output">
+        The pointer left this output, or the app under it hid it. The next
+        shape event shows it again.
+      </description>
+    </event>
+
+    <event name="drawn">
+      <description summary="whether its pictures have the pointer in them">
+        1: the output's pictures have the pointer drawn into them whatever a
+        capture asks (a screen someone here looks at, whose pointer isn't on
+        a plane of its own), so the other computer mustn't show one of its
+        own too. 0: a capture that asks for no pointer gets none; on the
+        covered screen's twins, which only Zirah Remote sees, the plugin
+        leaves the pointer out of each frame (see leave_out). Sent before
+        the first shape and when it changes (to 0 only once it has been 0
+        for half a second: another program's capture that asks for the
+        pointer has it painted in while it lasts).
+      </description>
+      <arg name="in_pictures" type="uint"/>
+    </event>
+
+    <event name="position">
+      <description summary="where the hot spot is">
+        The hot spot's place on this output, in its pixels, when it moved
+        (at most every 30 ms). Only while the pointer is on this output.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </event>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop watching"/>
+    </request>
+  </interface>
+</protocol>

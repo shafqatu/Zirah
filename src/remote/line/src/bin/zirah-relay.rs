@@ -22,7 +22,7 @@ use zirah_remote::relay::zirah_id;
 const USAGE: &str = "zirah-relay: a relay for Zirah Remote, run by the company itself
 
   zirah-relay run               the relay (systemctl enable --now zirah-relay)
-  zirah-relay key               its key: give it to each Zirah (Control Panel > Sharing > Reach it through)
+  zirah-relay key               its key: give it to each Zirah (Control Panel > Remote access > Reach it through)
   zirah-relay allow KEY [NAME]  take the Zirah with that key (its Control Panel shows it)
   zirah-relay forget KEY        no longer take it (its key, or its id as list shows it)
   zirah-relay list              the Zirahs it takes
@@ -65,10 +65,10 @@ fn main() {
             println!("{}", hex(&i.ed25519));
         }
         ["allow", key] | ["allow", key, _] => {
-            let k = unhex32(&key.trim().to_ascii_lowercase()).unwrap_or_else(|| fail("a Zirah's key is 64 hex digits (Control Panel > Sharing > Reach it through shows it)"));
+            let k = unhex32(&key.trim().to_ascii_lowercase()).unwrap_or_else(|| fail("a Zirah's key is 64 hex digits (Control Panel > Remote access > Reach it through shows it)"));
             // (one anyone can sign for: never a Zirah's)
             if weak_ed25519(&k) {
-                fail("that's no Zirah's key: one anyone could sign for (check it in Control Panel > Sharing > Reach it through)");
+                fail("that's no Zirah's key: one anyone could sign for (check it in Control Panel > Remote access > Reach it through)");
             }
             let name = setup::plain(args.get(2).map(String::as_str).unwrap_or(""));
             let mut list = setup::load_allowed(&c.allow_file).unwrap_or_else(|e| fail(e));

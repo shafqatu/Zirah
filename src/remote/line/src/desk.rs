@@ -45,6 +45,102 @@ pub const SEND: &str = "send";
 /// What this line can do, on either end
 pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC, PICTURES, FILES, PRINT, SEND];
 
+/// The text clipboard, both ways (CLIPBOARD): every app has it from protocol 1,
+/// so it's never in "desk"; only the Zirah's rules name it (with it off, so
+/// are "pictures")
+pub const CLIPBOARD: &str = "clipboard";
+/// Copying one way only, as the Zirah's rules may turn it off (the board
+/// A13): from the Zirah to the app (text and pictures), or from the app to
+/// the Zirah. Both off is CLIPBOARD off, as apps before 0.9.14 know it
+pub const COPY_FROM: &str = "copy-from";
+pub const COPY_TO: &str = "copy-to";
+
+/// What the Zirah's rules may turn off (CONTRACT.md "Rules"), by these names:
+/// the shell says which ("off" in start and rules), HELLO_BACK names them
+/// ("off") and leaves them out of "desk", and a connection already live
+/// loses one at once (TURNED_OFF)
+pub const RULED: &[&str] = &[CLIPBOARD, COPY_FROM, COPY_TO, FILES, SEND, PRINT, SOUND, MIC];
+
+/// Whether `what` is off by a list of RULED's names: copying both ways is
+/// the clipboard (and its pictures), one way is that way or the clipboard
+pub fn off_in(list: &[String], what: &str) -> bool {
+    let has = |n: &str| list.iter().any(|o| o == n);
+    match what {
+        CLIPBOARD | PICTURES => has(CLIPBOARD) || (has(COPY_FROM) && has(COPY_TO)),
+        COPY_FROM | COPY_TO => has(what) || has(CLIPBOARD),
+        _ => has(what),
+    }
+}
+
+/// The Zirah's rules' list as the shell (or a Zirah, to the app) said it: the
+/// names of RULED only, each once, in RULED's order
+pub fn ruled(theirs: &serde_json::Value) -> Vec<String> {
+    let said: Vec<&str> = theirs.as_array().map(|a| a.iter().take(32).filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    RULED.iter().filter(|r| said.contains(r)).map(|r| r.to_string()).collect()
+}
+
+/// What this Zirah offers with some parts turned off: OFFER without them
+/// ("clipboard" off takes "pictures" too)
+pub fn offer_without(off: &[String]) -> Vec<&'static str> {
+    OFFER.iter().copied().filter(|w| !off_in(off, w)).collect()
+}
+
+/// The parts turned off during a connection (the Zirah's rules changed):
+/// one for each connection from the moment it comes, kept with it in the
+/// door's list and turned off there directly as the rules change (never
+/// through a queue that may be full), and shared with the tasks that carry
+/// copies, files and pages, which each hear the change (`until_off`): a part
+/// turned off stops at once everywhere, even while one of them waits
+#[derive(Clone, Debug)]
+pub struct Cut(std::sync::Arc<(std::sync::RwLock<Vec<String>>, tokio::sync::watch::Sender<u32>)>);
+
+impl Default for Cut {
+    fn default() -> Self {
+        Cut(std::sync::Arc::new((std::sync::RwLock::new(Vec::new()), tokio::sync::watch::channel(0).0)))
+    }
+}
+
+impl Cut {
+    pub fn off(&self, what: &str) -> bool {
+        off_in(&self.0 .0.read().unwrap_or_else(|e| e.into_inner()), what)
+    }
+    /// These off too (RULED's names only): the ones that weren't before.
+    /// Everyone waiting on the change hears it
+    pub fn add(&self, names: &[String]) -> Vec<String> {
+        let newly = {
+            let mut list = self.0 .0.write().unwrap_or_else(|e| e.into_inner());
+            let mut newly = Vec::new();
+            for n in names {
+                if RULED.contains(&n.as_str()) && !list.contains(n) {
+                    list.push(n.clone());
+                    newly.push(n.clone());
+                }
+            }
+            newly
+        };
+        if !newly.is_empty() {
+            self.0 .1.send_modify(|g| *g = g.wrapping_add(1));
+        }
+        newly
+    }
+    pub fn names(&self) -> Vec<String> {
+        self.0 .0.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+    /// Hears each change from now on (a change is never lost: the latest is kept)
+    pub fn watch(&self) -> tokio::sync::watch::Receiver<u32> {
+        self.0 .1.subscribe()
+    }
+    /// Comes once `what` is off (at once if it is already)
+    pub async fn until_off(&self, what: &str) {
+        let mut changes = self.watch();
+        while !self.off(what) {
+            if changes.changed().await.is_err() {
+                return std::future::pending().await;
+            }
+        }
+    }
+}
+
 static APP_SOUND: AtomicBool = AtomicBool::new(false);
 static APP_MIC: AtomicBool = AtomicBool::new(false);
 
@@ -58,6 +154,36 @@ pub fn app_can(sound: bool, mic: bool) {
 /// What the app's end offers in HELLO: everything but what its page can't
 pub fn app_offer() -> Vec<&'static str> {
     offer_for(APP_SOUND.load(Ordering::Relaxed), APP_MIC.load(Ordering::Relaxed))
+}
+
+/// Paired Zirahs (their key ids) the person takes no files or pages from:
+/// "Never" on that Zirah's card in the app (the board A13, the app's own
+/// layer under the Zirah's rules). Print and Send to aren't offered them
+static NEVER_BACK: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// The app's end: which paired Zirahs it takes no files or pages from (at
+/// most 4096, each a key id)
+pub fn app_never_back(ids: Vec<String>) {
+    *NEVER_BACK.lock().unwrap_or_else(|e| e.into_inner()) = ids.into_iter().take(4096).collect();
+}
+
+static OFFER_NONE: AtomicBool = AtomicBool::new(false);
+
+/// For test tools only (the whole-line check): this end offers no part for
+/// work, as an app from before "desk" did, which has the clipboard all the same
+#[doc(hidden)]
+pub fn app_offer_none(on: bool) {
+    OFFER_NONE.store(on, Ordering::Relaxed);
+}
+
+/// What the app's end offers in HELLO to the Zirah with this key id (none
+/// while pairing): app_offer, without print and send for one it takes none from
+pub fn app_offer_to(id: Option<&str>) -> Vec<&'static str> {
+    if OFFER_NONE.load(Ordering::Relaxed) {
+        return Vec::new();
+    }
+    let never = id.is_some_and(|id| NEVER_BACK.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|n| n == id));
+    app_offer().into_iter().filter(|w| !never || (*w != PRINT && *w != SEND)).collect()
 }
 
 fn offer_for(sound: bool, mic: bool) -> Vec<&'static str> {
@@ -155,10 +281,14 @@ impl Bucket {
         }
     }
     pub fn take(&mut self, now: Instant) -> bool {
+        self.take_n(now, 1.0)
+    }
+    /// So many at once, or none
+    pub fn take_n(&mut self, now: Instant, n: f64) -> bool {
         self.left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
         self.at = now;
-        if self.left >= 1.0 {
-            self.left -= 1.0;
+        if self.left >= n {
+            self.left -= n;
             true
         } else {
             false
@@ -166,12 +296,22 @@ impl Bucket {
     }
 }
 
+/// With the clipboard turned off by the Zirah's rules, typed text is what
+/// typing gives, not a paste by another road (review L7): each piece at most
+/// so many letters (an input method's longest phrase fits: Chinese commits a
+/// few words at a time, Hindi and Arabic a word), and letters at most at a
+/// fast typist's pace, with a short burst for a phrase
+pub const MOST_TYPED: usize = 32;
+const TYPED_PER_SEC: f64 = 16.0;
+
 /// The Zirah's side, one connection: from the app to the screen's program
 /// and back. Each message's own checks are here, so door.rs only routes.
 pub struct Desk {
     agreed: Agreed,
     using: bool,
     text: Bucket,
+    /// Letters typed, counted only while the clipboard is off (MOST_TYPED)
+    typed: Bucket,
     layout: Bucket,
     ask: Bucket,
     mic: Bucket,
@@ -179,22 +319,84 @@ pub struct Desk {
     /// The microphone was asked on and not off since, or the Zirah said it's
     /// on: only then does an off go (once), so offs can't flood the shell
     mic_wanted: bool,
+    /// What the Zirah's rules turned off since (desk.rs RULED), shared with
+    /// the streams that carry those parts
+    cut: Cut,
+    /// Of those, what the app was told (TURNED_OFF), so each is said once
+    told: Vec<String>,
 }
 
 impl Desk {
     /// `using`: see and use (the shell's word); see only takes none of these
     pub fn new(agreed: Agreed, using: bool) -> Self {
+        Self::with_cut(agreed, using, Cut::default())
+    }
+
+    /// With the connection's own Cut (the door's list keeps it, and turns
+    /// parts off in it as the rules change)
+    pub fn with_cut(agreed: Agreed, using: bool, cut: Cut) -> Self {
         Desk {
             agreed,
             using,
             text: Bucket::new(64.0, 30.0),
+            typed: Bucket::new(MOST_TYPED as f64, TYPED_PER_SEC),
             layout: Bucket::new(4.0, 2.0),
             ask: Bucket::new(4.0, 1.0),
             // a packet each 20 ms, and some that came close together after a bump
             mic: Bucket::new(100.0, 60.0),
             clips: Bucket::new(4.0, 1.0),
             mic_wanted: false,
+            cut,
+            told: Vec::new(),
         }
+    }
+
+    /// A part both ends agreed on, and not turned off since
+    pub fn has(&self, what: &str) -> bool {
+        self.agreed.has(what) && !self.cut.off(what)
+    }
+
+    /// What's on now: the parts agreed, less those turned off
+    pub fn names(&self) -> Vec<String> {
+        self.agreed.names().iter().filter(|n| !self.cut.off(n)).cloned().collect()
+    }
+
+    /// Copies made on the Zirah go to the app (the text clipboard, every
+    /// app's), unless the rules turned copying from the Zirah off
+    pub fn copy_from_on(&self) -> bool {
+        !self.cut.off(COPY_FROM)
+    }
+
+    /// Shared with the tasks that carry copies, files and pages
+    pub fn cut(&self) -> Cut {
+        self.cut.clone()
+    }
+
+    /// The Zirah's rules now turn these off (RULED's names): what this
+    /// connection had and loses now, to tell its app (TURNED_OFF)
+    pub fn turn_off(&mut self, off: &[String]) -> Vec<String> {
+        self.cut.add(off);
+        self.newly_off()
+    }
+
+    /// What its Cut has turned off (here, or by the door directly) that this
+    /// connection had and its app wasn't told yet, in the order turned off.
+    /// The text clipboard is every connection's, each way; the others only
+    /// where agreed. Copying off both ways, one at a time, is the clipboard
+    /// off too, which an app before 0.9.14 knows
+    pub fn newly_off(&mut self) -> Vec<String> {
+        let mut names = self.cut.names();
+        if self.cut.off(CLIPBOARD) && !names.iter().any(|n| n == CLIPBOARD) {
+            names.push(CLIPBOARD.to_string());
+        }
+        let copying = |n: &str| n == CLIPBOARD || n == COPY_FROM || n == COPY_TO;
+        let newly: Vec<String> =
+            names.into_iter().filter(|n| (copying(n) || self.agreed.has(n)) && !self.told.contains(n)).collect();
+        self.told.extend(newly.iter().cloned());
+        if newly.iter().any(|n| n == MIC) {
+            self.mic_wanted = false;
+        }
+        newly
     }
 
     pub fn agreed(&self) -> &Agreed {
@@ -204,13 +406,13 @@ impl Desk {
     /// The Zirah's sound goes to the app (see and use only: a person who only
     /// sees isn't sent the sound, and the speakers here keep it)
     pub fn sound(&self) -> bool {
-        self.using && self.agreed.has(SOUND)
+        self.using && self.has(SOUND)
     }
 
     /// A copy from the app on a CLIP stream (see and use, "pictures"; at most
     /// a few at once, then one a second): what goes to the screen's program
     pub fn clip(&mut self, body: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
-        if !self.using || !self.agreed.has(PICTURES) {
+        if !self.pictures_in() {
             return None;
         }
         crate::carry::read_clip(body)?;
@@ -220,34 +422,41 @@ impl Desk {
     /// A copy from the app on the control stream (CLIPBOARD, every app; see
     /// and use): with the CLIP streams', at most a few at once, then one a second
     pub fn clipboard(&mut self, now: Instant) -> bool {
-        self.using && self.clips.take(now)
+        self.using && !self.cut.off(COPY_TO) && self.clips.take(now)
     }
 
     /// Files dropped on the app's window may come (see and use, "files")
     pub fn files(&self) -> bool {
-        self.using && self.agreed.has(FILES)
+        self.using && self.has(FILES)
     }
 
-    /// Copies made on the Zirah go to the app on CLIP streams (see and use, "pictures")
+    /// Copies made on the Zirah go to the app on CLIP streams (see and use,
+    /// "pictures"), unless copying from the Zirah is off
     pub fn pictures(&self) -> bool {
-        self.using && self.agreed.has(PICTURES)
+        self.using && self.has(PICTURES) && !self.cut.off(COPY_FROM)
+    }
+
+    /// Copies from the app come on CLIP streams of its own (see and use,
+    /// "pictures"), unless copying to the Zirah is off
+    pub fn pictures_in(&self) -> bool {
+        self.using && self.has(PICTURES) && !self.cut.off(COPY_TO)
     }
 
     /// Pages printed on the Zirah may go to the app (see and use, "print")
     pub fn print(&self) -> bool {
-        self.using && self.agreed.has(PRINT)
+        self.using && self.has(PRINT)
     }
 
     /// Files sent from the Zirah's Files may go to the app (see and use, "send")
     pub fn send(&self) -> bool {
-        self.using && self.agreed.has(SEND)
+        self.using && self.has(SEND)
     }
 
     /// A datagram from the app: its microphone (MIC, well made, not too
     /// often) goes to the screen's program, which uses it only while the
     /// shell said the microphone is on
     pub fn mic_datagram(&mut self, d: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
-        if !self.using || !self.agreed.has(MIC) {
+        if !self.using || !self.has(MIC) {
             return None;
         }
         crate::sound::read(crate::sound::MIC, d)?;
@@ -277,16 +486,24 @@ impl Desk {
                 }
                 Some((to_screen::LAYOUT, out.to_string().into_bytes()))
             }
-            kind::TEXT if self.agreed.has(TEXT) => {
+            kind::TEXT if self.has(TEXT) => {
                 let text = clean_text(body)?;
+                if self.cut.off(COPY_TO) {
+                    // (letters as Unicode counts them: a Hindi letter and its
+                    // vowel sign are two, an emoji with its skin tone two)
+                    let letters = text.chars().count();
+                    if letters > MOST_TYPED || !self.typed.take_n(now, letters as f64) {
+                        return None;
+                    }
+                }
                 self.text.take(now).then(|| (to_screen::TEXT, text.into_bytes()))
             }
             kind::ASK => {
                 let v: serde_json::Value = serde_json::from_slice(body).ok()?;
                 let what = match v["what"].as_str()? {
-                    "power" if self.agreed.has(POWER) => ask::POWER,
-                    "mic" if self.agreed.has(MIC) && v["on"] == true => ask::MIC_ON,
-                    "mic" if self.agreed.has(MIC) && v["on"] == false => ask::MIC_OFF,
+                    "power" if self.has(POWER) => ask::POWER,
+                    "mic" if self.has(MIC) && v["on"] == true => ask::MIC_ON,
+                    "mic" if self.has(MIC) && v["on"] == false => ask::MIC_OFF,
                     _ => return None,
                 };
                 // (turning it off is never held back, but goes once)
@@ -318,14 +535,15 @@ impl Desk {
                 let variant = v["variant"].as_str().filter(|s| xkb_name(s, 48, true)).unwrap_or("");
                 Some((kind::LAYOUT_SET, json!({"layout": layout, "variant": variant, "ok": v["ok"] == true}).to_string().into_bytes()))
             }
-            from_screen::MIC if self.agreed.has(MIC) => {
+            from_screen::MIC if self.has(MIC) => {
                 let v: serde_json::Value = serde_json::from_slice(body).ok()?;
                 let on = v["on"].as_bool()?;
                 self.mic_wanted = on;
                 let why = v["why"].as_str().filter(|w| matches!(*w, "asked" | "here" | "locked" | "error" | "see")).unwrap_or("asked");
                 Some((kind::MIC, json!({"on": on, "why": why}).to_string().into_bytes()))
             }
-            from_screen::CLIP_SET if self.pictures() && body.len() >= 5 => {
+            // (the Zirah's word on a copy from the app: it goes with copying to the Zirah)
+            from_screen::CLIP_SET if self.pictures_in() && body.len() >= 5 => {
                 let n = crate::wire::u32_at(body, 0);
                 Some((kind::CLIP_SET, json!({"n": n, "ok": body[4] == 1}).to_string().into_bytes()))
             }
@@ -413,6 +631,41 @@ mod tests {
         let mut d = Desk::new(all(), true);
         let n = (0..200).filter(|_| d.from_app(kind::TEXT, b"x", now).is_some()).count();
         assert_eq!(n, 64);
+    }
+
+    #[test]
+    fn typing_with_the_clipboard_off_is_typing() {
+        let t0 = Instant::now();
+        let cut = Cut::default();
+        let mut d = Desk::with_cut(all(), true, cut.clone());
+        // On: a paste-sized piece goes
+        let long = "x".repeat(500);
+        assert!(d.from_app(kind::TEXT, long.as_bytes(), t0).is_some());
+        cut.add(&[CLIPBOARD.to_string()]);
+        let mut d = Desk::with_cut(all(), true, cut.clone());
+        assert!(d.from_app(kind::TEXT, long.as_bytes(), t0).is_none());
+        assert!(d.from_app(kind::TEXT, "x".repeat(MOST_TYPED + 1).as_bytes(), t0).is_none());
+        // What input methods commit still fits: a Chinese phrase, a Hindi word
+        // (letters and vowel signs), Arabic words, a Japanese phrase, accents
+        for (i, typed) in ["我们今天下午去公园散步吧", "नमस्ते", "मुझे हिंदी पसंद है", "مرحبا بالعالم", "ありがとうございます", "crème brûlée"].iter().enumerate() {
+            let now = t0 + std::time::Duration::from_secs(3 * (i as u64 + 1));
+            assert!(d.from_app(kind::TEXT, typed.as_bytes(), now).is_some(), "{typed}");
+        }
+        // …and a long Chinese sentence of 32, once the burst is back
+        let thirty_two = "我们今天下午去公园散步吧然后一起吃晚饭再看一场电影最后回家休息了";
+        assert_eq!(thirty_two.chars().count(), 32);
+        let later = t0 + std::time::Duration::from_secs(60);
+        assert!(d.from_app(kind::TEXT, thirty_two.as_bytes(), later).is_some());
+        // The pace: after the burst, about 16 letters a second
+        let mut d = Desk::with_cut(all(), true, cut.clone());
+        let mut went = 0;
+        for ms in 0..2000u64 {
+            let now = t0 + std::time::Duration::from_millis(ms);
+            if d.from_app(kind::TEXT, b"ab", now).is_some() {
+                went += 2;
+            }
+        }
+        assert!((MOST_TYPED + 28..=MOST_TYPED + 34).contains(&went), "{went} letters in 2 s");
     }
 
     #[test]
@@ -509,6 +762,105 @@ mod tests {
         assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"<b>"}"#).is_none());
         let mut d = Desk::new(Agreed::default(), true);
         assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"fr"}"#).is_none());
+    }
+
+    #[test]
+    fn the_rules_names_only() {
+        assert_eq!(ruled(&json!(null)), Vec::<String>::new());
+        assert_eq!(ruled(&json!("files")), Vec::<String>::new());
+        assert_eq!(ruled(&json!(["mic", "teleport", 3, "files", "mic", "layout", "clipboard"])), ["clipboard", "files", "mic"]);
+    }
+
+    #[test]
+    fn what_is_off_is_not_offered() {
+        assert_eq!(offer_without(&[]), OFFER);
+        let o = offer_without(&["files".into(), "print".into()]);
+        assert!(!o.contains(&FILES) && !o.contains(&PRINT) && o.contains(&SEND) && o.contains(&PICTURES));
+        let o = offer_without(&["clipboard".into()]);
+        assert!(!o.contains(&PICTURES), "the clipboard off takes its pictures too");
+        assert!(o.contains(&FILES) && o.contains(&LAYOUT));
+        // (an app that named everything gets only what's offered)
+        let a = Agreed::of(&json!(OFFER), &offer_without(&["sound".into(), "mic".into()]));
+        assert!(!a.has(SOUND) && !a.has(MIC) && a.has(PRINT));
+    }
+
+    #[test]
+    fn a_part_turned_off_goes_at_once() {
+        let now = Instant::now();
+        let mut d = Desk::new(Agreed::of(&json!(["files", "print", "mic", "pictures"]), OFFER), true);
+        assert!(d.files() && d.print() && d.pictures() && d.copy_from_on());
+        let cut = d.cut();
+        // what it had is said (the clipboard always: every app has it); what it
+        // never had (send, sound) isn't
+        let newly = d.turn_off(&["files".into(), "send".into(), "sound".into(), "clipboard".into()]);
+        assert_eq!(newly, ["files", "clipboard"]);
+        assert!(!d.files() && !d.pictures() && !d.copy_from_on() && d.print());
+        assert!(cut.off(FILES) && cut.off(PICTURES) && !cut.off(PRINT), "the carrying tasks see it too");
+        assert!(!d.clipboard(now + std::time::Duration::from_secs(5)));
+        assert!(d.clip(&crate::carry::clip(1, crate::carry::TEXT, b"hi"), now).is_none());
+        assert_eq!(d.names(), ["mic", "print"]);
+        // again: nothing new to say
+        assert!(d.turn_off(&["files".into(), "clipboard".into()]).is_empty());
+        // the microphone: its datagrams and asks stop
+        let mut p = crate::sound::Packets::default();
+        let dg = p.datagram(crate::sound::MIC, b"opus", true, 1200).unwrap();
+        assert!(d.mic_datagram(&dg, now).is_some());
+        assert_eq!(d.turn_off(&["mic".into()]), ["mic"]);
+        assert!(d.mic_datagram(&dg, now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_none());
+        // (only RULED's names are taken)
+        assert!(d.turn_off(&["layout".into()]).is_empty());
+    }
+
+    #[test]
+    fn never_from_one_zirah() {
+        app_never_back(vec!["aaaa".into()]);
+        let to_it = app_offer_to(Some("aaaa"));
+        assert!(!to_it.contains(&PRINT) && !to_it.contains(&SEND) && to_it.contains(&FILES));
+        let to_another = app_offer_to(Some("bbbb"));
+        assert!(to_another.contains(&PRINT) && to_another.contains(&SEND));
+        assert!(app_offer_to(None).contains(&SEND), "pairing: as it was");
+        app_never_back(Vec::new());
+        assert!(app_offer_to(Some("aaaa")).contains(&PRINT));
+    }
+
+    #[test]
+    fn copying_each_way() {
+        let t0 = Instant::now();
+        let later = |s: u64| t0 + std::time::Duration::from_secs(s);
+        let clip = crate::carry::clip(1, crate::carry::TEXT, b"hi");
+        // From the Zirah off: copies from the app still come, none go to it
+        let mut d = Desk::new(Agreed::of(&json!(["pictures", "text"]), OFFER), true);
+        assert_eq!(d.turn_off(&[COPY_FROM.into()]), [COPY_FROM]);
+        assert!(!d.copy_from_on() && !d.pictures());
+        assert!(d.clipboard(later(1)) && d.pictures_in() && d.clip(&clip, later(2)).is_some());
+        assert!(d.from_app(kind::TEXT, "x".repeat(200).as_bytes(), later(3)).is_some(), "typing is as it was");
+        assert!(d.has(PICTURES), "still agreed: one way goes");
+        // (and the Zirah's word on that copy goes back to the app, so its paste doesn't wait)
+        let set = [7u8, 0, 0, 0, 1];
+        assert_eq!(d.from_screen(crate::media::from_screen::CLIP_SET, &set).map(|(k, _)| k), Some(kind::CLIP_SET));
+        // …then to the Zirah off too: both ways, which is the clipboard off,
+        // said as such for an app before 0.9.14
+        assert_eq!(d.turn_off(&[COPY_TO.into()]), [COPY_TO, CLIPBOARD]);
+        assert!(!d.clipboard(later(5)) && !d.pictures_in() && d.clip(&clip, later(6)).is_none() && !d.has(PICTURES));
+        assert!(d.from_app(kind::TEXT, "x".repeat(200).as_bytes(), later(7)).is_none());
+        // To the Zirah off: copies made there still go to the app
+        let mut d = Desk::new(Agreed::of(&json!(["pictures", "text"]), OFFER), true);
+        assert_eq!(d.turn_off(&[COPY_TO.into()]), [COPY_TO]);
+        assert!(d.copy_from_on() && d.pictures());
+        assert!(!d.clipboard(later(1)) && !d.pictures_in() && d.clip(&clip, later(2)).is_none());
+        assert!(d.from_screen(crate::media::from_screen::CLIP_SET, &[7, 0, 0, 0, 1]).is_none(), "no copy came, so no word on one");
+        // (the paste by another road: capped, as with the clipboard off)
+        assert!(d.from_app(kind::TEXT, "x".repeat(MOST_TYPED + 1).as_bytes(), later(3)).is_none());
+        assert!(d.from_app(kind::TEXT, "typed".as_bytes(), later(4)).is_some());
+        // The clipboard off is both ways
+        let cut = Cut::default();
+        cut.add(&[CLIPBOARD.into()]);
+        assert!(cut.off(COPY_TO) && cut.off(COPY_FROM) && cut.off(PICTURES));
+        // HELLO_BACK: one way off still offers pictures; both ways don't
+        assert!(offer_without(&[COPY_FROM.into()]).contains(&PICTURES));
+        assert!(!offer_without(&[COPY_FROM.into(), COPY_TO.into()]).contains(&PICTURES));
+        assert_eq!(ruled(&json!(["copy-to", "copy", "copy-from"])), [COPY_FROM, COPY_TO]);
     }
 
     #[test]

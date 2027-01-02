@@ -42,7 +42,7 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
         Refused::NotPaired => Failure::new(
             "not-paired",
             "The Zirah doesn’t know this computer any more",
-            "It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.",
+            "It was forgotten on the Zirah, or not used for six months, or its knock secret is gone there or here. Forget it on the Zirah first, then forget it here and pair again.",
         ),
         Refused::OtherVersion { theirs } => Failure::new(
             "other-version",
@@ -124,11 +124,13 @@ pub fn ended(why: &str) -> (String, String) {
         "needs-second-step" => ("The Zirah asks for a second step", "Six numbers from your phone after the password. Update Zirah Remote on this computer to sign in."),
         "no-screen" => ("The Zirah couldn’t share its screen", "Nobody may be signed in there, or its screen is off."),
         "key-changed" => ("This isn’t the Zirah you paired with", "Its keys changed. Nothing was sent."),
-        "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it here and pair again."),
+        "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it on the Zirah first, then forget it here and pair again."),
         "app" | "bye" => ("You disconnected", ""),
         // Coming back after a drop (CONTRACT.md "Coming back")
         "kept-over" => ("The Zirah no longer keeps your session", "The line was down longer than it waits. Your apps there are as you left them: connect again."),
         "came-back" => ("This connection moved to a new line", ""),
+        // (only when coming back didn't work out: it's a dropped line, come back from)
+        "service-away" => ("The Zirah started its security service again", "Its line was closed for a moment. Connect again."),
         // Long days (CONTRACT.md): the owner's "End sessions after"
         "time-up" => ("The session reached the Zirah’s time limit", "Its owner ends sessions after a set time. Your apps there are as you left them: sign in again to go on."),
         "forgotten" => ("That Zirah isn’t saved here any more", ""),
@@ -151,9 +153,42 @@ pub fn ended(why: &str) -> (String, String) {
     (t.to_string(), d.to_string())
 }
 
+/// What the window says while it comes back by itself (CONTRACT.md "Coming
+/// back"): for the Zirah's security service starting again ("service-away":
+/// the Zirah let every line go for a moment and keeps the session) a calm
+/// "Reconnecting…", nothing gone wrong; for a dropped line, None (the page's
+/// own "Coming back…", with the time the Zirah keeps it)
+pub fn away(why: &str) -> Option<(&'static str, &'static str)> {
+    match why {
+        "service-away" => Some((
+            "Reconnecting…",
+            "The Zirah is starting its security service again, so it closed its line for a moment. Your session is kept: nothing to type, this window connects again by itself.",
+        )),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn coming_back_from_a_restart_is_calm() {
+        // The bar's words for the Zirah's own restart of its security service:
+        // no error, no password, nothing to do
+        let (title, detail) = away("service-away").expect("its own words");
+        assert_eq!(title, "Reconnecting…");
+        assert!(detail.contains("nothing to type") && detail.contains("by itself"));
+        for alarming in ["lost", "error", "failed", "password", "wrong"] {
+            assert!(!title.to_lowercase().contains(alarming) && !detail.to_lowercase().contains(alarming), "{alarming}");
+        }
+        // A dropped line keeps the page's own words (the time kept shown there)
+        for why in ["lost", "lost: timed out", "app-gone", ""] {
+            assert!(away(why).is_none(), "{why}");
+        }
+        // And each reason it comes back from is one it comes back from
+        assert!(crate::dropped("service-away"));
+    }
 
     #[test]
     fn every_refusal_has_words() {
@@ -173,6 +208,9 @@ mod tests {
         }
         assert_eq!(refused(Refused::KeyChanged, false).code, "key-changed");
         assert!(refused(Refused::KeyChanged, false).detail.contains("someone may be in between"));
+        // (still in the Zirah's list, pairing again isn't taken: forgotten there first, review)
+        assert!(refused(Refused::NotPaired, false).detail.contains("Forget it on the Zirah first, then forget it here and pair again"));
+        assert!(ended("not-paired").1.starts_with("Forget it on the Zirah first"));
         assert_eq!(pairing("numbers").code, "numbers");
         assert_eq!(ended("too-many").0, "Too many wrong passwords");
         assert_eq!(ended("too-many-codes").0, "Too many wrong numbers");

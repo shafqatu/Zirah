@@ -12,10 +12,13 @@ keys kept at pairing, the password and the second step are between the app
 and the Zirah, end to end. A relay that someone takes over can drop or slow
 the packets, and learn which address talks to which Zirah, when and how much;
 never the picture, what is typed, a password or a private key. It does see
-each Zirah's public key when it links (that's how it checks its list), and
-with it someone who has taken the relay over could knock on that Zirah's own
-port where its address can be reached; they still can't get in, as only an
-app paired with it can. Keep the relay as you keep your other servers.
+each Zirah's public key when it links (that's how it checks its list). Each
+paired app knocks with a secret of its own that the relay never has, so
+someone who has taken the relay over can't knock on a Zirah's own port; only
+while a Zirah still has an app paired from before Zirah 0.9.14 (Zirah Remote
+0.1.0 or 0.1.1, not updated yet) could they, with its public key, and even then they
+can't get in, as only an app paired with it can. Keep the relay as you keep
+your other servers.
 Pairing never goes through a relay: an app is paired on the Zirah's own
 network, or at its own address, first.
 
@@ -25,7 +28,9 @@ network, or at its own address, first.
   apps can both reach: a public address, or one inside the company network
   for people on its VPN. Give it a name in DNS (relay.example.com).
 - UDP port 443 and TCP port 443 open to it (TCP is for networks that let no
-  UDP through). The relay answers nobody who doesn't know its key, so to
+  UDP through). The UDP port can be another one, given with the address on
+  each Zirah; TCP is always 443 as the world sees it (passed on to another
+  port inside, if you like). The relay answers nobody who doesn't know its key, so to
   anyone else both ports look closed.
 - Zirah has it already (`/usr/bin/zirah-relay`, off until you turn it on).
   Anywhere else: the container below.
@@ -41,7 +46,7 @@ On the relay, as root:
    It prints 64 hex digits. They aren't secret, but they are what each
    Zirah checks the relay by, so copy them in full.
 
-2. On each Zirah: Control Panel › Sharing › Reach it through. Type the
+2. On each Zirah: Control Panel › Remote access › Reach it through. Type the
    relay's name (relay.example.com, or relay.example.com:PORT when it isn't
    443) and its key. The page shows that Zirah's own key: copy it.
 
@@ -99,7 +104,7 @@ out (it uses the one shown then). Restart it after a change
 |---|---|---|
 | `listen` | `"::"` | where it listens: every address, IPv6 and IPv4 |
 | `port` | `443` | its UDP port |
-| `tcpPort` | `443` | its TCP port (`0`: none). Zirahs and apps try TCP on 443 only |
+| `tcpPort` | `443` | its TCP port (`0`: none). Zirahs and apps try TCP on 443 only, so the port the outside world sees must be 443; a router or container that passes 443 to another port here (as below) is fine |
 | `links` | `1000` | Zirahs linked at once |
 | `flowsPerZirah` | `64` | apps' connections to one Zirah at once |
 | `fromOnePlace` | `8` | connections from one place (an IPv4 address, an IPv6 /64) at once |

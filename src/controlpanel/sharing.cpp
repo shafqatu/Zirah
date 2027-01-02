@@ -1,16 +1,21 @@
 #include "sharing.h"
 #include "passwordwait.h"
 
+#include "../securityd/linerules.h"
+
 #include <QClipboard>
 #include <QDateTime>
 #include <QDBusConnection>
+#include <QDBusArgument>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSysInfo>
@@ -91,6 +96,15 @@ bool SharingStatus::admin() const
     return false;
 }
 
+void SharingStatus::tryDesktopAgain()
+{
+    // (this person's own shell: it runs their line; the security service then
+    // says it's starting, as the shell tells it)
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), QStringLiteral("TryRemoteDesktopAgain"));
+    QDBusConnection::sessionBus().asyncCall(m);
+}
+
 void SharingStatus::refresh()
 {
     m_remote = callJson(QStringLiteral("Remote")).toMap();
@@ -126,7 +140,7 @@ void SharingStatus::call(const QString &method, const QVariantList &args, bool i
                 // (and for the second step lowered the same way)
                 : r.errorMessage() == QLatin1String("The second step was raised meanwhile; asking less needs an administrator")
                     ? tr("Nothing changed: the second step was raised meanwhile. Pick it again to give an administrator’s password.")
-                    : relayWords(secondWords(r.errorMessage()));
+                    : rulesWords(relayWords(secondWords(r.errorMessage())));
         refresh();
     });
 }
@@ -282,6 +296,58 @@ QString SharingStatus::relayWords(const QString &said)
     return said;
 }
 
+// The security service's words about the rules (remotework.cpp, remoterules.cpp, service.cpp)
+QString SharingStatus::rulesWords(const QString &said)
+{
+    if (said == QLatin1String("Nothing to change.")) return tr("Nothing to change.");
+    if (said == QLatin1String("That isn’t one of Zirah Remote’s rules.")) return tr("That isn’t one of Zirah Remote’s rules.");
+    if (said == QLatin1String("Your company’s rules set this, so it can’t be changed here."))
+        return tr("Your company’s rules set this, so it can’t be changed here.");
+    if (said == QLatin1String("The rules were changed meanwhile; this needs an administrator."))
+        return tr("Nothing changed: the rules were changed meanwhile. Pick it again to give an administrator’s password.");
+    if (said.startsWith(QLatin1String("logTo isn’t a log server’s address")))
+        return tr("That isn’t a log server’s address: a name like logs.example.com, or numbers, and a port if it isn’t 6514.");
+    if (said.startsWith(QLatin1String("That isn’t a company’s key")))
+        return tr("That isn’t a company’s key: it’s 64 digits and letters a to f, as zirah-remote-rules new-key prints it.");
+    if (said == QLatin1String("The company’s key couldn’t be kept.")) return tr("The company’s key couldn’t be kept.");
+    if (said == QLatin1String("The company’s key couldn’t be taken away.")) return tr("The company’s key couldn’t be taken away.");
+    if (said == QLatin1String("The rules couldn’t be saved, so nothing changed.")) return tr("The rules couldn’t be saved, so nothing changed.");
+    return said;
+}
+
+void SharingStatus::setRule(const QString &name, const QVariant &value)
+{
+    const QString json = QString::fromUtf8(QJsonDocument(QJsonObject{{name, QJsonValue::fromVariant(value)}}).toJson(QJsonDocument::Compact));
+    call(QStringLiteral("SetRemoteRules"), {json}, true);
+}
+
+QString SharingStatus::logToWhy(const QString &address) const
+{
+    if (address.trimmed().isEmpty()) return {};
+    QString host;
+    int port = 0;
+    if (!splitAddress(address, &host, &port)) return tr("A port is a number from 1 to 65535.");
+    // (the rest as the security service checks it, which says why after Save)
+    static const QRegularExpression allowed(QStringLiteral("^[A-Za-z0-9.:-]{1,253}\\.?\\z"));
+    if (!allowed.match(host).hasMatch() || host.startsWith(u'.') || host.contains(QLatin1String("..")))
+        return tr("That isn’t a log server’s address: a name like logs.example.com, or numbers, and a port if it isn’t 6514.");
+    return {};
+}
+
+QString SharingStatus::companyKeyWhy(const QString &key) const
+{
+    const QString k = plainKey(key);
+    if (k.isEmpty()) return {};
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]*\\z"));
+    if (!hex.match(k).hasMatch()) return tr("Only digits and the letters a to f.");
+    if (k.size() < 64) return tr("%1 of 64 so far.").arg(k.size());
+    if (k.size() > 64) return tr("%1 of 64: that’s too many.").arg(k.size());
+    return {};
+}
+
+void SharingStatus::setCompanyKey(const QString &key) { call(QStringLiteral("SetRemoteCompanyKey"), {plainKey(key)}, true); }
+void SharingStatus::removeCompanyKey() { call(QStringLiteral("SetRemoteCompanyKey"), {QString()}, true); }
+
 bool SharingStatus::splitAddress(const QString &address, QString *host, int *port)
 {
     // relay.example.com · relay.example.com:4433 · 203.0.113.5:4433 ·
@@ -346,7 +412,7 @@ QString SharingStatus::relayKeyWhy(const QString &key) const
     return {};
 }
 
-void SharingStatus::setRelay(const QString &address, const QString &key)
+void SharingStatus::setRelay(const QString &address, const QString &key, const QString &where)
 {
     QString host;
     int port = 0;
@@ -355,8 +421,64 @@ void SharingStatus::setRelay(const QString &address, const QString &key)
         emit changed();
         return;
     }
-    const QJsonObject o{{"host", host}, {"port", port}, {"key", plainKey(key)}};
+    QJsonObject o{{"host", host}, {"port", port}, {"key", plainKey(key)}};
+    if (relayIsName(address)) o.insert(QStringLiteral("where"), where);
     call(QStringLiteral("SetRemoteRelay"), {QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact))}, true);
+}
+
+bool SharingStatus::relayIsName(const QString &address) const
+{
+    // (as the security service tells them apart: remote.cpp checkRelay)
+    QString host;
+    int port = 0;
+    splitAddress(address, &host, &port);
+    static const QRegularExpression numbers(QStringLiteral("^[0-9.]+\\z"));
+    return !host.isEmpty() && !host.contains(u':') && !numbers.match(host).hasMatch();
+}
+
+void SharingStatus::lookRelayUp(const QString &address)
+{
+    QString host;
+    int port = 0;
+    splitAddress(address, &host, &port);
+    host = host.toLower();
+    if (host.endsWith(u'.')) host.chop(1);
+    const quint64 ask = ++m_relayAsks;
+    m_relayLookup = relayIsName(address) && relayAddressWhy(address).isEmpty()
+                        ? QVariantMap{{"typed", address}, {"host", host}, {"where", QString()}, {"done", false}} : QVariantMap();
+    emit changed();
+    if (m_relayLookup.isEmpty()) return;
+    // resolved, over DNS alone, as the service asks (service.cpp lookUpRelay)
+    constexpr quint64 dnsOnly = (quint64(1) << 0) | (quint64(1) << 8) | (quint64(1) << 11);
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.resolve1"), QStringLiteral("/org/freedesktop/resolve1"),
+                                                    QStringLiteral("org.freedesktop.resolve1.Manager"), QStringLiteral("ResolveHostname"));
+    m << 0 << host << 0 << dnsOnly;
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 10000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, ask, host, address](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        if (ask != m_relayAsks) return;   // (another name typed since)
+        QList<QHostAddress> found;
+        const QDBusMessage r = w->reply();
+        if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty()) {
+            // a(iiay): interface, family, the address's bytes
+            const QDBusArgument arg = r.arguments().first().value<QDBusArgument>();
+            arg.beginArray();
+            while (!arg.atEnd() && found.size() < 64) {
+                int ifindex = 0, family = 0;
+                QByteArray bytes;
+                arg.beginStructure();
+                arg >> ifindex >> family >> bytes;
+                arg.endStructure();
+                if (bytes.size() == 4) found << QHostAddress(quint32((quint8(bytes[0]) << 24) | (quint8(bytes[1]) << 16) | (quint8(bytes[2]) << 8) | quint8(bytes[3])));
+                else if (bytes.size() == 16) found << QHostAddress(reinterpret_cast<const quint8 *>(bytes.constData()));
+            }
+            arg.endArray();
+        }
+        // (answers of both kinds pick nothing: the page asks)
+        m_relayLookup = QVariantMap{{"typed", address}, {"host", host}, {"where", linerules::whereOf(found)},
+                                    {"mixed", linerules::bothKinds(found)}, {"done", true}};
+        emit changed();
+    });
 }
 
 void SharingStatus::removeRelay() { call(QStringLiteral("SetRemoteRelay"), {QStringLiteral("{}")}, true); }
@@ -439,6 +561,7 @@ void SharingStatus::copy(const QString &text) { QGuiApplication::clipboard()->se
 
 // (nothing for a time the service left out: never 1970's)
 QString SharingStatus::clock(qint64 secs) const { return secs > 0 ? QDateTime::fromSecsSinceEpoch(secs).toString(QStringLiteral("HH:mm")) : QString(); }
+QString SharingStatus::when(qint64 secs) const { return secs > 0 ? QLocale().toString(QDateTime::fromSecsSinceEpoch(secs), QLocale::ShortFormat) : QString(); }
 
 QString SharingStatus::left(qint64 secs) const
 {

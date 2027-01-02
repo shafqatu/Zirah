@@ -73,6 +73,7 @@ qt_add_qml_module(zirah-control-panel
         CertificatesPage.qml
         PlannedPage.qml
         RemotePage.qml
+        RemoteRules.qml
         CastingPage.qml
         SplitNote.qml
         WebAppsPage.qml

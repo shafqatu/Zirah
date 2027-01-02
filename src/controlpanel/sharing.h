@@ -35,6 +35,10 @@ class SharingStatus : public QObject
     // (to type)} while its card is open, else empty; why its numbers weren't taken
     Q_PROPERTY(QVariantMap secondSetup READ secondSetup NOTIFY changed)
     Q_PROPERTY(QString secondError READ secondError NOTIFY changed)
+    // Where a relay's name typed in its card points now (lookRelayUp):
+    // {typed (the address as typed), host, where: "office" | "internet" | ""
+    // (nothing either), done}
+    Q_PROPERTY(QVariantMap relayLookup READ relayLookup NOTIFY changed)
 
 public:
     explicit SharingStatus(QObject *parent = nullptr);
@@ -54,6 +58,9 @@ public:
     Q_INVOKABLE void turnOn(const QString &which, const QVariantMap &choices);
     Q_INVOKABLE void turnOff(const QString &which);
     Q_INVOKABLE void keepOn(const QString &which);
+    // Remote desktop stopped, its line having stopped too often: the shell
+    // starts it again (no password: nothing else changes; remotedesktop.h)
+    Q_INVOKABLE void tryDesktopAgain();
     Q_INVOKABLE void disconnect(const QString &session);
     // Zirah Remote: pairing an app (the administrator password; the six
     // numbers show on the screen's own card, never here), stopping it,
@@ -85,10 +92,30 @@ public:
     Q_INVOKABLE QString relayKeyWhy(const QString &key) const;
     // The key as typed, without spaces, in small letters
     Q_INVOKABLE QString plainKey(const QString &key) const;
-    Q_INVOKABLE void setRelay(const QString &address, const QString &key);
+    // WHERE: a name's, "office" or "internet" (numbers work either way)
+    Q_INVOKABLE void setRelay(const QString &address, const QString &key, const QString &where);
+    // Whether the address typed is a name (it needs a where), not numbers
+    Q_INVOKABLE bool relayIsName(const QString &address) const;
+    // Looks the typed name up as the security service does (DNS alone),
+    // for the card's first pick; relayLookup says where it points
+    Q_INVOKABLE void lookRelayUp(const QString &address);
+    QVariantMap relayLookup() const { return m_relayLookup; }
     Q_INVOKABLE void removeRelay();
     // A key of 64 in eight groups of eight, for reading out
     Q_INVOKABLE QString grouped(const QString &key) const;
+    // Zirah Remote's rules for work (CONTRACT.md "Rules"; the security
+    // service's desktop.rules): one rule to a value. Less asks anyone's
+    // password, more an administrator's; a rule the company's file sets
+    // can't be changed here
+    Q_INVOKABLE void setRule(const QString &name, const QVariant &value);
+    // "Send the log to" as typed: "" when it's fine (or nothing yet), else why not
+    Q_INVOKABLE QString logToWhy(const QString &address) const;
+    // The company's key (64 digits and letters a to f, as zirah-remote-rules
+    // new-key prints it): "" when it's fine, else why not; set (the
+    // administrator's password); removed (the same)
+    Q_INVOKABLE QString companyKeyWhy(const QString &key) const;
+    Q_INVOKABLE void setCompanyKey(const QString &key);
+    Q_INVOKABLE void removeCompanyKey();
     // Trust the network this computer is on now, or stop trusting it
     Q_INVOKABLE void setTrusted(bool on);
     // A public key pasted in: "" or why it can't be used
@@ -96,6 +123,8 @@ public:
     Q_INVOKABLE void removeKey(const QString &line);
     Q_INVOKABLE void copy(const QString &text);
     Q_INVOKABLE QString clock(qint64 secs) const;
+    // A day and its time, in the person's language (the company's rules taken then)
+    Q_INVOKABLE QString when(qint64 secs) const;
     Q_INVOKABLE QString left(qint64 secs) const;
 
 signals:
@@ -111,9 +140,11 @@ private:
     void forgetSetup();
     static QString secondWords(const QString &said);
     static QString relayWords(const QString &said);
+    static QString rulesWords(const QString &said);
     // host, port (0: not a port), from an address as typed; false: not one
     static bool splitAddress(const QString &address, QString *host, int *port);
-    QVariantMap m_remote, m_network, m_secondSetup;
+    QVariantMap m_remote, m_network, m_secondSetup, m_relayLookup;
+    quint64 m_relayAsks = 0;
     QString m_secondError;
     class QTimer *m_setupTimer = nullptr;
     QVariantList m_keys;

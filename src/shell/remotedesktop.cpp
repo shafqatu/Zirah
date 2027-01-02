@@ -4,6 +4,7 @@
 #include "remotecover.h"
 #include "remotedesk.h"
 #include "remotefiles.h"
+#include "remoteparts.h"
 #include "remoteprint.h"
 #include "remoterelay.h"
 #include "remotesound.h"
@@ -66,11 +67,6 @@ qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 
 QDBusMessage security(const QString &name) { return QDBusMessage::createMethodCall(kService, kPath, kInterface, name); }
 
-void prune(QList<qint64> &times)
-{
-    times.erase(std::remove_if(times.begin(), times.end(), [](qint64 t) { return now() - t > 600; }), times.end());
-}
-
 QString plainName(QString s)
 {
     // The app's own name for itself: shown, so letters and digits only
@@ -89,6 +85,16 @@ QString systemName(const QString &s)
 }
 
 QString firstOf(const QString &list) { return list.section(u',', 0, 0).trimmed(); }
+
+// An app's own name (or system) in the log, and so in the company's: in
+// quotes, so words it chose for itself can't pass for the log's own
+// (plainName keeps no quotes)
+QString quoted(const QString &s) { return u'“' + s + u'”'; }
+template<class C> QString whoOf(const C &c) { return c.name.isEmpty() ? c.address : quoted(c.name); }
+QString systemSaid(const QString &shown)
+{
+    return shown == QLatin1String("Mac") || shown == QLatin1String("Windows PC") || shown == QLatin1String("Linux") ? shown : quoted(shown);
+}
 
 // What the person chose in Control Panel › Keyboard (src/controlpanel/inputsettings.cpp)
 QString inputOption(const QString &key)
@@ -168,6 +174,7 @@ QString refusedWords(const QString &why)
     if (why == QLatin1String("wrong-numbers")) return QStringLiteral("an app typed the six numbers wrong");
     if (why == QLatin1String("bad-proof")) return QStringLiteral("an app's post-quantum proof was wrong");
     if (why == QLatin1String("no-hybrid")) return QStringLiteral("an app offered no post-quantum key exchange, so it wasn't let in");
+    if (why == QLatin1String("knock")) return QStringLiteral("a paired app knocked with a knock that isn't its own (the old way, or another pairing's), so it wasn't let in; if it lost its knock secret, forget it on this Zirah first, then pair it again");
     return {};
 }
 }   // namespace
@@ -226,7 +233,10 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
     auto *w = new QDBusServiceWatcher(kService, QDBusConnection::systemBus(),
                                       QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
     connect(w, &QDBusServiceWatcher::serviceRegistered, this, [this] {
-        if (m_on) tellSecurity();
+        // (while it's turned on: the door's state, a stop included; the
+        // service being away is over)
+        if (m_trouble == QLatin1String("service-away")) m_trouble.clear();
+        if (m_on || m_wanted) tellSecurity();
         // Back: what it says now (on, off, the apps), asked at once rather than
         // waited for, so the door doesn't shut while it's there again
         if (m_serviceAway) m_serviceAway->stop();
@@ -243,25 +253,88 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
             if (m_wanted && !m_line && !m_restarting) fetchDoor(true);
         });
     });
-    // Gone from the bus (stopped, crashed): the door as it was, for a while.
-    // Through a relay the line is held there in the firewall by the security
-    // service: with it gone nothing could hold it again if the firewall is
-    // loaded again, so it stops now, all of its scope (as a line that
-    // stopped: started again once the service is back). A line without a
-    // relay isn't held there, and stays
+    // Gone from the bus (stopped, crashed, starting again): the door as it
+    // was, for a while, but no line. The line is held in the firewall by the
+    // security service's own table, which has no owner while the service is
+    // gone (root could change it or take it away then, a load of the
+    // firewall included: CONTRACT.md "Held in the firewall"), so every line
+    // stops now, direct or through a relay, all of its scope: the sessions
+    // whose apps can come back are kept for them (lineAwayForService), and
+    // a line starts again, held, once the service is back. Remote access
+    // says why meanwhile (trouble "service-away")
     connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
-        if (m_line && !m_lineUnit.isEmpty()) {
-            qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line through the relay stops until it's back");
-            dropHeld();
-            m_line->kill();
-            killScope(m_lineUnit);
+        if (m_line) {
+            qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line stops until it's back");
+            lineAwayForService();
         }
+        if (m_wanted) setTrouble(QStringLiteral("service-away"));
         serviceAway();
     });
     // The other computer's microphone, on or off here: the top bar shows it
     connect(RemoteSound::instance(), &RemoteSound::changed, this, &RemoteDesktop::changed);
+    // (its microphone here turned on or off: a line each time)
+    connect(RemoteSound::instance(), &RemoteSound::changed, this, [this] {
+        for (auto c = m_conns.begin(); c != m_conns.end(); ++c) {
+            const bool on = RemoteSound::instance()->micOn(c.key());
+            if (on == c->micWas) continue;
+            c->micWas = on;
+            const QString who = whoOf(*c);
+            log(on ? QStringLiteral("%1's microphone is on here").arg(who) : QStringLiteral("%1's microphone is off").arg(who), QStringLiteral("mic"));
+        }
+    });
     // (Files asks it which computers files may be sent to: there from the start)
     RemotePrint::instance();
+    // What went across, for the company's log (kind and size, never what it was)
+    connect(RemoteClip::instance(), &RemoteClip::carried, this, [this](const QString &id, bool toHere, bool picture, qint64 bytes) {
+        auto c = m_conns.find(id);
+        if (c == m_conns.end()) return;
+        int &count = picture ? (toHere ? c->picturesIn : c->picturesOut) : (toHere ? c->copiesIn : c->copiesOut);
+        qint64 &sum = picture ? (toHere ? c->pictureBytesIn : c->pictureBytesOut) : (toHere ? c->copyBytesIn : c->copyBytesOut);
+        ++count;
+        sum += bytes;
+        // (the company's log hears of them as they go, not only at the end)
+        if (!m_copyCount) {
+            m_copyCount = new QTimer(this);
+            m_copyCount->setInterval(5 * 60 * 1000);
+            m_copyCount->setTimerType(Qt::VeryCoarseTimer);
+            connect(m_copyCount, &QTimer::timeout, this, &RemoteDesktop::countCopies);
+        }
+        if (!m_copyCount->isActive()) m_copyCount->start();
+    });
+    connect(RemoteFiles::instance(), &RemoteFiles::came, this, [this](const QString &id, int count, qint64 bytes) {
+        auto c = m_conns.constFind(id);
+        if (c == m_conns.cend()) return;
+        const QString who = whoOf(*c);
+        log(count == 1 ? QStringLiteral("%1 dropped a file here, %2").arg(who, RemoteFiles::sizeText(bytes))
+                       : QStringLiteral("%1 dropped %2 files here, %3 in all").arg(who).arg(count).arg(RemoteFiles::sizeText(bytes)),
+            QStringLiteral("files"));
+    });
+    connect(RemotePrint::instance(), &RemotePrint::went, this, [this](const QString &id, bool print, bool ok, qint64 bytes, int pages) {
+        auto c = m_conns.constFind(id);
+        if (c == m_conns.cend()) return;
+        const QString who = whoOf(*c);
+        if (print)
+            log(!ok ? QStringLiteral("A print job for %1 didn't go").arg(who)
+                : pages > 0 ? QStringLiteral("Printed %1 on %2, %3").arg(pages == 1 ? QStringLiteral("a page") : QStringLiteral("%1 pages").arg(pages), who, RemoteFiles::sizeText(bytes))
+                            : QStringLiteral("Printed on %1, %2").arg(who, RemoteFiles::sizeText(bytes)),
+                QStringLiteral("print"));
+        else if (ok)
+            log(QStringLiteral("Sent a file to %1, %2").arg(who, RemoteFiles::sizeText(bytes)), QStringLiteral("send"));
+    });
+    // (the line said "off" as it finished, and the app then said it had all of it)
+    connect(RemotePrint::instance(), &RemotePrint::arrivedAfterOff, this, [this](const QString &id, bool print, qint64 bytes, int pages) {
+        auto c = m_conns.constFind(id);
+        if (c == m_conns.cend()) return;
+        const QString who = whoOf(*c);
+        if (print)
+            log((pages > 0 ? QStringLiteral("Printed %1 on %2, %3").arg(pages == 1 ? QStringLiteral("a page") : QStringLiteral("%1 pages").arg(pages), who, RemoteFiles::sizeText(bytes))
+                           : QStringLiteral("Printed on %1, %2").arg(who, RemoteFiles::sizeText(bytes)))
+                    + QStringLiteral(": all of it had arrived when printing was turned off"),
+                QStringLiteral("print"));
+        else
+            log(QStringLiteral("Sent a file to %1, %2: all of it had arrived when files from this Zirah were turned off").arg(who, RemoteFiles::sizeText(bytes)),
+                QStringLiteral("send"));
+    });
 }
 
 void RemoteDesktop::serviceAway()
@@ -355,6 +428,10 @@ void RemoteDesktop::apply(const QVariantMap &remote)
         }
         limits();
     }
+    // The rules (CONTRACT.md "Rules"): the parts off now (a status without
+    // them leaves them as they were: never more let across by a gap)
+    if (d.contains(QStringLiteral("rules")))
+        if (const QStringList off = remoteparts::offOf(d.value(QStringLiteral("rules")).toMap().value(QStringLiteral("off"))); off != m_off) rulesNow(off);
     // The second step (W10): set up for this person, and asked of which apps
     const QVariantMap second = d.value(QStringLiteral("second")).toMap();
     m_secondSet = second.value(QStringLiteral("set")).toBool();
@@ -366,7 +443,7 @@ void RemoteDesktop::apply(const QVariantMap &remote)
     for (const QString &id : m_conns.keys()) {
         const auto k = m_conns.constFind(id);
         if (k == m_conns.cend() || k->state != State::Away || k->passedSecond || !needsSecondStep(k->key)) continue;
-        gone(id, QStringLiteral("%1's kept session ended: a second step is asked now, so it signs in again").arg(k->name.isEmpty() ? k->address : k->name));
+        gone(id, QStringLiteral("%1's kept session ended: a second step is asked now, so it signs in again").arg(whoOf(*k)));
     }
     if (on) m_until = d.value(QStringLiteral("until")).toLongLong();
     m_relaySet = remoterelay::setOf(d);
@@ -374,9 +451,12 @@ void RemoteDesktop::apply(const QVariantMap &remote)
     if (on && !m_wanted) {
         m_wanted = true;
         m_lineStarts.clear();
+        m_stopped = false;
+        m_trouble.clear();
         fetchDoor(true);
     } else if (!on && m_wanted) {
         m_wanted = false;
+        m_stopped = false;
         // (at the time chosen, or turned off)
         stopLine(m_until > 0 && now() >= m_until - 5 ? QStringLiteral("time") : QStringLiteral("off"), false);
     }
@@ -386,7 +466,7 @@ void RemoteDesktop::apply(const QVariantMap &remote)
     QStringList seen;
     for (const QVariant &v : d.value(QStringLiteral("apps")).toList()) {
         const QVariantMap a = v.toMap();
-        seen << a.value(QStringLiteral("key")).toString() + u':' + a.value(QStringLiteral("may")).toString();
+        seen << a.value(QStringLiteral("key")).toString() + u':' + a.value(QStringLiteral("may")).toString() + u':' + a.value(QStringLiteral("knock")).toString();
     }
     const QString appsSeen = seen.join(u',');
     if (appsSeen != m_appsSeen) {
@@ -458,16 +538,21 @@ void RemoteDesktop::fetchDoor(bool start)
         json.fill('\0');
         m_apps = door.value(QLatin1String("apps")).toArray();
         if (start) {
-            if (!m_wanted || m_line || m_restarting) return;
+            if (!m_wanted || m_line || m_restarting) {
+                dropKnockSecrets();
+                return;
+            }
             QByteArray keys = door.value(QLatin1String("keys")).toString().toUtf8();
             const QJsonObject relay = remoterelay::fromDoor(door);
             door = {};
             startLine(keys, relay);
             keys.fill('\0');
+            dropKnockSecrets();   // (startLine drops them too, but it may not start)
             return;
         }
         // Forgotten apps are let go; apps that may now only see stop using
         toLine("peers", QJsonObject{{"peers", peers()}});
+        dropKnockSecrets();
         for (const QString &id : m_conns.keys()) {
             const Conn &c = m_conns[id];
             const QString may = mayOf(c.key);
@@ -482,11 +567,58 @@ QJsonArray RemoteDesktop::peers() const
     QJsonArray out;
     for (const QJsonValue &v : m_apps) {
         const QJsonObject a = v.toObject();
-        out.append(QJsonObject{{"ed25519", a.value(QLatin1String("ed25519"))}, {"mldsa", a.value(QLatin1String("mldsa"))},
-                               {"name", a.value(QLatin1String("name"))}, {"system", a.value(QLatin1String("system"))},
-                               {"may", a.value(QLatin1String("may"))}});
+        QJsonObject p{{"ed25519", a.value(QLatin1String("ed25519"))}, {"mldsa", a.value(QLatin1String("mldsa"))},
+                      {"name", a.value(QLatin1String("name"))}, {"system", a.value(QLatin1String("system"))},
+                      {"may", a.value(QLatin1String("may"))}};
+        addKnock(a, p);
+        out.append(p);
     }
     return out;
+}
+
+// ---- each pairing's knock secret (CONTRACT.md "A knock of its own") -----------------
+
+namespace {
+bool hex64(const QString &s)
+{
+    static const QRegularExpression h(QStringLiteral("^[0-9a-f]{64}$"));
+    return h.match(s).hasMatch();
+}
+}
+
+void RemoteDesktop::addKnock(const QJsonObject &app, QJsonObject &peer)
+{
+    // For the line only: the pairing's secret, and whether its app holds it
+    const QString secret = app.value(QLatin1String("knockSecret")).toString();
+    if (hex64(secret)) peer.insert(QStringLiteral("knockSecret"), secret);
+    peer.insert(QStringLiteral("own"), app.value(QLatin1String("own")).toBool());
+}
+
+void RemoteDesktop::dropKnockSecrets()
+{
+    // (given to the line: not kept here; the next RemoteDoor brings them again)
+    for (qsizetype i = 0; i < m_apps.size(); ++i) {
+        QJsonObject a = m_apps.at(i).toObject();
+        if (!a.contains(QLatin1String("knockSecret"))) continue;
+        a.remove(QStringLiteral("knockSecret"));
+        m_apps.replace(i, a);
+    }
+}
+
+void RemoteDesktop::knockHeld(const QString &key)
+{
+    // The app with this key showed the line it holds its knock secret: the
+    // security service keeps that (from then on only that knocks for it)
+    if (!hex64(key)) return;
+    QDBusMessage m = security(QStringLiteral("RemoteKnockHeld"));
+    m << key;
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [w] {
+        w->deleteLater();
+        QDBusPendingReply<bool> r = *w;
+        if (r.isError() || !r.value())
+            qWarning("zirah-shell: remote desktop: an app's knock of its own wasn't kept: %s", qPrintable(r.isError() ? r.error().message() : QStringLiteral("not paired, or no secret")));
+    });
 }
 
 QString RemoteDesktop::mayOf(const QString &keyId) const
@@ -501,10 +633,17 @@ QString RemoteDesktop::mayOf(const QString &keyId) const
 
 void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
 {
-    // (started again if it stops by itself, but not over and over)
-    prune(m_lineStarts);
-    if (m_lineStarts.size() >= 5) {
-        qWarning("zirah-shell: remote desktop: its line stopped 5 times in ten minutes; it stays off until it's turned on again");
+    // (started again if it stops by itself, but not over and over: stopped
+    // then, still turned on, till Try again or off and on; linestops)
+    if (linestops::tooOften(m_lineStarts, now())) {
+        if (!m_stopped)
+            qWarning("zirah-shell: remote desktop: its line stopped %d times in ten minutes; it isn't started again till Try again in Control Panel, "
+                     "or till it's turned off and on", linestops::kMost);
+        m_stopped = true;
+        // (told each time: the security service may be a new one since.
+        // The last one's reason, if it's one to mend)
+        m_trouble = linestops::stoppedWhy(m_trouble);
+        tellSecurity();
         return;
     }
     m_lineStarts.append(now());
@@ -534,18 +673,13 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     m_relay = relay;
     m_relayLink = {};
     m_lineWalls = !relay.isEmpty() ? remoterelay::idOf(relay) : m_relaySet;
-    // (through a relay, in a scope of its own: the security service holds it
-    // to the relay in the kernel's firewall by that, and it gets start only then)
-    const bool fenced = !m_lineWalls.isEmpty();
-    if (fenced) {
-        connect(m_line, &QProcess::started, this, [this, line = m_line] { fenceLine(line); });
-        const QString unit = remoterelay::lineUnit(int(QRandomGenerator::system()->bounded(100000, 1000000)));
-        m_lineUnit = unit;
-        m_line->start(kSystemdRun, remoterelay::scopeArgs(unit, kSeal, remoterelay::spec(m_lineWalls)));
-    } else {
-        m_lineUnit.clear();
-        m_line->start(kSeal, {remoterelay::spec(m_lineWalls), QStringLiteral("--")});
-    }
+    // In a scope of its own, relay or not: the security service holds it in
+    // the kernel's firewall by that (to the relay while one is used, else to
+    // mDNS and itself), and it gets start only then
+    connect(m_line, &QProcess::started, this, [this, line = m_line] { fenceLine(line); });
+    const QString unit = remoterelay::lineUnit(int(QRandomGenerator::system()->bounded(100000, 1000000)));
+    m_lineUnit = unit;
+    m_line->start(kSystemdRun, remoterelay::scopeArgs(unit, kSeal, remoterelay::spec(m_lineWalls)));
     ::close(theirs);
 
     QString name = QSysInfo::machineHostName();
@@ -553,16 +687,15 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     const ShellController *shell = ShellController::instance();
     // (announced on this network only while pairing is open: apps find it then by its name)
     QJsonObject body{{"keys", QString::fromUtf8(keys)}, {"port", kPort}, {"name", name}, {"look", shell ? shell->themeName() : QString()},
-                     {"announce", true}, {"tcp", true}, {"peers", peers()}};
+                     {"announce", true}, {"tcp", true}, {"peers", peers()}, {"off", QJsonArray::fromStringList(m_off)}};
     if (!m_relay.isEmpty()) body.insert(QStringLiteral("relay"), m_relay);
     QByteArray start = "start " + QJsonDocument(body).toJson(QJsonDocument::Compact);
     body = {};
-    if (fenced) {
-        m_held = {start};
-        if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
-    } else {
-        sendPacket(m_lineFd, start, -1);
-    }
+    dropKnockSecrets();
+    m_held = {start};
+    m_lineHeld = false;
+    m_lineLeaving = false;
+    if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
     start.fill('\0');
     if (m_relay.isEmpty()) qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
     else qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d), through the relay %s", kPort,
@@ -593,12 +726,17 @@ void RemoteDesktop::fenceLine(QProcess *line)
         w->deleteLater();
         if (!line || line != m_line || m_held.isEmpty()) return;   // (stopped meanwhile)
         const QDBusPendingReply<QString> r = *w;
-        // Never through the relay without it (started again later, as a line
-        // that stopped): an error of any kind, and any answer but ""
+        // Never out without it (started again later, as a line that
+        // stopped): an error of any kind, and any answer but ""
         const QString why = r.isError() ? QStringLiteral("no answer: %1 %2").arg(r.error().name(), r.error().message()) : r.value();
         if (r.isError() || !why.isEmpty()) {
-            qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held to its relay in the firewall (%s): it doesn't start",
+            qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held in the firewall (%s): it doesn't start",
                      qPrintable(why));
+            // (the firewall's refusal, or its library not loaded; not the
+            // service being away, or the line gone already: lineGone says
+            // why, systemd-run's failure)
+            if (!r.isError() && why.startsWith(QLatin1String("the firewall's library"))) setTrouble(QStringLiteral("firewall-library"));
+            else if (!r.isError() && why.startsWith(QLatin1String("the firewall"))) setTrouble(QStringLiteral("firewall"));
             dropHeld();
             line->kill();
             killScope(m_lineUnit);
@@ -609,6 +747,7 @@ void RemoteDesktop::fenceLine(QProcess *line)
             p.fill('\0');
         }
         m_held.clear();
+        m_lineHeld = true;
     });
 }
 
@@ -616,6 +755,58 @@ void RemoteDesktop::dropHeld()
 {
     for (QByteArray &p : m_held) p.fill('\0');
     m_held.clear();
+}
+
+void RemoteDesktop::lineAwayForService()
+{
+    // Only this keeps sessions across a line's start again (any other line
+    // that stops lets everyone go, as ever): those in now whose apps can come
+    // back, and those kept already for theirs to, each for as long as its key
+    // lasts. The line says "service-away" to them as it goes (SIGTERM; an app
+    // that doesn't know that word just sees the line close: either comes back
+    // at once), and is stopped, all of its scope, if it isn't gone in 3 s
+    if (!m_line) return;
+    dropHeld();
+    // (it didn't stop by itself: its start isn't one of linestops' five)
+    if (!m_lineStarts.isEmpty()) m_lineStarts.removeLast();
+    for (Conn &c : m_conns)
+        c.forService = (c.state == State::Live || c.state == State::Away) && c.comeBack && c.backHash.size() == 32;
+    m_lineLeaving = true;
+    QProcess *line = m_line;
+    const QString unit = m_lineUnit;
+    line->terminate();
+    QTimer::singleShot(3000, line, [line, unit] {
+        line->kill();
+        killScope(unit);
+    });
+}
+
+void RemoteDesktop::keepForNewLine(const QString &id)
+{
+    // (lineGone, for one lineAwayForService marked: kept as a dropped one is,
+    // under an id of the shell's own, as the next line's start again at remote-1)
+    auto it = m_conns.find(id);
+    if (it == m_conns.end()) return;
+    it->forService = false;
+    if (it->state == State::Live) keep(id, QStringLiteral("service-away"));
+    it = m_conns.find(id);
+    if (it == m_conns.end() || it->state != State::Away) return;
+    const qint64 left = std::max<qint64>(it->awayUntil - now(), 1);
+    const QString kept = QStringLiteral("kept-%1").arg(++m_keptIds);
+    Conn c = m_conns.take(id);
+    if (c.timer) c.timer->deleteLater();
+    c.timer = nullptr;
+    m_conns.insert(kept, c);
+    m_cover->carry(id, kept);
+    armKept(kept, left);
+}
+
+void RemoteDesktop::setTrouble(const QString &why)
+{
+    if (why == m_trouble) return;
+    m_trouble = why;
+    if (!why.isEmpty()) qWarning("zirah-shell: remote desktop: its door can't open (%s)", qPrintable(why));
+    tellSecurity();
 }
 
 void RemoteDesktop::restartLine()
@@ -636,6 +827,21 @@ void RemoteDesktop::restartLine()
     };
     if (old->state() == QProcess::NotRunning) QTimer::singleShot(0, this, again);
     else connect(old, &QProcess::finished, this, again);
+}
+
+void RemoteDesktop::tryAgain()
+{
+    // Control Panel's Try again (org.zirah.Shell TryRemoteDesktopAgain), for a
+    // door stopped as linestops says and still turned on: five more starts.
+    // Nothing else changes (the administrator's choices stay as they are), so
+    // it asks no password
+    if (!m_wanted || !m_stopped || m_line || m_restarting) return;
+    qInfo("zirah-shell: remote desktop: trying again (Control Panel)");
+    m_stopped = false;
+    m_lineStarts.clear();
+    m_trouble.clear();
+    tellSecurity();
+    fetchDoor(true);
 }
 
 void RemoteDesktop::stopLine(const QString &why, bool atOnce)
@@ -700,6 +906,10 @@ void RemoteDesktop::lineGone()
 {
     if (!m_line) return;
     qWarning("zirah-shell: remote desktop: Zirah Remote's line stopped");
+    // (gone by itself before it was held, as systemd-run goes when it fails:
+    // it couldn't make the line's scope, as the person's own services don't
+    // answer. One stopped here for its fence was killed)
+    if (!m_lineHeld && m_line->exitStatus() == QProcess::NormalExit && m_line->exitCode() == 1) setTrouble(QStringLiteral("user-manager"));
     m_line->deleteLater();
     m_line = nullptr;
     killScope(std::exchange(m_lineUnit, QString()));   // (what it may have left behind)
@@ -714,7 +924,11 @@ void RemoteDesktop::lineGone()
         m_code.clear();
         if (SecurityAgent *s = SecurityAgent::instance()) s->forget(QStringLiteral("remote-paircode"));
     }
-    for (const QString &id : m_conns.keys()) gone(id);
+    for (const QString &id : m_conns.keys()) {
+        const auto c = m_conns.constFind(id);
+        if (c != m_conns.cend() && c->forService && (c->state == State::Live || c->state == State::Away)) keepForNewLine(id);
+        else gone(id);
+    }
     if (!m_relayLink.isEmpty()) {
         m_relayLink = {};
         tellSecurity();
@@ -788,6 +1002,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         QDBusConnection::systemBus().asyncCall(m);
     } else if (kind == "ready") {
         m_on = true;
+        m_trouble.clear();
         m_print = body.value(QLatin1String("print")).toString();
         // (TCP 0: the line has no TCP port, so networks without UDP can't reach it)
         qInfo("zirah-shell: remote desktop is on, UDP %d, TCP %d, key %s", body.value(QLatin1String("port")).toInt(),
@@ -800,7 +1015,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         QString address = body.value(QLatin1String("address")).toString();
         // (through the relay, the address is what the relay says)
         if (body.value(QLatin1String("path")).toString().startsWith(QLatin1String("relay"))) address += QStringLiteral(" (as the relay says)");
-        if (!why.isEmpty()) log(QStringLiteral("from %1, %2").arg(address, why));
+        if (!why.isEmpty()) log(QStringLiteral("from %1, %2").arg(address, why), QStringLiteral("refused"));
     } else if (kind == "pair-ask") {
         // The six numbers were right: someone here compares four words and says
         const QString q = QStringLiteral("remote-pair-") + id;
@@ -841,6 +1056,8 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         m << body.value(QLatin1String("why")).toString();
         QDBusConnection::systemBus().asyncCall(m);
         endPairing();
+    } else if (kind == "knock-held") {
+        knockHeld(body.value(QLatin1String("key")).toString());
     } else if (kind == "relay") {
         // Its link to the relay: for Control Panel and Security Center (the
         // security service says it in words, and keeps only what it knows)
@@ -872,12 +1089,16 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         it->desk.clear();
         for (const QJsonValue &v : body.value(QLatin1String("desk")).toArray())
             if (v.isString() && it->desk.size() < 16) it->desk.append(v.toString().left(32));
+        // (what the rules turned off while it was let in stays off for it,
+        // even if turned on again since: offFor, as rulesNow keeps it)
+        it->off = remoteparts::offFor(it->off, m_off);
+        it->desk = remoteparts::allowed(it->desk, it->off);
         const char *can = it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen";
         if (it->cameBack) {
             qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
                   qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
                   it->path.startsWith(QLatin1String("relay")) ? (it->overTcp ? "the relay, TCP" : "the relay, UDP") : it->overTcp ? "TCP" : "UDP");
-            log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped").arg(it->name, it->system, it->from(), remoterelay::pathWords(it->path)));
+            log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped").arg(quoted(it->name), systemSaid(it->system), it->from(), remoterelay::pathWords(it->path)), QStringLiteral("in"));
         } else {
             it->since = now();
             it->endsAt = m_endAfter ? it->since + m_endAfter : 0;
@@ -890,18 +1111,20 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
                 if (o.key() != id && o->key == key && o->state == State::Away) orphans << o.key();
             for (const QString &o : std::as_const(orphans)) {
                 const Conn &k = m_conns[o];
-                gone(o, QStringLiteral("%1 signed in again with its password; its kept session ended").arg(k.name.isEmpty() ? k.address : k.name));
+                gone(o, QStringLiteral("%1 signed in again with its password; its kept session ended").arg(whoOf(k)));
             }
             it = m_conns.find(id);
             if (it == m_conns.end()) return;
             qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
                   qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
                   it->path.startsWith(QLatin1String("relay")) ? (it->overTcp ? "the relay, TCP" : "the relay, UDP") : it->overTcp ? "TCP" : "UDP");
-            log(QStringLiteral("%1 (%2) connected from %3%4%5; %6").arg(it->name, it->system, it->from(),
+            log(QStringLiteral("%1 (%2) connected from %3%4%5; %6; keys by %7").arg(quoted(it->name), systemSaid(it->system), it->from(),
                                                                          remoterelay::pathWords(it->path),
                                                                          it->passedSecond ? QStringLiteral(" with the second step") : QString(),
                                                                        it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
-                                                                                                       : QStringLiteral("it can see and use the screen")));
+                                                                                                       : QStringLiteral("it can see and use the screen"),
+                                                                       body.value(QLatin1String("group")).toString().left(32)),
+                QStringLiteral("in"));
         }
         giveBackKey(id);
         tellEnds(id);
@@ -922,6 +1145,8 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         // for the app to come back, if it can
         const QString why = body.value(QLatin1String("why")).toString();
         auto it = m_conns.find(id);
+        // (let go while the security service starts again: kept, or not, once the line is gone)
+        if (it != m_conns.end() && it->forService) return;
         if (it != m_conns.end() && it->state == State::Live && it->comeBack && it->backHash.size() == 32
             && (why == QLatin1String("lost") || why == QLatin1String("app-gone")))
             keep(id, why);
@@ -1119,7 +1344,7 @@ void RemoteDesktop::secondStepDecided(const QString &id, quint64 asking, bool as
             // An app from before the second step (remote-v0.1.0) can't be
             // asked for it, and never gets in without it
             qInfo("zirah-shell: remote desktop: %s's app can't do the second step; not let in", qPrintable(it->address));
-            log(QStringLiteral("%1 (%2) signed in from %3 with an app that can't do the second step; it wasn't let in").arg(it->name, it->system, it->from()));
+            log(QStringLiteral("%1 (%2) signed in from %3 with an app that can't do the second step; it wasn't let in").arg(quoted(it->name), systemSaid(it->system), it->from()), QStringLiteral("refused"));
             end(id, QStringLiteral("needs-second-step"));
             return;
         }
@@ -1176,11 +1401,12 @@ void RemoteDesktop::wrongTry(const QString &id, bool numbers)
     toLine("password-result", answer);
     if (left <= 0) {
         const QString what = numbers ? QStringLiteral("the six numbers of the second step wrong") : QStringLiteral("a wrong password");
-        log(who.relay ? QStringLiteral("%1 (%2) typed %3 too many times through the relay; that app is ignored for ten minutes").arg(it->name, it->from(), what)
-                      : QStringLiteral("%1 (%2) typed %3 too many times; that app and that address are ignored for ten minutes").arg(it->name, it->from(), what));
+        log(who.relay ? QStringLiteral("%1 (%2) typed %3 too many times through the relay; that app is ignored for ten minutes").arg(quoted(it->name), it->from(), what)
+                      : QStringLiteral("%1 (%2) typed %3 too many times; that app and that address are ignored for ten minutes").arg(quoted(it->name), it->from(), what),
+            QStringLiteral("refused"));
         if (m_tries.ignore(who, now())) {
             qInfo("zirah-shell: remote desktop: %d wrong tries through the relay in ten minutes: no sign-ins through it for ten", remotetries::kThroughRelay);
-            log(QStringLiteral("Too many wrong tries came through the relay; nobody can sign in through it for ten minutes"));
+            log(QStringLiteral("Too many wrong tries came through the relay; nobody can sign in through it for ten minutes"), QStringLiteral("refused"));
         }
         it->state = State::Ending;   // (the line ends it: "too-many")
         return;
@@ -1480,8 +1706,16 @@ void RemoteDesktop::forWork(const QString &id)
     }
     it->sound = -1;
     coverQuiet();
-    // The clipboard both ways (remoteclip.h): text for every app, pictures for those that take them
-    RemoteClip::instance()->start(id, it->clip);
+    // (its own parts off, taken at let-in, or the rules' now: the stricter)
+    const QStringList off = remoteparts::offFor(it->off, m_off);
+    // (the microphone off by the rules: held off here too, whatever is asked)
+    if (off.contains(QLatin1String("mic"))) RemoteSound::instance()->micOff(id);
+    // The clipboard both ways (remoteclip.h): text for every app, pictures for
+    // those that take them; each way only while the rules let it, none while
+    // they turn both off
+    const bool copyTo = !remoteparts::copyOff(off, true), copyFrom = !remoteparts::copyOff(off, false);
+    if (copyTo || copyFrom) RemoteClip::instance()->start(id, it->clip, copyTo, copyFrom);
+    else if (it->clip >= 0) ::close(it->clip);
     it->clip = -1;
     // Files dropped on the app's window (remotefiles.h): the keeper, and the line
     // its socket's other end
@@ -1504,6 +1738,54 @@ void RemoteDesktop::forWork(const QString &id)
             ::close(out[0]);
         }
     }
+    logParts(id);
+}
+
+void RemoteDesktop::logParts(const QString &id)
+{
+    auto it = m_conns.constFind(id);
+    if (it == m_conns.cend()) return;
+    QStringList parts;
+    if (!remoteparts::copyOff(m_off, true) && !remoteparts::copyOff(m_off, false)) parts << QStringLiteral("copying");
+    else if (!remoteparts::copyOff(m_off, false)) parts << QStringLiteral("copying from here");
+    else if (!remoteparts::copyOff(m_off, true)) parts << QStringLiteral("copying to here");
+    if (it->desk.contains(QLatin1String("files"))) parts << QStringLiteral("files dropped here");
+    if (it->desk.contains(QLatin1String("send"))) parts << QStringLiteral("Send to");
+    if (it->desk.contains(QLatin1String("print"))) parts << QStringLiteral("printing there");
+    if (it->desk.contains(QLatin1String("sound"))) parts << QStringLiteral("sound there");
+    if (it->desk.contains(QLatin1String("sound")) && it->desk.contains(QLatin1String("mic"))) parts << QStringLiteral("its microphone when asked");
+    if (!m_off.isEmpty()) parts << QStringLiteral("not %1 (the rules)").arg(m_off.join(QStringLiteral(", ")));
+    log(QStringLiteral("%1 works here with: %2").arg(whoOf(*it),
+                                                     parts.isEmpty() ? QStringLiteral("the screen only") : parts.join(QStringLiteral(", "))),
+        QStringLiteral("parts"));
+}
+
+void RemoteDesktop::countCopies()
+{
+    bool any = false;
+    for (auto c = m_conns.begin(); c != m_conns.end(); ++c) {
+        if (c->state != State::Live && c->state != State::Away) continue;
+        const int all = c->copiesIn + c->copiesOut + c->picturesIn + c->picturesOut;
+        if (all == c->copiesSaid) continue;
+        logCopies(*c, true);
+        any = true;
+    }
+    // (nothing new in five minutes: no timer until the next copy)
+    if (!any && m_copyCount) m_copyCount->stop();
+}
+
+void RemoteDesktop::logCopies(Conn &c, bool soFar)
+{
+    if (!c.copiesIn && !c.copiesOut && !c.picturesIn && !c.picturesOut) return;
+    c.copiesSaid = c.copiesIn + c.copiesOut + c.picturesIn + c.picturesOut;
+    QStringList said;
+    const auto n = [](int k, const char *one, const char *many) { return k == 1 ? QString::fromLatin1(one) : QString::fromLatin1(many).arg(k); };
+    if (c.copiesIn) said << QStringLiteral("%1 copied here, %2").arg(n(c.copiesIn, "1 text", "%1 texts"), RemoteFiles::sizeText(c.copyBytesIn));
+    if (c.copiesOut) said << QStringLiteral("%1 copied there, %2").arg(n(c.copiesOut, "1 text", "%1 texts"), RemoteFiles::sizeText(c.copyBytesOut));
+    if (c.picturesIn) said << QStringLiteral("%1 copied here, %2").arg(n(c.picturesIn, "1 picture", "%1 pictures"), RemoteFiles::sizeText(c.pictureBytesIn));
+    if (c.picturesOut) said << QStringLiteral("%1 copied there, %2").arg(n(c.picturesOut, "1 picture", "%1 pictures"), RemoteFiles::sizeText(c.pictureBytesOut));
+    log((soFar ? QStringLiteral("%1's copies so far in this session: %2") : QStringLiteral("%1's copies in this session: %2")).arg(whoOf(c), said.join(QStringLiteral("; "))),
+        QStringLiteral("clipboard"));
 }
 
 // ---- the end ---------------------------------------------------------------------
@@ -1516,7 +1798,7 @@ void RemoteDesktop::end(const QString &id, const QString &why)
     if (it == m_conns.end() || it->state == State::Ending) return;
     if (it->state == State::Away) {
         // (kept for its app: its line is gone already, so it ends here)
-        const QString name = it->name.isEmpty() ? it->address : it->name;
+        const QString name = whoOf(*it);
         gone(id, why == QLatin1String("stopped")         ? QStringLiteral("%1's kept session was ended at this computer").arg(name)
                  : why == QLatin1String("relay-changed") ? QStringLiteral("%1's kept session ended: the relay setting changed").arg(name)
                  : why == QLatin1String("time-up")       ? QStringLiteral("%1's kept session reached its time limit and ended").arg(name)
@@ -1565,6 +1847,7 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
     if (c.sound >= 0) ::close(c.sound);
     if (c.clip >= 0) ::close(c.clip);
     const bool wasLive = c.state == State::Live || c.state == State::Away;
+    logCopies(c);
     // The covered screen: the last of them left, so it's locked again, then uncovered
     const QString cover = m_cover->left(id);
     coverQuiet();
@@ -1577,18 +1860,20 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
     if (c.notifier) c.notifier->deleteLater();
     if (c.control >= 0) ::close(c.control);
     if (c.screen) letScreenGo(c.screen, this);
-    const QString who = c.name.isEmpty() ? c.address : c.name;
+    const QString who = whoOf(c);
     if (cover == QLatin1String("locked")) {
         // (Security Center keeps 40 letters, digits and spaces of a line)
-        log(QStringLiteral("%1 left (locked again)").arg(who));
+        log(QStringLiteral("%1 left (locked again)").arg(who), QStringLiteral("out"));
     }
     if (wasLive) {
         if (!quiet) {
             qInfo("zirah-shell: remote desktop: %s disconnected", qPrintable(c.address));
             // (covered, the last one: "left (locked again)" says it; ended by the
             // password typed on the cover: the cover's own line does)
-            if (!said.isEmpty()) log(said);
-            else if (cover.isEmpty() || cover == QLatin1String("shared")) log(QStringLiteral("%1 disconnected").arg(who));
+            if (!said.isEmpty()) log(said, QStringLiteral("out"));
+            else if (cover.isEmpty() || cover == QLatin1String("shared"))
+                log(c.since > 0 ? QStringLiteral("%1 disconnected, %2 after signing in").arg(who, lasted(now() - c.since)) : QStringLiteral("%1 disconnected").arg(who),
+                    QStringLiteral("out"));
         }
         tellSecurity();
         emit changed();
@@ -1598,6 +1883,53 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
 void RemoteDesktop::stop(const QString &id) { end(id, QStringLiteral("stopped")); }
 
 void RemoteDesktop::micOff(const QString &id) { RemoteSound::instance()->micOff(id); }
+
+void RemoteDesktop::rulesNow(const QStringList &off)
+{
+    const QStringList newly = remoteparts::newlyOff(m_off, off);
+    m_off = off;
+    // (the line offers none of them from now, and stops them for those in)
+    if (m_line) toLine("rules", QJsonObject{{"off", QJsonArray::fromStringList(off)}});
+    if (newly.isEmpty()) return;
+    static const QHash<QString, QString> words = {
+        {QStringLiteral("clipboard"), QStringLiteral("copying between the computers")}, {QStringLiteral("copy-from"), QStringLiteral("copying from here")},
+        {QStringLiteral("copy-to"), QStringLiteral("copying to here")}, {QStringLiteral("files"), QStringLiteral("files dropped here")},
+        {QStringLiteral("send"), QStringLiteral("Send to")}, {QStringLiteral("print"), QStringLiteral("printing there")},
+        {QStringLiteral("sound"), QStringLiteral("sound there")}, {QStringLiteral("mic"), QStringLiteral("its microphone")}};
+    for (auto c = m_conns.begin(); c != m_conns.end(); ++c) {
+        // (one being let in: kept for it, as the line keeps it, and taken at "live")
+        if (c->state == State::Letting) c->off = remoteparts::offFor(c->off, off);
+        if (c->state != State::Live) continue;
+        const QString id = c.key();
+        QStringList stopped;
+        const bool copyBoth = newly.contains(QLatin1String("clipboard"));
+        for (const QString &n : std::as_const(newly)) {
+            const bool copying = n == QLatin1String("clipboard") || n == QLatin1String("copy-to") || n == QLatin1String("copy-from");
+            // (both ways off: said once, as copying between the computers)
+            if (copyBoth && copying && n != QLatin1String("clipboard")) continue;
+            if (c->desk.contains(n) || (copying && c->deskOn)) stopped << words.value(n);
+        }
+        // Each stops here at once (the line drops what still comes of them)
+        if (copyBoth) RemoteClip::instance()->ended(id);
+        else if (newly.contains(QLatin1String("copy-to")) || newly.contains(QLatin1String("copy-from")))
+            RemoteClip::instance()->turnOff(id, newly.contains(QLatin1String("copy-to")), newly.contains(QLatin1String("copy-from")));
+        if (newly.contains(QLatin1String("files"))) RemoteFiles::instance()->ended(id);
+        if (newly.contains(QLatin1String("print")) || newly.contains(QLatin1String("send")))
+            RemotePrint::instance()->limit(id, c->desk.contains(QLatin1String("print")) && !off.contains(QLatin1String("print")),
+                                           c->desk.contains(QLatin1String("send")) && !off.contains(QLatin1String("send")));
+        if (newly.contains(QLatin1String("sound"))) RemoteSound::instance()->ended(id);
+        else if (newly.contains(QLatin1String("mic"))) RemoteSound::instance()->micOff(id);
+        c->desk = remoteparts::allowed(c->desk, off);
+        c->off = remoteparts::offFor(c->off, off);
+        if (!stopped.isEmpty()) {
+            const QString who = whoOf(*c);
+            log(QStringLiteral("The rules turned off %1 for %2, at once").arg(stopped.join(QStringLiteral(", ")), who), QStringLiteral("parts"));
+        }
+    }
+    coverQuiet();
+    tellSecurity();
+    emit changed();
+}
 
 void RemoteDesktop::stopAll()
 {
@@ -1657,10 +1989,15 @@ void RemoteDesktop::keep(const QString &id, const QString &why)
     it->deskOn = it->screenLive = false;
     it->desk.clear();
     coverQuiet();
-    const QString name = it->name.isEmpty() ? it->address : it->name;
+    const QString name = whoOf(*it);
     armKept(id, m_keep);
-    qInfo("zirah-shell: remote desktop: %s's line dropped (%s): kept for %d s", qPrintable(it->address), qPrintable(why), m_keep);
-    log(QStringLiteral("%1's line dropped; the session is kept for %2 for it to come back").arg(name, keptFor(m_keep)));
+    if (why == QLatin1String("service-away")) {
+        qInfo("zirah-shell: remote desktop: %s's line was let go while the security service starts again: kept for %d s", qPrintable(it->address), m_keep);
+        log(QStringLiteral("%1's session is kept for %2 while this computer's security service starts again").arg(name, keptFor(m_keep)), QStringLiteral("dropped"));
+    } else {
+        qInfo("zirah-shell: remote desktop: %s's line dropped (%s): kept for %d s", qPrintable(it->address), qPrintable(why), m_keep);
+        log(QStringLiteral("%1's line dropped; the session is kept for %2 for it to come back").arg(name, keptFor(m_keep)), QStringLiteral("dropped"));
+    }
     tellSecurity();
     emit changed();
 }
@@ -1674,7 +2011,7 @@ void RemoteDesktop::armKept(const QString &id, qint64 seconds)
     if (it->timer) it->timer->deleteLater();
     it->timer = new QTimer(this);
     it->timer->setSingleShot(true);
-    const QString name = it->name.isEmpty() ? it->address : it->name;
+    const QString name = whoOf(*it);
     connect(it->timer, &QTimer::timeout, this, [this, id, name, kept = keptFor(int(seconds))] {
         gone(id, QStringLiteral("%1 didn't come back within %2; its session ended").arg(name, kept));
     });
@@ -1699,9 +2036,9 @@ void RemoteDesktop::limits()
         if (c == m_conns.cend() || !c->endsAt || (c->state != State::Live && c->state != State::Away)) continue;
         if (c->endsAt <= t) {
             if (c->state == State::Live) {
-                const QString name = c->name.isEmpty() ? c->address : c->name;
+                const QString name = whoOf(*c);
                 qInfo("zirah-shell: remote desktop: %s (%s) reached the session limit", qPrintable(c->name), qPrintable(c->address));
-                log(QStringLiteral("%1's session reached its time limit and ended, %2 after signing in").arg(name, lasted(t - c->since)));
+                log(QStringLiteral("%1's session reached its time limit and ended, %2 after signing in").arg(name, lasted(t - c->since)), QStringLiteral("out"));
             }
             end(id, QStringLiteral("time-up"));
             continue;
@@ -1742,6 +2079,14 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
     } wipe{hash};
     auto it = m_conns.find(id);
     if (it == m_conns.end() || it->state != State::SigningIn) return;
+    // (to a line that's leaving for the next one, lineAwayForService: not
+    // taken over here, or it would end as this line goes; closed with no word,
+    // a dropped line, the app comes back to the next one, its session kept)
+    if (m_lineLeaving) {
+        qInfo("zirah-shell: remote desktop: %s came back as its line was leaving; it comes back to the next one", qPrintable(it->address));
+        toLine("stop", QJsonObject{{"id", id}, {"why", QString()}});
+        return;
+    }
     // Only from the same paired app, only while the session is kept (or
     // still live here: the app may notice a drop first)
     QString from;
@@ -1764,20 +2109,20 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
     // (past its owner's limit: the password again, as a new session)
     if (endsAt && endsAt <= now()) {
         if (wasLive) toLine("stop", QJsonObject{{"id", from}, {"why", "time-up"}});
-        gone(from, QStringLiteral("%1's kept session reached its time limit and ended").arg(o.name.isEmpty() ? o.address : o.name));
+        gone(from, QStringLiteral("%1's kept session reached its time limit and ended").arg(whoOf(o)));
         toLine("come-back-result", QJsonObject{{"id", id}, {"ok", false}, {"why", "gone"}});
         return;
     }
     // (a second step asked since it signed in, which it didn't pass: the
     // password and the numbers then, as for a session no longer kept)
     if (!passed && needsSecondStep(o.key)) {
-        const QString who = o.name.isEmpty() ? o.address : o.name;
+        const QString who = whoOf(o);
         if (wasLive) toLine("stop", QJsonObject{{"id", from}, {"why", "second-step"}});
         gone(from, QStringLiteral("%1's kept session ended: a second step is asked now, so it signs in again").arg(who));
         toLine("come-back-result", QJsonObject{{"id", id}, {"ok", false}, {"why", "gone"}});
         return;
     }
-    const QString can = o.can, name = o.name.isEmpty() ? o.address : o.name;
+    const QString can = o.can, name = whoOf(o);
     // Its line, if the line here hasn't seen the drop yet, ends without a word to the app
     if (wasLive) toLine("stop", QJsonObject{{"id", from}, {"why", "came-back"}});
     if (leave) {
@@ -1825,6 +2170,10 @@ void RemoteDesktop::tellSecurity()
         }
     }
     QJsonObject state{{"print", m_on ? m_print : QString()}, {"sessions", sessions}, {"away", away}};
+    // (why the door couldn't open, while it's wanted and not open)
+    if (m_wanted && !m_on && !m_trouble.isEmpty()) state.insert(QStringLiteral("trouble"), m_trouble);
+    // (and whether it's stopped for now, as linestops says, not starting again)
+    if (m_wanted && !m_on && m_stopped) state.insert(QStringLiteral("stopped"), true);
     // (the link to the relay, as the line said, and which relay that is)
     const QJsonObject relay = remoterelay::forSecurity(m_relayLink, m_relay);
     if (!relay.isEmpty()) state.insert(QStringLiteral("relay"), relay);
@@ -1833,13 +2182,17 @@ void RemoteDesktop::tellSecurity()
     QDBusConnection::systemBus().asyncCall(m);
 }
 
-void RemoteDesktop::log(const QString &text)
+void RemoteDesktop::log(const QString &text, const QString &kind)
 {
-    // (the same words at most once a minute: someone knocking over and over isn't a page of lines)
-    if (m_logged.value(text) > now() - 60) return;
-    m_logged.insert(text, now());
-    if (m_logged.size() > 64) m_logged.clear();
-    QDBusMessage m = security(QStringLiteral("RemoteDoorLog"));
-    m << text;
+    // (the same words at most once a minute: someone knocking over and over
+    // isn't a page of lines; what went across is counted each time)
+    if (kind == QLatin1String("door") || kind == QLatin1String("refused")) {
+        if (m_logged.value(text) > now() - 60) return;
+        m_logged.insert(text, now());
+        if (m_logged.size() > 64) m_logged.clear();
+    }
+    // (with what it's about, for the company's log: the security service's remotelog.h)
+    QDBusMessage m = security(QStringLiteral("RemoteDoorLogAs"));
+    m << kind << text;
     QDBusConnection::systemBus().asyncCall(m);
 }

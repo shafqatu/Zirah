@@ -13,8 +13,9 @@
 //   - Another relay set (another name or key), or none where there was one,
 //     or one where there was none: the line starts again, behind the seal's
 //     spec remote-line-relay (TCP to port 443 too) or remote-line.
-//   - Through a relay the line runs in a scope of its own (lineUnit), held to
-//     the relay in the kernel's firewall by it before it gets start.
+//   - The line runs in a scope of its own (lineUnit), relay or not, held in
+//     the kernel's firewall by it before it gets start (to the relay while
+//     one is used, else to mDNS and itself).
 //   - The line's relay messages ({state, why, via, address}) go to the
 //     security service with the rest of the door's state (RemoteDoorState),
 //     with the relay's name and key, so it knows which relay they're about.
@@ -23,6 +24,8 @@
 #include <QRegularExpression>
 #include <QStringList>
 #include <QVariantMap>
+
+#include <algorithm>
 
 namespace remoterelay {
 
@@ -124,9 +127,9 @@ inline QString spec(const QString &walls)
     return walls.isEmpty() ? QStringLiteral("remote-line") : QStringLiteral("remote-line-relay");
 }
 
-// Through a relay the line runs in a scope of its own, by which the security
-// service holds it to the relay in the kernel's firewall (FenceRemoteLine,
-// src/securityd/linerules.h) before it may start: systemd-run's words for it
+// The line runs in a scope of its own, by which the security service holds
+// it in the kernel's firewall (FenceRemoteLine, src/securityd/linerules.h)
+// before it may start: systemd-run's words for it
 // in the person's app.slice (systemd-run moves itself there, then starts the
 // seal in its place, the same process). N: six digits
 inline QString lineUnit(int n)
@@ -180,3 +183,32 @@ inline QString pathWords(const QString &path)
 }
 
 }   // namespace remoterelay
+
+// A line that stops by itself starts again, but not over and over
+// (remotedesktop.cpp startLine): the 5th start in ten minutes is the last,
+// and the door stays shut after it ("stopped"), still turned on, till Try
+// again in Control Panel (no password: nothing else changes) or it's turned
+// off and on. A line sent away for the security service, or started again for
+// another relay, didn't stop by itself: it isn't counted
+namespace linestops {
+
+constexpr int kMost = 5;            // starts in kWindow
+constexpr qint64 kWindow = 600;     // seconds
+
+// Too many starts at now (those older than ten minutes let go)
+inline bool tooOften(QList<qint64> &starts, qint64 now)
+{
+    starts.erase(std::remove_if(starts.begin(), starts.end(), [now](qint64 t) { return now - t > kWindow; }), starts.end());
+    return starts.size() >= kMost;
+}
+
+// What Control Panel says of a door stopped so (RemoteDoorState's trouble):
+// the last line's reason while it's one to mend, else stopped-often
+// (service-away was the security service's, and it's back by then)
+inline QString stoppedWhy(const QString &last)
+{
+    return last == QLatin1String("user-manager") || last == QLatin1String("firewall") || last == QLatin1String("firewall-library")
+        ? last : QStringLiteral("stopped-often");
+}
+
+}   // namespace linestops

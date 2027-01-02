@@ -9,6 +9,9 @@ Before=opensnitch.service
 Type=dbus
 BusName=org.zirah.Security
 ExecStart=/usr/libexec/zirah/zirah-securityd
+# Zirah Remote's lines stop too once it has, however it stopped: the line's
+# table has no owner till it's back (zirah-remote-lines-stop)
+ExecStopPost=/usr/libexec/zirah/zirah-remote-lines-stop
 Restart=on-failure
 # zirah-finger: the finger broker's socket for the PAM step and the keyring
 # (the service makes that folder readable to all; fingerbroker.h)

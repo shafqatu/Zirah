@@ -11,6 +11,7 @@
 #include <poll.h>
 
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <cstdio>
 
@@ -101,6 +102,16 @@ void Stream::fromLine(const media::Message &m)
         m_going = true;
         m_using = b[0] == 1 && m_options.mayUse;
         if (m_using && !m_screen.startInput(m_keys.keymapText())) m_using = false;
+        // One pointer (CONTRACT.md "One pointer"): the app shows it as its own, in
+        // the shape the Zirah says; the pictures go without it. (See only: drawn in
+        // them as before, for the person here moves it.) The first pictures are
+        // whole ones (below), so none has a pointer drawn before this
+        m_pointerApp = m_using && b.size() >= 2 && (b[1] & 1);
+        m_shapes = m_pointerApp && m_screen.canWatchPointer();
+        // (watched here whatever the app: one that shows the pictures' own
+        // pointer keeps it in a twin another session watches too)
+        m_screen.watchPointer(m_screen.canWatchPointer(), m_shapes);
+        if (m_shapes) m_screen.setPointerIn(false);
         m_control.send("live", QJsonObject{{QStringLiteral("encoder"), QString::fromLatin1(m_h264.name())},
                                            {QStringLiteral("fps"), m_options.fps},
                                            {QStringLiteral("can"), m_using ? QStringLiteral("use") : QStringLiteral("see")}});
@@ -192,7 +203,13 @@ void Stream::input(const media::Message &m)
             if (Feed *f = feed(b.size() >= 9 ? b[8] : 0); f && !f->screen.empty()) {
                 const Frame &pic = m_screen.latest(f->index);
                 const bool known = f->fresh && pic.width > 0;
-                m_screen.move(f->screen, int32_t(media::get32(b.data())), int32_t(media::get32(b.data() + 4)), known ? pic.width : 0, known ? pic.height : 0);
+                const bool moved = m_screen.move(f->screen, int32_t(media::get32(b.data())), int32_t(media::get32(b.data() + 4)), known ? pic.width : 0, known ? pic.height : 0);
+                // (the pointer comes to where the app's is: its own is the one again;
+                // not when it couldn't be moved, or the two would take turns)
+                if (moved && f->elsewhere) {
+                    f->elsewhere = false;
+                    pointerLook(*f, 4);
+                }
             }
         break;
     case media::kButton:
@@ -439,6 +456,8 @@ void Stream::look(Feed &f, const std::string &screen)
     f.failed = false;
     f.held = false;   // (a picture of the screen it showed: not this one's)
     f.retryAt = 0;
+    f.pointerTold = false;   // (this screen's pointer, when it says)
+    f.elsewhere = false;
     // (its window's size again, for this twin: covered, each one the size of the window showing it)
     f.view.again();
 }
@@ -561,7 +580,7 @@ void Stream::want(Feed &f)
     // computer would encode pictures nobody needs. Asked for on a steady beat
     // (a picture comes at the screen's next change after it's asked for), so the
     // rate is the encoder's, not less; after a pause the beat starts again
-    const int64_t now = nowMs(), gap = 1000 / std::max(m_options.fps, 1), due = f.askedAt + gap;
+    const int64_t now = nowMs(), gap = 1000 / std::max(f.h264->isOpen() ? f.h264->fps() : m_options.fps, 1), due = f.askedAt + gap;
     if (now < due) {
         f.nextAt = due;
         return;
@@ -633,10 +652,39 @@ void Stream::ready(Feed &f, const Frame &frame)
 
 void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &damage, bool key)
 {
-    if (!f.h264->isOpen()) return;
+    const int64_t now = nowMs();
+    if (!f.h264->isOpen()) {
+        // None open (the chip's made again at a new speed and nothing opened, or
+        // none after one failed): made again, once a second at most, or the
+        // picture would stand still for the rest of the session
+        if (now - f.encoderAt < 1000) return;
+        f.encoderAt = now;
+        if (!f.h264->open(frame.width, frame.height, m_options.fps, f.kbps)) return;
+        key = true;
+    }
+    // (NVIDIA's and the chip's take the line's speed when their turn comes, not
+    // only when the line says a new one: a key frame then, as in share())
+    if (f.h264->catchUp(now)) key = true;
     std::vector<uint8_t> bits;
     const auto t0 = std::chrono::steady_clock::now();
-    if (!f.h264->encode(frame.data, frame.stride, frame.format, key, bits)) return;
+    if (!f.h264->encode(frame.data, frame.stride, frame.format, key, bits)) {
+        // The encoder itself failed (NVIDIA's card reset, the chip's driver gone
+        // wrong): the next one, from a whole picture, or the picture would stand
+        // still for the rest of the session. Once a second at most (x264 that
+        // fails each time it's made would be made again for every frame)
+        if (f.h264->broken() && now - f.encoderAt >= 1000) {
+            f.encoderAt = now;
+            const std::string was = f.h264->name();
+            const bool ok = f.h264->fallBack();
+            // (the journal says the first few; the shell's "live" comes once, as it starts the work parts)
+            if (f.encoderFails++ < 4) {
+                if (ok) fprintf(stderr, "zirah-remote-desktop: the %s encoder failed, now %s\n", was.c_str(), f.h264->name());
+                else fprintf(stderr, "zirah-remote-desktop: the %s encoder failed, and no other opens\n", was.c_str());
+            }
+            if (ok) f.key = true;
+        }
+        return;
+    }
     m_encodeMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     f.key = false;
     if (key) f.rekey = false;
@@ -644,8 +692,12 @@ void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &dam
     std::vector<uint8_t> body;
     const size_t count = std::min<size_t>(damage.size(), 512);
     body.reserve(5 + 2 + count * 8 + bits.size());
+    // (bit 1: as big as the encoder's speed lets it, the door's sign that the
+    // screen wants more: not while NVIDIA's or the chip's is still well below
+    // the line's share, waiting for its turn to take it, H264::behind())
+    const bool full = !key && double(bits.size()) >= 0.85 * f.h264->frameBytes() && !f.h264->behind();
     media::put32(body, ++f.number);
-    body.push_back(key ? 1 : 0);
+    body.push_back(uint8_t((key ? 1 : 0) | (full ? 2 : 0)));
     media::put16(body, uint16_t(count));
     for (size_t i = 0; i < count; ++i) {
         const Rect &r = damage[i];
@@ -658,12 +710,13 @@ void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &dam
     m_bytes += body.size();
     ++m_frames;
     send(f, media::kFrame, media::kFeedFrame, body);
-    bank(f, -double(body.size()));
-    const int64_t now = nowMs();
-    f.lastFrame = now;
+    // (the time it went, after the encoding)
+    const int64_t sent = nowMs();
+    f.lastFrame = sent;
+    bank(f, -double(body.size()), true);
     for (const Rect &r : damage) {
-        f.tiles.stillComing(r, now);
-        f.tiles.touch(r, now);
+        f.tiles.stillComing(r, sent);
+        f.tiles.touch(r, sent);
         f.tiles.sentLossy(r);
     }
 }
@@ -673,11 +726,24 @@ void Stream::sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &dam
 // so the two together stay within the line's speed (beyond it, a slow line's
 // queue would fill and every move would wait behind the tiles, seconds on
 // 1 Mbit/s)
-void Stream::bank(Feed &f, double bytes)
+//
+// While the picture moves (its frames a tenth of the line or more lately), the
+// tiles get a third of the line at most: they came out of what the frames had
+// just left, so a window dragged over a photo made the uncovered photo's tiles,
+// they took the line the next frames needed, and the frames stood at 6 or 7 a
+// second (1 Jan 2027, a Mac and an Acer on one home network)
+void Stream::bank(Feed &f, double bytes, bool frame)
 {
     const int64_t now = nowMs();
     const double perMs = double(f.h264->rate()) / 8.0;   // kbps → bytes a millisecond
-    f.bank = std::min(f.bank + perMs * double(now - f.bankAt), perMs * 250) + bytes;
+    f.moving *= std::exp2(-double(now - f.movingAt) / 250.0);
+    f.movingAt = now;
+    if (frame) f.moving -= bytes;
+    const double share = f.moving >= perMs * 250 * 0.1 ? 1.0 / 3.0 : 1.0;
+    // (owing a quarter of a second of the line at most: while a window is dragged
+    // the frames take more than the tiles' share, and the debt they left kept
+    // the sharp tiles back for seconds after it stopped)
+    f.bank = std::max(std::min(f.bank + perMs * share * double(now - f.bankAt), perMs * 250 * share) + bytes, -perMs * 250);
     f.bankAt = now;
 }
 
@@ -763,6 +829,79 @@ void Stream::stats()
     m_encodeMs = 0;
 }
 
+void Stream::pointerLook(Feed &f, uint8_t what, const std::vector<uint8_t> &rest)
+{
+    std::vector<uint8_t> b{uint8_t(f.index), what};
+    b.insert(b.end(), rest.begin(), rest.end());
+    m_link.send(media::kPointerLook, b);
+}
+
+// The pointer over each window's picture, to an app that shows it as its own:
+// its shape when that changes, or none, or drawn in the picture; and where it
+// is when it isn't where the app put it (someone here moved it, or an app
+// here did), so the app shows it there, until the app's moves bring it back
+void Stream::pointers()
+{
+    if (!m_pointerApp || !m_going || m_ending) return;
+    // (the app's moves take a moment to reach the compositor and come back: the
+    // pointer counts as moved by another only once they have)
+    constexpr int64_t kSettleMs = 250;
+    constexpr int kNear = 3;
+    constexpr size_t kMostPng = 48 << 10;   // (the line's control stream takes 64 KiB at most)
+    for (auto &fp : m_feeds) {
+        if (!fp || fp->screen.empty()) continue;
+        Feed &f = *fp;
+        if (!m_shapes) {
+            // (no word of its shape here: the pictures have it, the app shows none of its own)
+            if (!f.pointerTold || f.pointerScreen != f.screen) {
+                f.pointerTold = true;
+                f.pointerScreen = f.screen;
+                pointerLook(f, 2);
+            }
+            continue;
+        }
+        const PointerLook *l = m_screen.pointerLook(f.screen);
+        if (!l || !l->number) continue;   // (it hasn't said yet)
+        if (!f.pointerTold || f.pointerScreen != f.screen || f.pointerNumber != l->number) {
+            f.pointerTold = true;
+            f.pointerScreen = f.screen;
+            f.pointerNumber = l->number;
+            f.elsewhere = false;   // (the app puts its own back at each of these)
+            if (l->drawn) {
+                pointerLook(f, 2);
+            } else if (!l->shown) {
+                pointerLook(f, 0);
+            } else {
+                std::vector<uint8_t> rest;
+                media::put16(rest, uint16_t(l->width));
+                media::put16(rest, uint16_t(l->height));
+                media::put16(rest, uint16_t(l->hotX));
+                media::put16(rest, uint16_t(l->hotY));
+                media::put16(rest, uint16_t(l->scale));
+                if (l->png.size() <= kMostPng) rest.insert(rest.end(), l->png.begin(), l->png.end());
+                pointerLook(f, 1, rest);
+            }
+        }
+        if (!l->shown || l->drawn || l->x < 0 || l->y < 0) continue;
+        const Screen::Moved &mv = m_screen.lastMove();
+        const bool ours = mv.at && mv.screen == f.screen && std::abs(l->x - mv.x) <= kNear && std::abs(l->y - mv.y) <= kNear;
+        if (ours) {
+            if (f.elsewhere) {
+                f.elsewhere = false;
+                pointerLook(f, 4);
+            }
+        } else if ((!mv.at || nowMs() - mv.at >= kSettleMs) && (!f.elsewhere || f.elsewhereX != l->x || f.elsewhereY != l->y)) {
+            f.elsewhere = true;
+            f.elsewhereX = l->x;
+            f.elsewhereY = l->y;
+            std::vector<uint8_t> rest;
+            media::put16(rest, uint16_t(std::clamp(l->x, 0, 65535)));
+            media::put16(rest, uint16_t(std::clamp(l->y, 0, 65535)));
+            pointerLook(f, 3, rest);
+        }
+    }
+}
+
 int Stream::run()
 {
     m_link.send(media::kHello, QJsonDocument(QJsonObject{{QStringLiteral("width"), m_screen.width()},
@@ -782,6 +921,7 @@ int Stream::run()
         view();
         for (auto &f : m_feeds)
             if (f) sendTiles(*f);
+        pointers();
         stats();
         m_screen.flush();
         m_screen.prepare();
@@ -795,6 +935,9 @@ int Stream::run()
         if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
         if (m_holdUntil) timeout = int(std::clamp<int64_t>(m_holdUntil - nowMs(), 0, timeout));
         if (m_showPending) timeout = int(std::clamp<int64_t>(m_showAt - nowMs(), 0, timeout));
+        // (the app's last move settled: whether the pointer stayed where it put it)
+        if (m_shapes && m_screen.lastMove().at && nowMs() - m_screen.lastMove().at < 260)
+            timeout = int(std::clamp<int64_t>(m_screen.lastMove().at + 260 - nowMs(), 0, timeout));
         for (auto &f : m_feeds)
             if (f)
                 if (const int64_t at = f->view.nextAt(nowMs())) timeout = int(std::clamp<int64_t>(at - nowMs(), 0, timeout));

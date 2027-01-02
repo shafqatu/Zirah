@@ -1,0 +1,48 @@
+# Zirah Remote's log sender (logsend/main.cpp): syslog over TLS to the
+# company's log server the security service gives it, from the lines the
+# service gives it. Nothing of anyone's: a user of its own for each start,
+# no files, no D-Bus, no devices; TCP only to the log server's addresses
+# (IPAddressDeny=any here, and the security service sets IPAddressAllow to
+# the addresses it looked up, as it does the app firewall's rule: logfence.h,
+# linerules.h), and its AppArmor profile (zirah.remote-logsend).
+[Unit]
+Description=Zirah Remote: the log sender
+Requires=zirah-remote-logsend.socket
+After=zirah-remote-logsend.socket network-online.target
+
+[Service]
+ExecStart=/usr/libexec/zirah/zirah-remote-logsend
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+DynamicUser=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+# /proc/<pid> folders only (review L4). Not ProtectProc=invisible: its peer
+# check reads the security service's /proc/<pid>/cgroup, and that service
+# is root's, which invisible would hide from this user
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+UMask=0077

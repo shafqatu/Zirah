@@ -3,7 +3,7 @@
 //! Zirah's own viewer.
 use crate::desk::{self, Agreed};
 use crate::fec::{self, Reassembler};
-use crate::keys::{hex, unhex, Identity, Peer};
+use crate::keys::{hex, unhex, Identity, KnockSecret, Peer};
 use crate::proof::{self, Confirm, Pairing};
 use crate::seal::{self, PinnedZirah};
 use crate::carry;
@@ -60,6 +60,10 @@ struct HelloBack {
     /// What it does for work (desk.rs); a Zirah without any says nothing
     #[serde(default)]
     desk: serde_json::Value,
+    /// What its rules turned off (desk.rs RULED; CONTRACT.md "Rules"): not in
+    /// desk, and said so the page can tell why; an older Zirah says nothing
+    #[serde(default)]
+    off: serde_json::Value,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -90,6 +94,10 @@ pub enum Event {
     /// Exact tiles (CONTRACT.md "Exact tiles"): u32 after, u16 count, then each u16 x, y, w, h, u32 length, PNG
     Tiles { feed: u8, body: Vec<u8> },
     Screen { feed: u8, width: u32, height: u32 },
+    /// The pointer over a window's picture (media::pointer_look, checked):
+    /// its bytes after the feed; the app shows it as its own (CONTRACT.md
+    /// "One pointer")
+    Pointer { feed: u8, look: Vec<u8> },
     /// The Zirah's screens: {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
     Screens(serde_json::Value),
     Clipboard(String),
@@ -104,6 +112,9 @@ pub enum Event {
     /// The Zirah types with this layout now (desk "layout"); ok: false when
     /// it has none of that name and kept the one it had
     Layout { layout: String, variant: String, ok: bool },
+    /// The pairing's knock secret (CONTRACT.md "A knock of its own"): kept
+    /// with the pairing, then knock_got(); this app knocks with it from then on
+    Knock { secret: KnockSecret },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
     /// A SOUND datagram (sound.rs: a number, an Opus packet of 20 ms, maybe the
@@ -128,6 +139,11 @@ pub enum Event {
     /// size, its bytes on `from`. Say what became of it with
     /// Session::got(kind::SEND_GOT, n, …)
     Sent { n: u32, name: String, size: u64, from: Incoming },
+    /// The Zirah's rules turned these parts off now, for the rest of this
+    /// connection (desk.rs RULED: "clipboard", "copy-from", "copy-to",
+    /// "files", "send", "print", "sound", "mic"); they stop here too
+    /// (`Session::has`, `copy_from`, `copy_to`)
+    TurnedOff(Vec<String>),
     Ended { why: String },
 }
 
@@ -215,8 +231,18 @@ pub struct Session {
     pub path: Path,
     /// The Zirah's relay as it said it ("host:port"), to keep with it
     pub relay: Option<String>,
-    /// What this Zirah does for work, as both ends said (desk.rs)
+    /// What this Zirah does for work, as both ends said (desk.rs); those
+    /// turned off since are in `cut` (ask `has`)
     pub desk: Agreed,
+    /// This app said it takes a knock secret ("knock" in its offers)
+    takes_knock: bool,
+    /// What the Zirah's rules had turned off when it answered (desk.rs RULED)
+    pub off: Vec<String>,
+    /// Parts turned off since (TURNED_OFF), for the rest of this connection
+    cut: desk::Cut,
+    /// This end's own checks on what it sends and takes (false only for a test
+    /// tool: skip_own_checks)
+    own_checks: std::sync::atomic::AtomicBool,
 }
 
 /// How a line goes (tcp.rs, relay.rs)
@@ -330,7 +356,9 @@ fn closed_why(conn: &quinn::Connection) -> Option<String> {
 fn refused_for(why: &str) -> Refused {
     match why {
         "other-version" => Refused::OtherVersion { theirs: 0 },
-        "not-paired" | "key-changed" => Refused::NotPaired,
+        // ("knock": it knocked the old way, though its pairing has a secret of
+        // its own, which this app doesn't have now: pairing again gives it one)
+        "not-paired" | "key-changed" | "knock" => Refused::NotPaired,
         _ => Refused::Failed { what: why.into() },
     }
 }
@@ -375,6 +403,8 @@ fn stats_of(v: &serde_json::Value) -> serde_json::Value {
 async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key, via: &Via) -> Result<(quinn::Endpoint, Arc<knock::Knock>), Refused> {
     let bind: SocketAddr = if addr.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
     let socket = std::net::UdpSocket::bind(bind).map_err(failed)?;
+    // (the pictures come in here: room for them while the app waits, as the door)
+    crate::roomy(&socket);
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(failed)?;
     let knocked = via.knocked(inner, knock_key);
@@ -464,19 +494,56 @@ async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring:
     }
 }
 
+/// The knock key for a saved Zirah: its pairing's own, from the secret it
+/// gave (known.knock), else the old way's, from its public key
+fn knock_for(zirah: &[u8; 32], known: &Peer, takes: bool) -> ring::hmac::Key {
+    match known.knock.bytes().filter(|_| takes) {
+        Some(mut s) => {
+            let k = knock::own_key(&s);
+            crate::wipe::bytes(&mut s);
+            k
+        }
+        None => knock::paired_key(zirah),
+    }
+}
+
+/// The relay knock key's bytes for a saved Zirah, the same way
+fn relay_knock_for(zirah: &[u8; 32], known: &Peer, takes: bool) -> [u8; 32] {
+    match known.knock.bytes().filter(|_| takes) {
+        Some(mut s) => {
+            let k = knock::relay_key_bytes(&s);
+            crate::wipe::bytes(&mut s);
+            k
+        }
+        None => knock::relay_key_bytes(zirah),
+    }
+}
+
 impl Session {
-    /// Reach a Zirah: the one saved at pairing (`known`), or any while pairing
+    /// Reach a Zirah: the one saved at pairing (`known`), or any while
+    /// pairing. A saved one with a knock secret (known.knock) is knocked on
+    /// with it; without, the old way, and this app says it takes one.
     pub async fn open(identity: &Identity, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+        Self::open_as(identity, address, known, true, my_name, system).await
+    }
+
+    /// As an app from before 0.1.2 does it: the old knock, and no knock
+    /// secret taken (the checks and the probe: what such an app still gets)
+    pub async fn open_from_before(identity: &Identity, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+        Self::open_as(identity, address, known, false, my_name, system).await
+    }
+
+    async fn open_as(identity: &Identity, address: SocketAddr, known: Option<&Peer>, takes: bool, my_name: &str, system: &str) -> Result<Session, Refused> {
         let expect = match known {
             Some(p) => Some(p.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?),
             None => None,
         };
-        let knock_key = match &expect {
-            Some(k) => knock::paired_key(k),
-            None => knock::pairing_key(),
+        let knock_key = match (&expect, known) {
+            (Some(k), Some(p)) => knock_for(k, p, takes),
+            _ => knock::pairing_key(),
         };
         let reached = reach_either(identity, address, knock_key, expect, Via::Direct).await?;
-        Self::hello(identity, reached, address, known, my_name, system).await
+        Self::hello(identity, reached, address, known, takes, my_name, system).await
     }
 
     /// Reach a paired Zirah through its relay at `relay` (an address the app
@@ -489,14 +556,26 @@ impl Session {
     /// it and the app, can say those as well as the Zirah can. Only what the
     /// Zirah says after (in HELLO_BACK) is its own.
     pub async fn open_via(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
-        let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
-        let relay_key = knock::relay_key_bytes(&zirah);
-        let via = Via::Relay(crate::relay::app_prefix(&zirah, &relay_key));
-        let reached = reach_either(identity, relay, knock::key_of(&relay_key), Some(zirah), via).await.map_err(|_| Refused::NoAnswer)?;
-        Self::hello(identity, reached, relay, Some(known), my_name, system).await
+        Self::open_via_as(identity, relay, known, true, my_name, system).await
     }
 
-    async fn hello(identity: &Identity, reached: Reached, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+    /// Through the relay as an app from before 0.1.2 (open_from_before)
+    pub async fn open_via_from_before(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
+        Self::open_via_as(identity, relay, known, false, my_name, system).await
+    }
+
+    async fn open_via_as(identity: &Identity, relay: SocketAddr, known: &Peer, takes: bool, my_name: &str, system: &str) -> Result<Session, Refused> {
+        let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
+        let mut relay_key = relay_knock_for(&zirah, known, takes);
+        let via = Via::Relay(crate::relay::app_prefix(&zirah, &relay_key));
+        let knock_key = knock::key_of(&relay_key);
+        crate::wipe::bytes(&mut relay_key);
+        let reached = reach_either(identity, relay, knock_key, Some(zirah), via).await.map_err(|_| Refused::NoAnswer)?;
+        Self::hello(identity, reached, relay, Some(known), takes, my_name, system).await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn hello(identity: &Identity, reached: Reached, address: SocketAddr, known: Option<&Peer>, takes: bool, my_name: &str, system: &str) -> Result<Session, Refused> {
         let Reached { conn, endpoint, path } = reached;
         let (group, cipher) = seal::settled(&conn).map_err(failed)?;
         let zirah_ed25519 = seal::peer_key(&conn).ok_or(Refused::BadProof)?;
@@ -506,11 +585,15 @@ impl Session {
         let (mut send, mut recv) = conn.open_bi().await.map_err(|e| lost(&e))?;
         let _ = send.set_priority(10);
         let sig = proof::sign(identity, &transcript, true).map_err(failed)?;
+        // (an app from before said no "knock")
+        let offers: Vec<&str> = wire::OFFERS.iter().copied().filter(|o| takes || *o != "knock").collect();
+        // (to a Zirah the person takes no files or pages from: no print, no send)
+        let offer = desk::app_offer_to(known.map(|p| p.id()).as_deref());
         wire::write_json(
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS, "desk": desk::app_offer()}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "offers": offers, "desk": offer}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -542,7 +625,13 @@ impl Session {
         let offers = wire::offered(&back.offers);
         // ("host:port", a name or an address: nothing else is kept)
         let relay = relay_reach(&back.relay);
-        let desk = Agreed::of(&back.desk, &desk::app_offer());
+        let desk = Agreed::of(&back.desk, &offer);
+        let off = desk::ruled(&back.off);
+        // (what HELLO_BACK said is off is known already: a Zirah's TURNED_OFF
+        // right after GO that says it again, for what its rules had off from
+        // the start, tells the page nothing new)
+        let cut = desk::Cut::default();
+        cut.add(&off);
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -566,7 +655,67 @@ impl Session {
             path,
             relay,
             desk,
+            takes_knock: takes,
+            off,
+            cut,
+            own_checks: std::sync::atomic::AtomicBool::new(true),
         })
+    }
+
+    /// For test tools only (the whole-line check, the probe): from now on this
+    /// end skips its own checks on what it sends and takes, as a changed app
+    /// would, so a test sees only what the Zirah itself holds back
+    #[doc(hidden)]
+    pub fn skip_own_checks(&self) {
+        self.own_checks.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The connection itself, for the whole-line check's streams of its own
+    /// (check.rs: a picture sent in two parts, and whether the Zirah read it)
+    pub(crate) fn conn_for_checks(&self) -> &quinn::Connection {
+        &self.conn
+    }
+
+    /// One of this end's own checks: `ok`, unless a test tool skips them
+    fn ours(&self, ok: bool) -> bool {
+        ok || !self.own_checks.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// A part for work both ends agreed on and the Zirah hasn't turned off since
+    pub fn has(&self, what: &str) -> bool {
+        self.desk.has(what) && !self.cut.off(what)
+    }
+
+    /// Copying from this computer to the Zirah (the text clipboard, every
+    /// Zirah's): unless the Zirah's rules turned it off
+    pub fn copy_to(&self) -> bool {
+        !desk::off_in(&self.off, desk::COPY_TO) && !self.cut.off(desk::COPY_TO)
+    }
+
+    /// Copying from the Zirah to this computer: unless its rules turned it off
+    pub fn copy_from(&self) -> bool {
+        !desk::off_in(&self.off, desk::COPY_FROM) && !self.cut.off(desk::COPY_FROM)
+    }
+
+    /// The text clipboard, either way
+    pub fn clipboard(&self) -> bool {
+        self.copy_to() || self.copy_from()
+    }
+
+    /// What's on now, of what both ends agreed
+    pub fn desk_now(&self) -> Vec<String> {
+        self.desk.names().iter().filter(|n| self.has(n)).cloned().collect()
+    }
+
+    /// What the Zirah's rules turned off: when it answered, and since
+    pub fn turned_off(&self) -> Vec<String> {
+        let mut all = self.off.clone();
+        for n in self.cut.names() {
+            if !all.contains(&n) {
+                all.push(n);
+            }
+        }
+        all
     }
 
     /// Whether the Zirah offered this (wire::OFFERS; an older one offers none)
@@ -629,7 +778,9 @@ impl Session {
     }
 
     /// Pairing, part two: the person at the Zirah pressed Pair (or not). The
-    /// pairing connection ends here; open again with the Zirah returned to sign in
+    /// pairing connection ends here; open again with the Zirah returned to
+    /// sign in. A Zirah that gives knock secrets gives the pairing's then
+    /// (peer.knock): keep it with the rest, then knock_got().
     pub async fn pair_done(&self) -> Result<Zirah, String> {
         let (k, body) = self.read().await?;
         if k != kind::PAIR_DONE {
@@ -639,12 +790,49 @@ impl Session {
         if v["ok"] != true {
             return Err(v["why"].as_str().unwrap_or("not paired").to_string());
         }
+        // (the Zirah waits a moment for its security service to make it; none
+        // in time, or none at all: the first sign-in brings it)
+        let mut knock = KnockSecret::default();
+        if self.takes_knock && self.offers("knock") {
+            if let Ok(Ok((kind::KNOCK, mut b))) = tokio::time::timeout(Duration::from_secs(8), self.read()).await {
+                knock = Self::knock_of(&mut b).unwrap_or_default();
+            }
+        }
         Ok(Zirah {
-            peer: Peer { ed25519: hex(&self.zirah_ed25519), mldsa: hex(&self.zirah_mldsa), name: self.zirah_name.clone(), system: self.zirah_system.clone() },
+            peer: Peer { ed25519: hex(&self.zirah_ed25519), mldsa: hex(&self.zirah_mldsa), name: self.zirah_name.clone(), system: self.zirah_system.clone(), knock },
             look: self.zirah_look.clone(),
             addresses: vec![self.address.to_string()],
             may: v["may"].as_str().unwrap_or("use").to_string(),
         })
+    }
+
+    /// KNOCK's secret, its copies wiped
+    fn knock_of(body: &mut Vec<u8>) -> Option<KnockSecret> {
+        let mut v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+        crate::wipe::bytes(body);
+        let s = match v.get_mut("secret") {
+            Some(serde_json::Value::String(s)) => KnockSecret(std::mem::take(s)),
+            _ => return None,
+        };
+        let mut b = s.bytes()?;
+        crate::wipe::bytes(&mut b);
+        Some(s)
+    }
+
+    /// Says the knock secret is kept (with the pairing, where it stays): the
+    /// Zirah takes only that for this app from now on
+    pub async fn knock_got(&self) -> Result<(), String> {
+        self.write_json(kind::KNOCK_GOT, &json!({})).await
+    }
+
+    /// knock_got() on the pairing connection, then a wait (3 s at most) for
+    /// the Zirah to end that connection, as it does once it has heard it: a
+    /// connection let go here at once sends nothing more, and the word would
+    /// be lost (its first sign-in would say it then)
+    pub async fn knock_got_at_pairing(&self) -> Result<(), String> {
+        self.knock_got().await?;
+        let _ = tokio::time::timeout(Duration::from_secs(3), self.conn.closed()).await;
+        Ok(())
     }
 
     fn why(k: u8, body: &[u8]) -> String {
@@ -709,6 +897,9 @@ impl Session {
         if let Some(mut recv) = recv {
             let etx = etx.clone();
             let conn = self.conn.clone();
+            let takes_knock = self.takes_knock;
+            let cut = self.cut.clone();
+            let me = self.clone();
             tokio::spawn(async move {
                 loop {
                     let mut m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -755,7 +946,10 @@ impl Session {
                             None => continue,
                         },
                         kind::STATS => Event::Stats(stats_of(&v)),
-                        kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::POINTER_LOOK if crate::media::pointer_look(&m.1) => Event::Pointer { feed: m.1[0], look: m.1[1..].to_vec() },
+                        // (none taken while copying from the Zirah is off: the review's L6)
+                        kind::CLIPBOARD if me.ours(me.copy_from()) => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::CLIPBOARD => continue,
                         kind::COME_BACK_KEY => {
                             // (the key moved out, its copies wiped)
                             let k = match v.get_mut("key") {
@@ -782,6 +976,26 @@ impl Session {
                             ok: v["ok"] == true,
                             why: if v["ok"] == true { String::new() } else { v["why"].as_str().unwrap_or("error").chars().take(16).collect() },
                         },
+                        kind::KNOCK if takes_knock => {
+                            // (moved out, its copies wiped)
+                            let secret = match v.get_mut("secret") {
+                                Some(serde_json::Value::String(s)) => KnockSecret(std::mem::take(s)),
+                                _ => KnockSecret::default(),
+                            };
+                            crate::wipe::bytes(&mut m.1);
+                            if secret.bytes().is_none() {
+                                continue;
+                            }
+                            Event::Knock { secret }
+                        }
+                        // (RULED's names only, each once: what's newly off)
+                        kind::TURNED_OFF => {
+                            let newly = cut.add(&desk::ruled(&v["off"]));
+                            if newly.is_empty() {
+                                continue;
+                            }
+                            Event::TurnedOff(newly)
+                        }
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -811,7 +1025,7 @@ impl Session {
                             let Ok(d) = d else { break };
                             // The Zirah's sound (sound.rs): straight to the page, never waited for
                             if d.first() == Some(&sound::SOUND) {
-                                if me.desk.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
+                                if me.ours(me.has(desk::SOUND)) && sound::read(sound::SOUND, &d).is_some()
                                     && etx.send(Event::Sound(d.to_vec())).await.is_err() { return; }
                                 continue;
                             }
@@ -870,7 +1084,8 @@ impl Session {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
                     let (reading, clips) = (reading.clone(), clips.clone());
-                    let (pictures, print, send) = (me.desk.has(desk::PICTURES), me.desk.has(desk::PRINT), me.desk.has(desk::SEND));
+                    let (pictures, print, send) = (me.ours(me.has(desk::PICTURES) && me.copy_from()), me.ours(me.has(desk::PRINT)), me.ours(me.has(desk::SEND)));
+                    let me = me.clone();
                     tokio::spawn(async move {
                         let Ok((k, len)) = carry::read_head(&mut s).await else { return };
                         let fits = match k {
@@ -901,7 +1116,8 @@ impl Session {
                                 }
                             }
                             // A copy made on the Zirah (carry.rs), checked
-                            kind::CLIP if pictures => match carry::read_clip(&body) {
+                            // (and copying from the Zirah still on once it's all here: the review's L6)
+                            kind::CLIP if pictures && me.ours(me.copy_from()) => match carry::read_clip(&body) {
                                 Some((_, carry::TEXT, t)) => { let _ = etx.send(Event::Clipboard(String::from_utf8_lossy(t).into_owned())).await; }
                                 Some((_, _, png)) => { let _ = etx.send(Event::Picture(png.to_vec())).await; }
                                 None => {}
@@ -988,7 +1204,8 @@ impl Session {
                                     wire::write_json(&mut *s, kind::SHOW, &json!({"feeds": feeds})).await
                                 }
                                 Input::Show(_) => Ok(()),
-                                Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(t) if me.ours(me.copy_to()) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(_) => Ok(()),
                                 // (for work: only to a Zirah that said it does it)
                                 Input::Layout { layout, variant, options } if me.desk.has(desk::LAYOUT) => {
                                     let mut v = json!({"layout": layout, "variant": variant});
@@ -997,7 +1214,7 @@ impl Session {
                                     }
                                     wire::write_json(&mut *s, kind::LAYOUT, &v).await
                                 }
-                                Input::Text(t) if me.desk.has(desk::TEXT) => {
+                                Input::Text(t) if me.ours(me.has(desk::TEXT)) => {
                                     let mut r = Ok(());
                                     for p in desk::pieces(&t) {
                                         r = wire::write(&mut *s, kind::TEXT, p.as_bytes()).await;
@@ -1005,16 +1222,16 @@ impl Session {
                                     }
                                     r
                                 }
-                                Input::Power if me.desk.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
-                                Input::MicAsk(on) if me.desk.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
-                                Input::Mic(opus) if me.desk.has(desk::MIC) => {
+                                Input::Power if me.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
+                                Input::MicAsk(on) if me.ours(me.has(desk::MIC)) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
+                                Input::Mic(opus) if me.ours(me.has(desk::MIC)) => {
                                     // (a datagram: never waited for; one too big is dropped)
                                     if let Some(d) = mic.datagram(sound::MIC, &opus, true, me.conn.max_datagram_size().unwrap_or(1200)) {
                                         let _ = me.conn.send_datagram(d);
                                     }
                                     Ok(())
                                 }
-                                Input::Clip { n, what, data } if me.desk.has(desk::PICTURES) => {
+                                Input::Clip { n, what, data } if me.ours(me.has(desk::PICTURES) && me.copy_to()) => {
                                     // (a stream of its own, so the keys after it don't wait for it)
                                     let conn = me.conn.clone();
                                     tokio::spawn(async move {
@@ -1073,7 +1290,7 @@ impl Session {
     ) -> Result<(), String> {
         use std::sync::atomic::Ordering;
         use tokio::io::AsyncReadExt;
-        if !self.desk.has(desk::FILES) {
+        if !self.ours(self.has(desk::FILES)) {
             return Err("off".into());
         }
         let head = serde_json::to_vec(&carry::FileHead { n, name: carry::plain_name(name), size }).map_err(|e| e.to_string())?;
@@ -1101,9 +1318,12 @@ impl Session {
             sent(done);
         }
         s.finish().map_err(|e| e.to_string())?;
-        // Until the Zirah has all of it (or stops it)
-        let _ = s.stopped().await;
-        Ok(())
+        // Until the Zirah has all of it, or stops it (not taken: its word, if
+        // it asked the shell, comes as FileGot)
+        match s.stopped().await {
+            Ok(Some(_)) => Err("refused".into()),
+            _ => Ok(()),
+        }
     }
 }
 

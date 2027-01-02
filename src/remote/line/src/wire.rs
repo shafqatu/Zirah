@@ -17,6 +17,8 @@ pub mod kind {
     pub const HELLO: u8 = 0x01;
     pub const PAIR_START: u8 = 0x10;
     pub const PAIR_CONFIRM: u8 = 0x12;
+    /// Kept the pairing's knock secret KNOCK gave {} (CONTRACT.md "A knock of its own")
+    pub const KNOCK_GOT: u8 = 0x16;
     pub const SIGN_IN: u8 = 0x20;
     /// Instead of the password, after a dropped line: {"key": hex, "leave": bool}
     pub const COME_BACK: u8 = 0x26;
@@ -47,6 +49,9 @@ pub mod kind {
     pub const PAIR_ANSWER: u8 = 0x11;
     pub const PAIR_CONFIRMED: u8 = 0x13;
     pub const PAIR_DONE: u8 = 0x14;
+    /// The pairing's knock secret {"secret": hex}, to an app that offers
+    /// "knock": after HELLO_BACK while it knocks the old way, and after PAIR_DONE
+    pub const KNOCK: u8 = 0x15;
     pub const SIGN_IN_RESULT: u8 = 0x21;
     pub const WAITING: u8 = 0x22;
     pub const GO: u8 = 0x23;
@@ -58,11 +63,19 @@ pub mod kind {
     /// Once in, and again when it changes: the session ends in this many seconds,
     /// the Zirah's limit {"in": n} ({"in": 0}: it doesn't end); then END "time-up"
     pub const ENDS: u8 = 0x2a;
+    /// JSON {"off": [names]}: the Zirah's rules turned these parts off now
+    /// (desk.rs RULED: "clipboard", "files", "send", "print", "sound", "mic"),
+    /// for the rest of this connection (CONTRACT.md "Rules"); an older app
+    /// skips it, and the Zirah stops them at its end all the same
+    pub const TURNED_OFF: u8 = 0x2b;
     /// JSON {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
     pub const SCREENS: u8 = 0x45;
     /// JSON {"width", "height"[, "feed"]}: the picture's new size
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
+    /// The pointer over a window's picture, to an app that offered "pointer"
+    /// (media::pointer_look; CONTRACT.md "One pointer"): not JSON, its bytes
+    pub const POINTER_LOOK: u8 = 0x62;
     // the Zirah → the app, for work
     pub const LAYOUT_SET: u8 = 0x35;
     /// JSON {"on", "why"}: the microphone on the Zirah, now (desk "mic")
@@ -104,9 +117,19 @@ pub mod kind {
 ///     CONTRACT.md "The app's window"), only to a Zirah that offers it;
 ///   - "screens": it hears of the Zirah's screens (SCREENS) and may show
 ///     another, or more at once in more windows (SHOW, CONTRACT.md "Several
-///     screens"), only with a Zirah that offers it.
+///     screens"), only with a Zirah that offers it;
+///   - "pointer": the app shows the Zirah's pointer as its own, in the shape
+///     the Zirah says (POINTER_LOOK, CONTRACT.md "One pointer"), so the
+///     Zirah leaves it out of the pictures; an app that doesn't offer it
+///     gets it drawn in them, as before;
+///   - "knock" (0.1.2): the app takes a knock secret of its own (KNOCK), the
+///     Zirah gives one (CONTRACT.md "A knock of its own");
+///   - "service-away": the app reads END "service-away" as a dropped line and
+///     comes back with its key (the Zirah's security service starting again,
+///     CONTRACT.md "Coming back"); to an app that doesn't offer it the Zirah
+///     says nothing and just closes, which it reads as a dropped line too.
 /// What's for work has a list of its own, HELLO's "desk" (desk.rs)
-pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens"];
+pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens", "pointer", "knock", "service-away"];
 
 /// The offers both sides make: the other side's list, kept to the ones known here
 pub fn offered(theirs: &serde_json::Value) -> Vec<String> {
@@ -220,7 +243,7 @@ mod tests {
         assert_eq!(v, vec!["come-back".to_string()]);
         // Each side's whole list is kept: one list for both (the doors', screens')
         assert_eq!(offered(&serde_json::json!(OFFERS)), OFFERS);
-        for o in ["come-back", "second-step", "view", "screens"] {
+        for o in ["come-back", "second-step", "view", "screens", "service-away"] {
             assert!(OFFERS.contains(&o), "{o} offered");
         }
         // A long list is read only so far

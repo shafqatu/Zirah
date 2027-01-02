@@ -1,7 +1,8 @@
 # Zirah: NVIDIA's card isn't this app's. Included by the walls of the apps that
 # draw with the graphics chip but never use NVIDIA's card (all but Video and
-# Widgets, which may: zirah-cuda-out alone). The AI engine is the other
-# walled program that may (zirah.ai-engine).
+# Widgets, which may: zirah-cuda-out alone). The AI engine and Zirah Remote's
+# screen program are the other walled programs that may (zirah.ai-engine;
+# zirah.remote-desktop, which has CUDA too, for NVIDIA's H.264 encoder).
 #
 # The card's device files are refused quietly, and the app keeps NVIDIA's EGL
 # and Vulkan drivers out when it can't open them (src/common/nvidiaout.h).

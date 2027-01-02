@@ -31,6 +31,9 @@ pub mod from_screen {
     pub const CLIP: u8 = 0x28;
     /// u32 n, u8 ok: the Zirah's clipboard holds the app's copy n now (carry.rs)
     pub const CLIP_SET: u8 = 0x29;
+    /// The pointer over a window's picture (pointer_look below), for an app
+    /// that shows it as its own (CONTRACT.md "One pointer")
+    pub const POINTER_LOOK: u8 = 0x2a;
 }
 
 pub mod to_screen {
@@ -64,7 +67,8 @@ pub mod to_screen {
     pub const BUTTON: u8 = 0x22;
     pub const WHEEL: u8 = 0x23;
     pub const CLIPBOARD: u8 = 0x24;
-    /// u8: 1 see and use, 0 see only
+    /// u8: 1 see and use, 0 see only; u8 1: the app shows the pointer as its own
+    /// (it offered "pointer"), so the pictures may go without it
     pub const GO: u8 = 0x30;
     pub const STOP: u8 = 0x31;
 }
@@ -123,6 +127,43 @@ pub fn show(body: &[u8]) -> Option<Vec<u8>> {
     Some(b)
 }
 
+/// The biggest pointer picture that goes (its PNG); the pointer at most this
+/// many of the screen's pixels wide and high
+pub const MOST_POINTER_PNG: usize = 48 << 10;
+const MOST_POINTER_SIDE: u16 = 512;
+/// 8×, in 120ths
+const MOST_POINTER_SCALE: u16 = 960;
+
+/// Whether a POINTER_LOOK is one, as it goes to the app (the door's check,
+/// and the app's again): u8 feed (a window there is), u8 what, then
+///   0 none: no pointer on that screen, or the app under it hid it
+///   1 its shape: u16 width, u16 height, u16 hot spot x, y, in the screen's
+///     pixels (inside it), u16 the screen's scale in 120ths (120: 1×, 240:
+///     2×; the app shows the pointer no smaller than that screen does), then
+///     a PNG or nothing (the app's own arrow then)
+///   2 drawn: the pictures have it drawn in, the app shows none of its own
+///   3 elsewhere: u16 x, y: the Zirah's pointer isn't where the app put it
+///   4 here: it is again
+pub fn pointer_look(body: &[u8]) -> bool {
+    const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
+    if body.len() < 2 || body[0] as usize >= MOST_FEEDS {
+        return false;
+    }
+    let u16_at = |i: usize| u16::from_be_bytes([body[i], body[i + 1]]);
+    match body[1] {
+        0 | 2 | 4 => body.len() == 2,
+        1 if body.len() >= 12 => {
+            let (w, h, x, y, scale) = (u16_at(2), u16_at(4), u16_at(6), u16_at(8), u16_at(10));
+            let png = &body[12..];
+            (1..=MOST_POINTER_SIDE).contains(&w) && (1..=MOST_POINTER_SIDE).contains(&h) && x < w && y < h
+                && (60..=MOST_POINTER_SCALE).contains(&scale)
+                && png.len() <= MOST_POINTER_PNG && (png.is_empty() || png.starts_with(PNG))
+        }
+        3 => body.len() == 6,
+        _ => false,
+    }
+}
+
 /// The screen's program's SCREENS as the app gets it: only the sizes, and which
 /// screen each window shows (-1: none, that window closes)
 pub fn screens(body: &[u8]) -> Option<serde_json::Value> {
@@ -139,7 +180,7 @@ pub fn screens(body: &[u8]) -> Option<serde_json::Value> {
 
 #[cfg(test)]
 mod tests {
-    use super::{screens, show, view};
+    use super::{pointer_look, screens, show, view, MOST_POINTER_PNG};
 
     #[test]
     fn a_window_as_the_screen_takes_it() {
@@ -170,6 +211,36 @@ mod tests {
         let s = screens(br#"{"screens": [{"width": 1920, "height": 1080, "name": "HEADLESS-2"}, {"width": 2560, "height": 1440}], "shown": [1, 0, 7]}"#).unwrap();
         assert_eq!(s, serde_json::json!({"screens": [{"width": 1920, "height": 1080}, {"width": 2560, "height": 1440}], "shown": [1, 0, -1]}));
         assert_eq!(screens(b"[]"), None);
+    }
+
+    #[test]
+    fn the_pointer_as_the_app_gets_it() {
+        let shape = |w: u16, h: u16, x: u16, y: u16, png: &[u8]| {
+            let mut b = vec![0u8, 1];
+            for n in [w, h, x, y, 240] {
+                b.extend_from_slice(&n.to_be_bytes());
+            }
+            b.extend_from_slice(png);
+            b
+        };
+        let png = b"\x89PNG\r\n\x1a\n and the rest";
+        assert!(pointer_look(&shape(24, 24, 4, 2, png)));
+        assert!(pointer_look(&shape(48, 48, 0, 0, b"")));   // (the app's own arrow)
+        assert!(pointer_look(&[0, 0]) && pointer_look(&[3, 2]) && pointer_look(&[1, 4]));
+        assert!(pointer_look(&[0, 3, 0x07, 0x80, 0x04, 0x38]));
+        for bad in [&[][..], &[0], &[4, 0], &[0, 5], &[0, 0, 0], &[0, 3, 1, 2], &[0, 1, 0, 24, 0, 24, 0, 4], &[0, 1, 0, 24, 0, 24, 0, 4, 0, 2]] {
+            assert!(!pointer_look(bad), "{bad:?}");
+        }
+        assert!(!pointer_look(&shape(24, 24, 24, 2, png)), "its hot spot outside it");
+        assert!(!pointer_look(&shape(0, 24, 0, 0, png)));
+        assert!(!pointer_look(&shape(513, 24, 0, 0, png)));
+        assert!(!pointer_look(&shape(24, 24, 4, 2, b"GIF89a")), "a PNG or nothing");
+        let mut no_scale = shape(24, 24, 4, 2, png);
+        no_scale[10..12].copy_from_slice(&0u16.to_be_bytes());
+        assert!(!pointer_look(&no_scale), "a scale");
+        let mut big = png.to_vec();
+        big.resize(MOST_POINTER_PNG + 1, 0);
+        assert!(!pointer_look(&shape(24, 24, 4, 2, &big)));
     }
 
     #[test]

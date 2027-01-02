@@ -21,7 +21,7 @@ qt_add_executable(zirah-shell
     pwwatch.cpp pwwatch.h
     security.cpp security.h
     lockscreen.cpp lockscreen.h
-    remotedesktop.cpp remotedesktop.h remoterelay.h remotedesk.cpp remotedesk.h remotesound.cpp remotesound.h remoteclip.cpp remoteclip.h remotefiles.cpp remotefiles.h remoteprint.cpp remoteprint.h remotechecks.h remotetries.h
+    remotedesktop.cpp remotedesktop.h remoterelay.h remotedesk.cpp remotedesk.h remotesound.cpp remotesound.h remoteclip.cpp remoteclip.h remotefiles.cpp remotefiles.h remoteprint.cpp remoteprint.h remoteparts.h remotechecks.h remotetries.h
     # Its covered screen: the desktop on the compositor's twins, the cover on this computer's own screens
     remotecover.cpp remotecover.h remotecoverrules.h
     # Zirah Remote: the fonts for Chinese, Japanese and Korean, offered once
@@ -469,6 +469,12 @@ add_executable(zirah-remotechecks-tests EXCLUDE_FROM_ALL tests/tst_remotechecks.
 set_target_properties(zirah-remotechecks-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotechecks-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-remotechecks-tests PRIVATE Qt6::Core Qt6::Test)
+# Zirah Remote's rules on the shell's side, and the pages a print carries
+# (remoteparts.h; make tests APP=remoteparts)
+add_executable(zirah-remoteparts-tests EXCLUDE_FROM_ALL tests/tst_remoteparts.cpp remoteparts.h)
+set_target_properties(zirah-remoteparts-tests PROPERTIES AUTOMOC ON)
+target_include_directories(zirah-remoteparts-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-remoteparts-tests PRIVATE Qt6::Core Qt6::Test)
 # Wrong passwords at remote desktop's door: by app, by place, through the
 # relay (remotetries.h; make tests APP=remotetries)
 add_executable(zirah-remotetries-tests EXCLUDE_FROM_ALL tests/tst_remotetries.cpp remotetries.h)

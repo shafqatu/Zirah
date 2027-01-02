@@ -19,6 +19,8 @@
 #include <QObject>
 #include <QString>
 
+#include "remoteparts.h"
+
 class QSocketNotifier;
 
 class RemoteClip : public QObject
@@ -29,19 +31,29 @@ public:
 
     // Connection `id` is live in see and use: its screen's program's end of
     // the clipboard's socket is `fd` (the shell's end, taken here)
-    void start(const QString &id, int fd);
+    // (each way only if the rules let it: toHere, copies from the app to this
+    // Zirah; fromHere, copies made here to the app)
+    void start(const QString &id, int fd, bool toHere = true, bool fromHere = true);
     void ended(const QString &id);
+    // The rules turned copying off one way (or both): from now, for this
+    // connection; copies made here still waiting to go to it go too
+    void turnOff(const QString &id, bool toHere, bool fromHere);
 
     // A copy from the app, as its screen's program passed it (u32 n, u8 what,
     // the copy): on this clipboard if it may be. Public for the tests
     static bool goodPicture(const QByteArray &png);
+
+signals:
+    // A copy went across (for the company's log: how many and how big, never
+    // what): to this Zirah's clipboard (toHere), or to the app's; a picture or text
+    void carried(const QString &id, bool toHere, bool picture, qint64 bytes);
 
 private:
     explicit RemoteClip(QObject *parent);
     struct Conn {
         int fd = -1;
         QSocketNotifier *read = nullptr, *write = nullptr;
-        QByteArray in, out;
+        remoteparts::ClipWays ways;   // (the ways the rules let, what came and what waits to go)
     };
     void readable(const QString &id);
     void writable(const QString &id);

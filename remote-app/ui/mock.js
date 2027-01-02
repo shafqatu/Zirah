@@ -8,10 +8,12 @@
 //   index.html?theme=Glass&computer=Windows&go=Live
 //   go=  Zirahs (the start) · Find · Numbers · Checking · Words · Paired ·
 //        Reaching · SignIn · Wrong · Waiting · Live · Panel · Ended · NoCodec ·
-//        KeyChanged · NoAnswer
+//        KeyChanged · NoAnswer · Reconnecting (the Zirah starting its
+//        security service again: the calm bar, then back by itself)
 //   &empty=1 nothing paired yet · &none=1 nothing found on this network ·
 //   &see=1 see only · &slow=1 a slow, lossy line · &path=tcp, relay or
-//   relay-tcp the way the line went
+//   relay-tcp the way the line went · &off=print,send what the Zirah's rules
+//   keep off (the Live page's go, and the first Zirah's card)
 'use strict';
 window.ZirahMock = (function () {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,8 +25,8 @@ window.ZirahMock = (function () {
     const now = Math.floor(Date.now() / 1000);
     const computer = q.get('computer') || 'macOS';
     let zirahs = q.get('empty') ? [] : [
-      { id: 'a1b2c3d4e5f60718', name: 'Alex’s Zirah', system: 'zirah', look: 'glass', address: '192.168.1.20:4741', may: 'use', pairedAt: now - 86400 * 20, lastSeen: now - 7200, print: '3F9A 0C1E 77B2 D45E' },
-      { id: '0b1c2d3e4f5a6b7c', name: 'Studio', system: 'zirah', look: 'gel', address: 'studio.local:4741', may: 'use', pairedAt: now - 86400 * 60, lastSeen: now - 86400 * 3, print: '9C04 E1AA 5B3D 0F72' },
+      { id: 'a1b2c3d4e5f60718', name: 'Alex’s Zirah', system: 'zirah', look: 'glass', address: '192.168.1.20:4741', may: 'use', pairedAt: now - 86400 * 20, lastSeen: now - 7200, print: '3F9A 0C1E 77B2 D45E', fromZirah: 'ask', rulesOff: q.get('off') ? q.get('off').split(',') : [] },
+      { id: '0b1c2d3e4f5a6b7c', name: 'Studio', system: 'zirah', look: 'gel', address: 'studio.local:4741', may: 'use', pairedAt: now - 86400 * 60, lastSeen: now - 86400 * 3, print: '9C04 E1AA 5B3D 0F72', fromZirah: 'always', rulesOff: [] },
       { id: '9e8d7c6b5a4f3e2d', name: 'Workshop', system: 'zirah', look: 'unix', address: '10.0.0.7:4741', may: 'see', pairedAt: now - 86400 * 120, lastSeen: now - 86400 * 40, print: '44D1 8E0B C3F6 2A97' }
     ];
     const found = () => [
@@ -34,7 +36,7 @@ window.ZirahMock = (function () {
     const failures = {
       'key-changed': { code: 'key-changed', message: 'This isn’t the Zirah you paired with', detail: 'Its keys aren’t the ones kept when you paired, so someone may be in between. Nothing was sent to it. If the Zirah was set up again, forget it here and pair again.' },
       'no-answer': { code: 'no-answer', message: 'The Zirah didn’t answer', detail: 'It may be off or asleep, Zirah Remote may be off on it (Control Panel › Remote access; Sharing on older Zirahs), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked. From outside the Zirah’s own network, the router in front of the Zirah must pass one of those ports to it, or the Zirah can be reached through a relay its company runs (Control Panel › Remote access › Reach it through).' },
-      'not-paired': { code: 'not-paired', message: 'The Zirah doesn’t know this computer any more', detail: 'It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.' }
+      'not-paired': { code: 'not-paired', message: 'The Zirah doesn’t know this computer any more', detail: 'It was forgotten on the Zirah, or not used for six months, or its knock secret is gone there or here. Forget it on the Zirah first, then forget it here and pair again.' }
     };
     let channel = null;
     let live = null;
@@ -51,7 +53,7 @@ window.ZirahMock = (function () {
 
     const handlers = {
       app_info: () => ({
-        version: '0.1.1', computer, theme: q.get('theme') || 'Frosted',
+        version: '0.1.2', computer, theme: q.get('theme') || 'Frosted',
         name: computer === 'Windows' ? 'ALEX-PC' : computer === 'Linux' ? 'alex-laptop' : 'Alex’s MacBook Air',
         print: '1A2B 3C4D 5E6F 7A8B', protocol: 1, crypto: 'stand-in', mock: null
       }),
@@ -63,17 +65,23 @@ window.ZirahMock = (function () {
         const way = computer === 'Windows' ? 'installer' : u === 'dmg' || u === 'deb' ? 'open' : 'replace';
         const sys = computer === 'Windows' ? 'windows-x64' : computer === 'Linux' ? 'linux-x86_64' : 'macos-universal';
         const ext = computer === 'Windows' ? '-setup.exe' : computer === 'Linux' ? (u === 'deb' ? '.deb' : '.AppImage') : (u === 'dmg' ? '.dmg' : '.app.zip');
-        return { version: '0.1.1', tag: 'remote-v0.1.1', file: `Zirah-Remote-0.1.1-${sys}${ext}`, sha256: 'ab'.repeat(32), way };
+        return { version: '0.1.3', tag: 'remote-v0.1.3', file: `Zirah-Remote-0.1.3-${sys}${ext}`, sha256: 'ab'.repeat(32), way };
       },
       update_install: async () => {
         await wait(2500);
-        if (q.get('update') === 'fail') throw { code: 'update', message: 'The update wasn’t installed', detail: 'Zirah-Remote-0.1.1-macos-universal.app.zip isn’t the file Zirah signed, so it isn’t used' };
+        if (q.get('update') === 'fail') throw { code: 'update', message: 'The update wasn’t installed', detail: 'Zirah-Remote-0.1.3-macos-universal.app.zip isn’t the file Zirah signed, so it isn’t used' };
         const o = handlers.update_check();
-        return { way: o.way, version: '0.1.1', saved: o.way === 'open' ? '~/Downloads/' + o.file : null };
+        return { way: o.way, version: '0.1.3', saved: o.way === 'open' ? '~/Downloads/' + o.file : null };
       },
       list_zirahs: () => zirahs.slice(),
       forget: ({ id }) => {
         zirahs = zirahs.filter((z) => z.id !== id);
+      },
+      set_from_zirah: ({ id, choice }) => {
+        const z = zirahs.find((x) => x.id === id);
+        if (!z) throw 'That Zirah isn’t paired with this computer.';
+        z.fromZirah = ['ask', 'always', 'never'].includes(choice) ? choice : 'ask';
+        return null;
       },
       find_zirahs: async () => {
         await wait(go === 'Find' ? 60000 : 1500);
@@ -309,7 +317,7 @@ window.ZirahMock = (function () {
         }
       }
       send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)',
-             desk: ['layout', 'text', 'power', 'sound', 'mic', 'pictures', 'files'], screens: !!mockScreens() });
+             desk: ['layout', 'text', 'power', 'sound', 'mic', 'pictures', 'files'], off: q.get('off') ? q.get('off').split(',') : [], screens: !!mockScreens() });
       if (!see) setTimeout(() => send({ type: 'layout', layout: 'fr', variant: 'mac', ok: true, name: 'French' }), 600);
       if (mockScreens()) send({ type: 'screens', screens: mockScreens(), shown: [0] });
       const canvas = new OffscreenCanvas(W, H);
@@ -412,6 +420,18 @@ window.ZirahMock = (function () {
           L.timers.push(step);
         }, 3800));
       }
+      // ?go=Reconnecting: the Zirah lets its line go as its security service
+      // starts again ("service-away", the words main.rs takes from
+      // words::away), tries as main.rs's come_back does, and is back in 9 s
+      if (go === 'Reconnecting') {
+        L.timers.push(setTimeout(() => {
+          const until = Date.now() + 600000;
+          send({ type: 'away', why: 'service-away', seconds: 600, until, title: 'Reconnecting…',
+            detail: 'The Zirah is starting its security service again, so it closed its line for a moment. Your session is kept: nothing to type, this window connects again by itself.' });
+          [1, 3, 6].forEach((s, i) => L.timers.push(setTimeout(() => send({ type: 'trying', tries: i + 1, until, left: 600 - s }), s * 1000)));
+          L.timers.push(setTimeout(() => send({ type: 'back', path: 'udp', relay: '' }), 9000));
+        }, 2500));
+      }
       // ?go=Back: the Zirah prints here (the card waits for Print… or Dismiss), then sends two
       // files, the second asked about first (&askall=1: both) and with no room here; then prints
       // again while the first pages still wait
@@ -502,6 +522,7 @@ window.ZirahMock = (function () {
         case 'Files':
         case 'Back':
         case 'Ended':
+        case 'Reconnecting':
         case 'NoCodec': {
           const z = (q.get('see') ? zirahs[2] : zirahs[0]) || zirahs[0];
           app.connect(z.id);

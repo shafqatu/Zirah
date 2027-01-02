@@ -134,6 +134,36 @@ private slots:
         QCOMPARE(remoterelay::spec(set), QStringLiteral("remote-line-relay"));
     }
 
+    // A line that keeps stopping (linestops): the 5th start in ten minutes
+    // is the last; older ones let go; what Control Panel is told then
+    void stopsTooOften()
+    {
+        QList<qint64> starts;
+        const qint64 t0 = 1798845600;
+        for (int i = 0; i < linestops::kMost; ++i) {
+            QVERIFY(!linestops::tooOften(starts, t0 + i * 60));
+            starts.append(t0 + i * 60);
+        }
+        // (five started, each stopped: the sixth isn't)
+        QVERIFY(linestops::tooOften(starts, t0 + 5 * 60));
+        QCOMPARE(starts.size(), 5);
+        // Ten minutes after the first: it's let go, one more start
+        QVERIFY(!linestops::tooOften(starts, t0 + 601));
+        QCOMPARE(starts.size(), 4);
+        starts.append(t0 + 601);
+        QVERIFY(linestops::tooOften(starts, t0 + 602));
+        // A long quiet: all let go
+        QVERIFY(!linestops::tooOften(starts, t0 + 3600));
+        QVERIFY(starts.isEmpty());
+        // Said as the last reason while it's one to mend
+        QCOMPARE(linestops::stoppedWhy(QString()), QStringLiteral("stopped-often"));
+        QCOMPARE(linestops::stoppedWhy(QStringLiteral("service-away")), QStringLiteral("stopped-often"));
+        QCOMPARE(linestops::stoppedWhy(QStringLiteral("stopped-often")), QStringLiteral("stopped-often"));
+        QCOMPARE(linestops::stoppedWhy(QStringLiteral("odd")), QStringLiteral("stopped-often"));
+        for (const char *w : {"user-manager", "firewall", "firewall-library"})
+            QCOMPARE(linestops::stoppedWhy(QString::fromLatin1(w)), QString::fromLatin1(w));
+    }
+
     void theLineSays()
     {
         // As CONTRACT.md has it

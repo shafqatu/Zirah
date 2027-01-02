@@ -4,7 +4,8 @@
 //! by the saved keys, and what must be refused). src/remote/line/src/check.rs.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_whole_line() {
-    let report = line::check::run().await;
+    // (each wait in it has a deadline of its own; this is the backstop)
+    let report = tokio::time::timeout(std::time::Duration::from_secs(300), line::check::run()).await.expect("the whole line: no end in 300 s");
     for (ok, l) in &report {
         eprintln!("{} {l}", if *ok { "ok" } else { "NO" });
     }
