@@ -18,7 +18,7 @@
 
 class QTimer;
 
-// Remote access, as Control Panel > Sharing shows it (the canvas board
+// Remote access, as Control Panel > Remote access shows it (the canvas board
 // "Remote access"): remote login with OpenSSH, and remote desktop by Zirah
 // Remote (src/remote/CONTRACT.md), which the shell serves in the session of
 // the person who turned it on: only to apps paired with this computer, behind

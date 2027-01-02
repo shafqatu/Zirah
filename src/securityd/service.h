@@ -126,7 +126,7 @@ public slots:
     QString Travel();
     void SetTravel(bool away);
     void SetTravelLock(const QString &lock, bool on);
-    // Remote access (Control Panel > Sharing)
+    // Remote access (Control Panel > Remote access)
     QString Remote();
     void SetRemoteLogin(bool on, const QString &choices);
     void SetRemoteDesktop(bool on, const QString &choices);

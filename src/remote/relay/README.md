@@ -46,7 +46,7 @@ On the relay, as root:
    It prints 64 hex digits. They aren't secret, but they are what each
    Zirah checks the relay by, so copy them in full.
 
-2. On each Zirah: Control Panel › Sharing › Reach it through. Type the
+2. On each Zirah: Control Panel › Remote access › Reach it through. Type the
    relay's name (relay.example.com, or relay.example.com:PORT when it isn't
    443) and its key. The page shows that Zirah's own key: copy it.
 

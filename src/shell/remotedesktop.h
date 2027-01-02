@@ -1,6 +1,6 @@
 #pragma once
 // Remote desktop, the session's side: Zirah Remote (src/remote/CONTRACT.md).
-// Control Panel > Sharing turns it on; the security service keeps the
+// Control Panel > Remote access turns it on; the security service keeps the
 // switch, the end time, the firewall, the apps paired with this computer and
 // this computer's keys for it (src/securityd/remote.h).
 //

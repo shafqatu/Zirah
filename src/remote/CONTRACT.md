@@ -151,7 +151,7 @@ use, 0 see only), u8 (1: the app offered `"pointer"`, "One pointer") ·
 
 ## The seal
 
-- QUIC (RFC 9000) on one UDP port per network (Control Panel › Sharing),
+- QUIC (RFC 9000) on one UDP port per network (Control Panel › Remote access),
   TLS 1.3 inside it, ALPN `zirah-remote/1`, server name `zirah-remote`.
 - Key exchange: **X25519MLKEM768 only** (X25519 and ML-KEM-768 together,
   draft-ietf-tls-ecdhe-mlkem), by OpenSSL 3.5. A side that offers X25519
@@ -938,7 +938,7 @@ table's chains accept.
 
 ## Pairing
 
-1. On the Zirah: Control Panel › Sharing › Pair an app (polkit). Six numbers
+1. On the Zirah: Control Panel › Remote access › Pair an app (polkit). Six numbers
    show for 5 minutes on the shell's card at the top right (not in Control
    Panel). They work once, and 3 wrong tries spend them.
 2. The app connects with the pairing knock. Its key is new, so the Zirah
@@ -965,7 +965,7 @@ WAITING. Then GO.
 
 After the password, six numbers from an authenticator app on the person's
 phone (W10, the board "A second step at sign-in", picked 31 Dec). Off until
-the owner sets it up in Control Panel › Sharing › Remote desktop.
+the owner sets it up in Control Panel › Remote access › Remote desktop.
 
 - **The numbers.** RFC 6238 TOTP: HMAC-SHA-1, 6 digits, 30 s, what every
   authenticator app reads from an `otpauth://totp/Zirah:<account>@<computer>`
