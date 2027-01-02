@@ -121,8 +121,8 @@ QString addressOn(const QString &networkId)
         if (!e.ip().isLoopback() && !e.ip().isLinkLocal()) return e.ip().toString();
     return {};
 }
-// (below: a relay's host as an address, or null for a name)
-QHostAddress literal(const QString &host);
+// (a relay's host as an address, or null for a name: remoterules.h)
+using remoterules::literal;
 }   // namespace
 
 RemoteAccess::RemoteAccess(QObject *parent) : QObject(parent)
