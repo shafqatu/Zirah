@@ -514,10 +514,16 @@ void DownloadWatch::tell(const File &f, const QString &event, qint64 size)
     if (dir < 0) return;
     // Notes nobody reads (Downloads can't start) don't pile up
     int waiting = 0;
-    if (DIR *d = fdopendir(::dup(dir))) {
-        while (dirent *de = readdir(d))
-            if (de->d_name[0] != '.') ++waiting;
-        closedir(d);
+    // A copy of the folder's fd that no program started from here inherits,
+    // closed by closedir, or by hand if fdopendir can't take it
+    if (const int copy = ::fcntl(dir, F_DUPFD_CLOEXEC, 0); copy >= 0) {
+        if (DIR *d = fdopendir(copy)) {
+            while (dirent *de = readdir(d))
+                if (de->d_name[0] != '.') ++waiting;
+            closedir(d);
+        } else {
+            ::close(copy);
+        }
     }
     gid_t gid = 0;
     if (waiting >= kMaxNotes || !personOf(f.uid, &gid)) {
