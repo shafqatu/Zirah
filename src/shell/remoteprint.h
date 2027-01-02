@@ -44,6 +44,9 @@ public:
     // print-out socket (taken here); `computer` the app's computer's name
     void start(const QString &id, int fd, const QString &computer, bool print, bool send);
     void ended(const QString &id);
+    // The Zirah's rules turned printing or Send to off while it's live: that
+    // one goes now (its printer, or its place in Send to), the other stays
+    void limit(const QString &id, bool print, bool send);
 
     // For Files (checked by the caller): [{"id", "name"}] of the computers
     // files may be sent to now
@@ -61,17 +64,26 @@ public:
     struct Result {
         bool print = false;
         bool ok = false;
-        QString why;      // locked, gone, room, big, short, busy, off, error, cancelled
+        QString why;      // locked, gone, room, big, short, busy, off, error, cancelled; late: "off"
+                          // was said, then the app said it had it whole (the review's low 3)
         QString name;     // the file's name, or the job's title
         qint64 bytes = 0;
         quint64 batch = 0;
+        int pages = -1;   // a print's pages, as its PDF says them (-1: it doesn't say plainly)
+        bool afterOff = false;   // ok, and the app's word came after its part was turned off
     };
 
 signals:
+    // One went, or didn't (for the company's log: what and how big, never what's in it)
+    void went(const QString &id, bool print, bool ok, qint64 bytes, int pages);
+    // One said not to have gone (its part turned off as it finished) that the app had whole after all
+    void arrivedAfterOff(const QString &id, bool print, qint64 bytes, int pages);
     void computersChanged();
 
 private:
     explicit RemotePrint(QObject *parent);
+    // now false: the rules turned both parts off, the connection goes on
+    void ended(const QString &id, bool now);
     struct Batch {
         int total = 0, done = 0, failed = 0;
         qint64 bytes = 0;

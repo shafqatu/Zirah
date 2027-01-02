@@ -156,6 +156,9 @@ pub enum FromShell {
     StopAll { why: String },
     /// The relay: new addresses for it (the network changed), or another, or none
     Relay(Option<relay::Setting>),
+    /// The Zirah's rules: the parts turned off now (desk.rs RULED), for
+    /// connections from now on and, at once, those already in (CONTRACT.md "Rules")
+    Rules { off: Vec<String> },
     Off,
 }
 
@@ -211,7 +214,11 @@ struct State {
     /// The pairing connection's address (as quinn sees it), the latest: its
     /// later packets alone keep the pairing key a while once pairing closes
     pairing_at: StdMutex<Option<SocketAddr>>,
-    conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
+    /// id → (its line, live, the parts the rules turned off since it came:
+    /// turned off here directly as they change, never through its line)
+    conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool, desk::Cut)>>,
+    /// The parts the Zirah's rules turn off (desk.rs RULED; the shell's "off")
+    off: StdMutex<Vec<String>>,
     /// The ids of those through the relay
     relayed: StdMutex<std::collections::HashSet<String>>,
     /// The ids of those whose app offered "service-away" (stop_all)
@@ -362,6 +369,8 @@ pub struct Config {
     pub peers: Vec<PairedPeer>,
     /// A relay to keep a link to, for apps that can't reach this Zirah directly
     pub relay: Option<relay::Setting>,
+    /// The parts the Zirah's rules turn off (desk.rs RULED: CONTRACT.md "Rules")
+    pub off: Vec<String>,
 }
 
 /// How a connection came in
@@ -499,6 +508,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         public_live: StdMutex::default(),
         pairing_at: StdMutex::new(None),
         conns: StdMutex::new(HashMap::new()),
+        off: StdMutex::new(cfg.off),
         relayed: StdMutex::default(),
         says_away: StdMutex::default(),
         leaving: Default::default(),
@@ -519,7 +529,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         let (waiting, live) = {
             let c = state.conns.lock().unwrap();
             let r = state.relayed.lock().unwrap();
-            (c.iter().filter(|(id, (_, l))| !l && r.contains(*id) == through).count(), c.values().filter(|(_, l)| *l).count())
+            (c.iter().filter(|(id, (_, l, _))| !l && r.contains(*id) == through).count(), c.values().filter(|(_, l, _)| *l).count())
         };
         if waiting >= MOST_WAITING || live >= MOST_LIVE {
             incoming.refuse();
@@ -528,7 +538,10 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         *next += 1;
         let cid = format!("remote-{next}");
         let (tx, rx) = mpsc::channel(16);
-        state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
+        // (its Cut has what the rules turn off now, and more as they change)
+        let cut = desk::Cut::default();
+        cut.add(&rules_now(&state));
+        state.conns.lock().unwrap().insert(cid.clone(), (tx, false, cut));
         if through {
             state.relayed.lock().unwrap().insert(cid.clone());
         }
@@ -590,7 +603,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             m = from_shell.recv() => {
                 let Some(m) = m else { break };
                 let route = |id: &str, m: ToConn| {
-                    if let Some((tx, _)) = state.conns.lock().unwrap().get(id) {
+                    if let Some((tx, _, _)) = state.conns.lock().unwrap().get(id) {
                         let _ = tx.try_send(m);
                     }
                 };
@@ -625,6 +638,18 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                             true
                         });
                     }
+                    FromShell::Rules { off } => {
+                        // Turned off in every connection's Cut here and now, under the
+                        // same lock as the list (one coming in meanwhile takes the new
+                        // rules with its Cut): whatever its live loop is waiting on,
+                        // the tasks carrying its copies, files and pages stop at once,
+                        // and its live loop tells its app when it next looks
+                        let c = state.conns.lock().unwrap();
+                        *state.off.lock().unwrap() = off.clone();
+                        for (_, _, cut) in c.values() {
+                            cut.add(&off);
+                        }
+                    }
                     FromShell::Off => break,
                 }
             }
@@ -637,7 +662,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             }
         }
     }
-    let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
+    let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _, _)| t.clone()).collect();
     let why = last_word(&state);
     for t in all {
         let _ = t.try_send(ToConn::Stop(why.into()));
@@ -769,7 +794,7 @@ fn stop_all(state: &State, why: &str) {
         state.leaving.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     let says_away = state.says_away.lock().unwrap().clone();
-    let all: Vec<_> = state.conns.lock().unwrap().iter().map(|(id, (t, _))| (says_away.contains(id), t.clone())).collect();
+    let all: Vec<_> = state.conns.lock().unwrap().iter().map(|(id, (t, _, _))| (says_away.contains(id), t.clone())).collect();
     for (says, t) in all {
         let why = if why == "service-away" && !says { String::new() } else { why.to_string() };
         let _ = t.try_send(ToConn::Stop(why));
@@ -918,6 +943,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
     let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
                           "offers": wire::OFFERS, "desk": desk::OFFER});
+    let offered = rules_in_hello(st, &mut back);
     // Its relay, "host:port" as given (never an address looked up), so the
     // app can come through it when it can't come directly: only to an app
     // paired already (one pairing hears it when it comes back to sign in)
@@ -1041,12 +1067,16 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
     };
-    if let Some((_, live)) = st.conns.lock().unwrap().get_mut(id) {
-        *live = true;
-    }
-    let agreed = desk::Agreed::of(&hello["desk"], desk::OFFER);
+    let cut = match st.conns.lock().unwrap().get_mut(id) {
+        Some((_, live, cut)) => {
+            *live = true;
+            cut.clone()
+        }
+        None => desk::Cut::default(),
+    };
+    let agreed = desk::Agreed::of(&hello["desk"], &offered);
     st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone(), desk: agreed.names().to_vec() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, pointer, agreed, knock_given.then_some(app_key)).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, pointer, agreed, knock_given.then_some(app_key), rules_now(st), cut).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -1213,6 +1243,31 @@ impl Owed {
     }
 }
 
+/// The Zirah's rules in its HELLO_BACK (CONTRACT.md "Rules"): the parts they
+/// turn off now aren't in "desk", and are named in "off" so the app can say
+/// why. What it offers, for what both ends agree
+fn rules_in_hello(st: &State, back: &mut serde_json::Value) -> Vec<&'static str> {
+    let off = rules_now(st);
+    let offered = desk::offer_without(&off);
+    back["desk"] = json!(offered);
+    back["off"] = json!(off);
+    offered
+}
+
+/// The parts the Zirah's rules turn off now (desk.rs RULED)
+fn rules_now(st: &State) -> Vec<String> {
+    st.off.lock().unwrap().clone()
+}
+
+/// Parts turned off between HELLO_BACK and being let in: off from the start,
+/// and the app told (after GO, before anything else of them)
+async fn rules_at_start(desk: &mut Desk, off: &[String], send: &mut quinn::SendStream) {
+    let newly = desk.turn_off(off);
+    if !newly.is_empty() {
+        let _ = wire::write_json(send, kind::TURNED_OFF, &json!({"off": newly})).await;
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn live(
     st: &Arc<State>,
@@ -1230,6 +1285,10 @@ async fn live(
     agreed: desk::Agreed,
     // (the app given its knock secret, until it says it kept it)
     mut knock_given: Option<[u8; 32]>,
+    // (the Zirah's rules: the parts off when it was let in, desk.rs RULED)
+    off: Vec<String>,
+    // (this connection's own, which the door turns parts off in as the rules change)
+    cut: desk::Cut,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
     // Its hello: the screen's size and the encoder
@@ -1269,7 +1328,10 @@ async fn live(
     // (what QUIC had acked and sent at the last report: trips.rs counts from the handshake)
     let (mut fb_acked, mut fb_sent) = crate::trips::since(&conn, fb_at).map_or((0, 0), |(_, s)| (s.acked, s.sent));
     let use_input = can == "use";
-    let mut desk = Desk::new(agreed, use_input);
+    let mut desk = Desk::with_cut(agreed, use_input, cut);
+    // (each change from here on: heard below, and none is lost)
+    let mut off_changes = desk.cut().watch();
+    rules_at_start(&mut desk, &off, &mut send).await;
     // Sound (sound.rs): its datagrams go first; the picture's wait in the pacer
     // while there's sound, a little at a time (only then: as before without)
     let (mut sound, mut pacer, paced) = (crate::sound::Packets::default(), crate::sound::Pacer::default(), desk.sound());
@@ -1282,10 +1344,11 @@ async fn live(
     // (carry.rs; see and use, once agreed): read apart from this loop, so a
     // big one never holds up the keys
     let (own_tx, mut own) = mpsc::channel::<Own>(4);
-    let outbox = Outbox::default();
+    let outbox = Outbox::new(desk.cut());
     let keeper: Arc<tokio::sync::Mutex<Option<Keeper>>> = Arc::new(tokio::sync::Mutex::new(None));
-    if desk.pictures() || desk.files() {
-        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files()));
+    // (the app's own streams: its copies, unless copying to the Zirah is off, and its files)
+    if desk.pictures_in() || desk.files() {
+        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures_in(), desk.files(), desk.cut()));
     }
     // Pages printed and files sent to the app (carry::back): the app's word on
     // each goes to the task that carries them, which tells the shell
@@ -1382,7 +1445,7 @@ async fn live(
                     // before; longer text and pictures on a stream of their own, to
                     // an app that takes them (as the tiles: below the frames, in
                     // their budget, never more than a tenth of a second behind)
-                    from_screen::CLIPBOARD if use_input => {
+                    from_screen::CLIPBOARD if use_input && desk.copy_from_on() => {
                         if body.len() <= crate::carry::MOST_CONTROL_TEXT {
                             let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await;
                         } else if desk.pictures() && body.len() <= crate::carry::MOST_TEXT {
@@ -1400,7 +1463,7 @@ async fn live(
                             outbox.put(&conn, c);
                         }
                     }
-                    from_screen::SOUND if paced => {
+                    from_screen::SOUND if paced && desk.sound() => {
                         // Ahead of the picture, and out of its share
                         let twice = rate.loss >= 0.01;
                         if let Some(d) = sound.datagram(crate::sound::SOUND, &body, twice, conn.max_datagram_size().unwrap_or(1200)) {
@@ -1543,6 +1606,19 @@ async fn live(
                 },
                 Err(_) => datagrams = false,   // (the connection's end: the control stream says why)
             },
+            // The Zirah's rules turned parts off: the door turned them off in this
+            // connection's Cut, so they stop at once wherever it's looked at (the
+            // shell stops its own end of each); here the sound goes quiet and the app
+            // is told (an older one skips it: what it sends of them is dropped here)
+            _ = off_changes.changed() => {
+                let newly = desk.newly_off();
+                if !newly.is_empty() {
+                    if newly.iter().any(|n| n == desk::SOUND) && paced {
+                        let _ = wire::write(&mut mwrite, to_screen::SOUND, &[0]).await;
+                    }
+                    let _ = wire::write_json(&mut send, kind::TURNED_OFF, &json!({"off": newly})).await;
+                }
+            }
             m = rx.recv() => match m {
                 None => break "off".into(),
                 Some(ToConn::Stop(why)) | Some(ToConn::No(why)) => {
@@ -1563,7 +1639,7 @@ async fn live(
                 Some(ToConn::PrintOut(stream)) if (desk.print() || desk.send()) && back.is_none() => {
                     let (tx, rx) = mpsc::channel(16);
                     back = Some(tx);
-                    tokio::spawn(back_out(conn.clone(), stream, rx, desk.print(), desk.send()));
+                    tokio::spawn(back_out(conn.clone(), stream, rx, desk.print(), desk.send(), desk.cut()));
                 }
                 // (only to an app that offered coming back: an older one never sees it)
                 Some(ToConn::ComeBackKey { key, seconds }) if come_back => {
@@ -1658,18 +1734,21 @@ struct Carrying {
     keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>,
     pictures: bool,
     files: bool,
+    /// Parts turned off since (the rules): none of those is taken from then
+    cut: crate::desk::Cut,
     /// Copies: a few at once, then one a second, counted before one is read
     clips: std::sync::Mutex<crate::desk::Bucket>,
     reading: tokio::sync::Semaphore,
 }
 
-async fn carry_in(conn: quinn::Connection, own: mpsc::Sender<Own>, keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>, pictures: bool, files: bool) {
+async fn carry_in(conn: quinn::Connection, own: mpsc::Sender<Own>, keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>, pictures: bool, files: bool, cut: crate::desk::Cut) {
     let open = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let c = Arc::new(Carrying {
         own,
         keeper,
         pictures,
         files,
+        cut,
         clips: std::sync::Mutex::new(crate::desk::Bucket::new(4.0, 1.0)),
         reading: tokio::sync::Semaphore::new(MOST_CLIPS_READ),
     });
@@ -1696,7 +1775,8 @@ async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
         let _ = s.stop(2u32.into());
         return;
     };
-    let (own, keeper, pictures, files) = (&c.own, &*c.keeper, c.pictures, c.files);
+    let (own, keeper) = (&c.own, &*c.keeper);
+    let (pictures, files) = (c.pictures && !c.cut.off(crate::desk::COPY_TO), c.files && !c.cut.off(crate::desk::FILES));
     match k {
         kind::CLIP if pictures && (6..=5 + carry::MOST_PICTURE).contains(&len) => {
             // (counted, and only two read at once, before any room is made for it)
@@ -1722,7 +1802,7 @@ async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
                 let _ = s.stop(2u32.into());
                 return;
             };
-            let (ok, why) = relay(s, &h, keeper).await;
+            let (ok, why) = relay(s, &h, keeper, &c.cut).await;
             let _ = own.send(Own::FileGot { n: h.n, ok, why }).await;
         }
         _ => { let _ = s.stop(2u32.into()); }
@@ -1731,7 +1811,7 @@ async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
 
 /// A file from the app to the keeper, one at a time: may it come, then its
 /// pieces as they come, then its end; the keeper's word on it
-async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &tokio::sync::Mutex<Option<Keeper>>) -> (bool, &'static str) {
+async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &tokio::sync::Mutex<Option<Keeper>>, cut: &crate::desk::Cut) -> (bool, &'static str) {
     use crate::carry::keeper;
     use tokio::io::AsyncReadExt;
     let mut g = keeper.lock().await;
@@ -1768,8 +1848,14 @@ async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &t
     let mut got: u64 = 0;
     let mut piece = vec![0u8; keeper::PIECE];
     loop {
-        // The app's next piece; meanwhile the keeper may say it can't go on (no room)
+        // The app's next piece; meanwhile the keeper may say it can't go on (no
+        // room), or the rules turn files off (it stops at once)
         let n = tokio::select! {
+            _ = cut.until_off(crate::desk::FILES) => {
+                drop_file(&mut k.w, h.n).await;
+                let _ = s.stop(3u32.into());
+                return (false, "off");
+            }
             r = tokio::time::timeout(Duration::from_secs(60), AsyncReadExt::read(s, &mut piece)) => match r {
                 Ok(Ok(n)) => n,
                 _ => {
@@ -1869,7 +1955,7 @@ struct Going {
 /// The line checks each one's shape and size and never opens anything: the
 /// shell read them. The app's word on each (PRINT_GOT, SEND_GOT) comes from
 /// the live loop on `words`, and goes on to the shell
-async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut words: mpsc::Receiver<(u8, u32, bool, &'static str)>, print: bool, send: bool) {
+async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut words: mpsc::Receiver<(u8, u32, bool, &'static str)>, print: bool, send: bool, cut: crate::desk::Cut) {
     use crate::carry::{self, back};
     let (mut r, mut w) = tokio::io::split(stream);
     // The shell's messages, read whole by a task of their own: a read raced
@@ -1885,9 +1971,36 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
     let mut going: Option<Going> = None;
     let mut last = 0u32;
     // Sent whole and not answered yet: (number, what), oldest first
-    let mut waiting: std::collections::VecDeque<(u32, u8)> = Default::default();
+    let mut waiting: Waiting<quinn::SendStream> = Waiting::default();
+    // Sent whole, then stopped as their part was turned off ("off" said):
+    // the app may have had all of it already (see word_after)
+    let mut cancelled: Waiting<()> = Waiting::default();
+    // (the rules' name of what's going: print or send)
+    let part = |what: u8| if what == kind::PRINT { crate::desk::PRINT } else { crate::desk::SEND };
     loop {
+        let going_part = going.as_ref().map(|g| part(g.what));
         tokio::select! {
+            // The rules turned its part off while it waits for its next piece:
+            // it stops at once, and the shell hears "off"
+            _ = cut.until_off(going_part.unwrap_or("")), if going_part.is_some() => {
+                if let Some(mut g) = going.take() {
+                    let _ = g.s.reset(1u32.into());
+                    told(&mut w, g.n, false, "off").await;
+                }
+            }
+            // …or while one sent whole waits for the app's word: what the app
+            // doesn't have yet of it is stopped, and the shell hears "off" (one
+            // that's all there already waits on for its word; the review's L5)
+            _ = cut.until_off(crate::desk::PRINT), if waiting.kept(kind::PRINT) => {
+                for (n, mut s) in waiting.off(kind::PRINT) {
+                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; cancelled.add(n, kind::PRINT, None); } else { waiting.add(n, kind::PRINT, None); }
+                }
+            }
+            _ = cut.until_off(crate::desk::SEND), if waiting.kept(kind::SEND) => {
+                for (n, mut s) in waiting.off(kind::SEND) {
+                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; cancelled.add(n, kind::SEND, None); } else { waiting.add(n, kind::SEND, None); }
+                }
+            }
             m = frames.recv() => {
                 let Some((k, b)) = m else { break };
                 if b.len() < 4 {
@@ -1910,12 +2023,12 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                         last = n;
                         let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
                         let head = match v["what"].as_str() {
-                            Some("print") if print => {
+                            Some("print") if print && !cut.off(crate::desk::PRINT) => {
                                 let copies = v["copies"].as_u64().unwrap_or(1).min(u32::MAX as u64) as u32;
                                 let h = carry::PrintHead::new(n, v["title"].as_str().unwrap_or(""), copies);
                                 Some((kind::PRINT, serde_json::to_vec(&h).unwrap_or_default(), 0))
                             }
-                            Some("send") if send => {
+                            Some("send") if send && !cut.off(crate::desk::SEND) => {
                                 let h = carry::FileHead { n, name: carry::plain_name(v["name"].as_str().unwrap_or("")), size: v["size"].as_u64().unwrap_or(u64::MAX) };
                                 let b = serde_json::to_vec(&h).unwrap_or_default();
                                 carry::FileHead::check(&b).map(|h| (kind::SEND, b, h.size))
@@ -1943,6 +2056,13 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                     }
                     back::DATA if going.as_ref().is_some_and(|g| g.n == n) => {
                         let Some(g) = going.as_mut() else { continue };
+                        // (each piece: its part may have been turned off since the last)
+                        let this = part(g.what);
+                        if cut.off(this) {
+                            if let Some(mut g) = going.take() { let _ = g.s.reset(1u32.into()); }
+                            told(&mut w, n, false, "off").await;
+                            continue;
+                        }
                         let over = match g.what {
                             kind::PRINT => g.sent + body.len() as u64 > carry::MOST_PRINT,
                             _ => g.sent + body.len() as u64 > g.size,
@@ -1961,19 +2081,33 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                             let cut = g.tail.len().saturating_sub(1024);
                             g.tail.drain(..cut);
                         }
-                        tokio::time::sleep(g.pace.wait(body.len(), conn.rtt(), Instant::now())).await;
-                        // (the app may stop it: no room, or it's not one it takes; its word comes as *_GOT)
-                        let wrote = tokio::time::timeout(Duration::from_secs(120), g.s.write_all(body)).await;
+                        // (the app may stop it: no room, or it's not one it takes; its word
+                        // comes as *_GOT. The rules may turn it off meanwhile: at once.
+                        // A file sent waits up to SEND_WAIT for room: the app reads none
+                        // of it until the person accepts it; pages are read as they come)
+                        let stall = if g.what == kind::SEND { carry::back::send_wait() } else { carry::back::print_stall() };
+                        let wrote = tokio::select! {
+                            r = async {
+                                tokio::time::sleep(g.pace.wait(body.len(), conn.rtt(), Instant::now())).await;
+                                tokio::time::timeout(stall, g.s.write_all(body)).await
+                            } => Some(r),
+                            _ = cut.until_off(this) => None,
+                        };
+                        let Some(wrote) = wrote else {
+                            if let Some(mut g) = going.take() { let _ = g.s.reset(1u32.into()); }
+                            told(&mut w, n, false, "off").await;
+                            continue;
+                        };
                         if !matches!(wrote, Ok(Ok(()))) {
                             let what = g.what;
                             let mut s = going.take().map(|g| g.s);
                             if let Some(s) = s.as_mut() { let _ = s.reset(1u32.into()); }
                             if wrote.is_err() {
-                                // (two minutes without room for a piece: it isn't read)
+                                // (so long without room for a piece: it isn't read)
                                 told(&mut w, n, false, "error").await;
                             } else {
                                 // (the app stopped it: its word may still come; if it doesn't, the shell gives up on it)
-                                remember(&mut waiting, n, what);
+                                waiting.add(n, what, None);
                             }
                             continue;
                         }
@@ -1981,6 +2115,12 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                     }
                     back::END if going.as_ref().is_some_and(|g| g.n == n) => {
                         let Some(mut g) = going.take() else { continue };
+                        // (its part turned off since its last piece: not finished, stopped)
+                        if cut.off(part(g.what)) {
+                            let _ = g.s.reset(1u32.into());
+                            told(&mut w, n, false, "off").await;
+                            continue;
+                        }
                         let whole = match g.what {
                             kind::PRINT => carry::whole_pdf(&g.start, &g.tail),
                             _ => g.sent == g.size,
@@ -1994,7 +2134,8 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                             told(&mut w, n, false, "error").await;
                             continue;
                         }
-                        remember(&mut waiting, n, g.what);
+                        // (kept until the app's word on it: see Waiting)
+                        waiting.add(n, g.what, Some(g.s));
                     }
                     back::DROP if going.as_ref().is_some_and(|g| g.n == n) => {
                         if let Some(mut g) = going.take() {
@@ -2008,8 +2149,7 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                 let Some((k, n, ok, why)) = a else { break };
                 // (only a word on one that went, and only once)
                 let what = if k == kind::PRINT_GOT { kind::PRINT } else { kind::SEND };
-                if let Some(i) = waiting.iter().position(|x| *x == (n, what)) {
-                    waiting.remove(i);
+                if let Some(ok) = word_after(&mut waiting, &mut cancelled, n, what, ok) {
                     told(&mut w, n, ok, why).await;
                 } else if going.as_ref().is_some_and(|g| g.n == n && g.what == what) && !ok {
                     // (refused while it's going: no room, too big)
@@ -2028,11 +2168,71 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
 }
 
 /// Sent whole (or stopped by the app): its word should come. A few at most
-fn remember(waiting: &mut std::collections::VecDeque<(u32, u8)>, n: u32, what: u8) {
-    if waiting.len() >= 32 {
-        waiting.pop_front();
+/// Those sent whole (or stopped by the app) whose word should come, oldest
+/// first, 32 at most: (number, kind::PRINT or SEND, the stream of one sent
+/// whole, kept until its word so the rules turning its part off meanwhile can
+/// still stop what hasn't reached the app: the review's L5)
+struct Waiting<S>(std::collections::VecDeque<(u32, u8, Option<S>)>);
+
+impl<S> Default for Waiting<S> {
+    fn default() -> Self {
+        Waiting(Default::default())
     }
-    waiting.push_back((n, what));
+}
+
+impl<S> Waiting<S> {
+    fn add(&mut self, n: u32, what: u8, s: Option<S>) {
+        if self.0.len() >= 32 {
+            self.0.pop_front();
+        }
+        self.0.push_back((n, what, s));
+    }
+
+    /// Its word came: gone from here (its stream with it). False: not one waiting
+    fn take(&mut self, n: u32, what: u8) -> bool {
+        match self.0.iter().position(|x| x.0 == n && x.1 == what) {
+            Some(i) => {
+                self.0.remove(i);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Any of that kind with its stream kept
+    fn kept(&self, what: u8) -> bool {
+        self.0.iter().any(|x| x.1 == what && x.2.is_some())
+    }
+
+    /// That kind's turned off: those with their stream, taken out (the others wait on)
+    fn off(&mut self, what: u8) -> Vec<(u32, S)> {
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i < self.0.len() {
+            if self.0[i].1 == what && self.0[i].2.is_some() {
+                let (n, _, s) = self.0.remove(i).unwrap();
+                out.push((n, s.unwrap()));
+            } else {
+                i += 1;
+            }
+        }
+        out
+    }
+}
+
+/// The app's word on n (what): what the shell hears of it, if anything. One
+/// waited for, as it is; one stopped as its part was turned off ("off" said)
+/// only if the app says it had it whole after all (the stop came within a
+/// round trip of its last bytes: an app that takes them at once had already
+/// kept it), which the shell logs as what happened (the review's low 3)
+fn word_after<S>(waiting: &mut Waiting<S>, cancelled: &mut Waiting<()>, n: u32, what: u8, ok: bool) -> Option<bool> {
+    if waiting.take(n, what) {
+        Some(ok)
+    } else if cancelled.take(n, what) {
+        ok.then_some(true)
+    } else {
+        None
+    }
 }
 
 async fn told<W: AsyncWrite + Unpin>(w: &mut W, n: u32, ok: bool, why: &str) {
@@ -2047,12 +2247,22 @@ async fn told<W: AsyncWrite + Unpin>(w: &mut W, n: u32, ok: bool, why: &str) {
 
 /// Copies made on the Zirah to the app, each on a stream of its own below the
 /// frames: one at a time, and of those made meanwhile only the last (an app
-/// that doesn't read them never has more than two here)
-#[derive(Default, Clone)]
-struct Outbox(Arc<std::sync::Mutex<(bool, Option<Vec<u8>>)>>);
+/// that doesn't read them never has more than two here). With the clipboard
+/// or pictures turned off by the rules, the one going stops at once and the
+/// one waiting goes
+#[derive(Clone)]
+struct Outbox(Arc<std::sync::Mutex<(bool, Option<Vec<u8>>)>>, crate::desk::Cut);
 
 impl Outbox {
+    fn new(cut: crate::desk::Cut) -> Self {
+        Outbox(Arc::default(), cut)
+    }
+
     fn put(&self, conn: &quinn::Connection, body: Vec<u8>) {
+        // (copies from the Zirah: none once copying from it is off)
+        if self.1.off(crate::desk::COPY_FROM) {
+            return;
+        }
         {
             let mut g = self.0.lock().unwrap();
             if g.0 {
@@ -2068,15 +2278,20 @@ impl Outbox {
                 if let Ok(mut s) = conn.open_uni().await {
                     let _ = s.set_priority(-1);
                     // (16 MB on a slow line: minutes; one that isn't read: given up)
-                    match tokio::time::timeout(Duration::from_secs(300), wire::write(&mut s, kind::CLIP, &body)).await {
-                        Ok(Ok(())) => { let _ = s.finish(); }
-                        _ => { let _ = s.reset(0u32.into()); }
+                    let sent = tokio::select! {
+                        r = tokio::time::timeout(Duration::from_secs(300), wire::write(&mut s, kind::CLIP, &body)) => matches!(r, Ok(Ok(()))),
+                        _ = me.1.until_off(crate::desk::COPY_FROM) => false,
+                    };
+                    if sent {
+                        let _ = s.finish();
+                    } else {
+                        let _ = s.reset(0u32.into());
                     }
                 }
                 let mut g = me.0.lock().unwrap();
                 match g.1.take() {
-                    Some(next) => body = next,
-                    None => {
+                    Some(next) if !me.1.off(crate::desk::COPY_FROM) => body = next,
+                    _ => {
                         g.0 = false;
                         break;
                     }
@@ -2110,6 +2325,48 @@ mod tests {
         assert_eq!(knocked(Some(Which::Public), &app, true, true), Knocked::Fits);
         assert_eq!(knocked(Some(Which::Own(other)), &app, true, true), Knocked::Fits);
         assert_eq!(knocked(Some(Which::Own(app)), &app, false, true), Knocked::Fits);
+    }
+
+    #[test]
+    fn sent_whole_kept_until_its_word() {
+        let mut w: Waiting<&str> = Waiting::default();
+        w.add(1, kind::PRINT, Some("pages 1"));
+        w.add(2, kind::SEND, Some("file 2"));
+        w.add(3, kind::PRINT, None);
+        assert!(w.kept(kind::PRINT) && w.kept(kind::SEND));
+        // Printing off: its streams come out to be stopped; the file and the
+        // one the app stopped itself (no stream) wait on for their words
+        assert_eq!(w.off(kind::PRINT), [(1, "pages 1")]);
+        assert!(!w.kept(kind::PRINT) && w.kept(kind::SEND));
+        assert!(!w.take(1, kind::PRINT), "stopped: its word is no longer waited for");
+        assert!(w.take(3, kind::PRINT) && w.take(2, kind::SEND));
+        assert!(!w.take(2, kind::SEND), "once");
+        // (32 at most: the oldest goes)
+        for n in 10..50 {
+            w.add(n, kind::SEND, None);
+        }
+        assert!(!w.take(10, kind::SEND) && w.take(49, kind::SEND));
+    }
+
+    #[test]
+    fn a_word_after_off_passed_on_if_it_came_whole() {
+        let (mut w, mut cancelled): (Waiting<&str>, Waiting<()>) = Default::default();
+        w.add(1, kind::SEND, Some("file 1"));
+        w.add(2, kind::SEND, Some("file 2"));
+        w.add(3, kind::PRINT, Some("pages 3"));
+        // Files off: 1 and 2 stopped, "off" said
+        for (n, _) in w.off(kind::SEND) {
+            cancelled.add(n, kind::SEND, None);
+        }
+        // The app had 1 whole already: its word goes on; 2 didn't come whole: nothing more
+        assert_eq!(word_after(&mut w, &mut cancelled, 2, kind::PRINT, true), None, "its own kind only");
+        assert_eq!(word_after(&mut w, &mut cancelled, 1, kind::SEND, true), Some(true));
+        assert_eq!(word_after(&mut w, &mut cancelled, 2, kind::SEND, false), None);
+        assert_eq!(word_after(&mut w, &mut cancelled, 2, kind::SEND, true), None, "once: its word came");
+        assert_eq!(word_after(&mut w, &mut cancelled, 1, kind::SEND, true), None, "once");
+        // (one waited for: as it is, either way; one never sent: nothing)
+        assert_eq!(word_after(&mut w, &mut cancelled, 3, kind::PRINT, false), Some(false));
+        assert_eq!(word_after(&mut w, &mut cancelled, 9, kind::PRINT, true), None);
     }
 
     #[test]

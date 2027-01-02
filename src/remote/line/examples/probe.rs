@@ -55,6 +55,19 @@
 //! from before 0.1.1 (the old knock, from the Zirah's public key, and no
 //! secret taken; with a secret kept, that's going back to the old way).
 //! PROBE_NO_GOT=1: keep a secret it's given, but never say so.
+//!
+//! With see, for the rules each way (the board A13): PROBE_NEVER=1 offers the
+//! Zirah neither print nor send (the app's Never for it); PROBE_TAKE=KBPS takes
+//! pages and Send-to files at about that speed (0: at once) and says what
+//! came, PROBE_TAKE=refuse answers each `stopped` (Never chosen while in);
+//! PROBE_FILE=MB drops a file of that size on the window PROBE_FILE_AT s (3)
+//! after GO, at the line's own pace. PROBE_RAW=1 skips this end's own checks,
+//! as a changed app's would be: what PROBE_CLIP, PROBE_FILE and the microphone
+//! send goes whatever the Zirah said is off. PROBE_PICTURE=1 copies a picture
+//! to the Zirah every 5 s and prints its word (CLIP SET). PROBE_LATE=SECS
+//! reads nothing of pages or a file from the Zirah for that long first. PROBE_CLIP=TEXT copies TEXT to the
+//! Zirah every 5 s from 4 s after GO (each with its own number on the end);
+//! what the Zirah copies comes out as CLIPBOARD lines.
 use std::io::Read;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -120,6 +133,51 @@ async fn kept_knock(s: &Session, secret: zirah_remote::keys::KnockSecret, when: 
     }
 }
 
+/// A page or a file from the Zirah (PROBE_TAKE): read at about KBPS (0: at
+/// once) and answered, or "refuse": stopped at once, answered `stopped`
+fn take(s: Arc<Session>, got: u8, n: u32, what: String, mut from: zirah_remote::app::Incoming) {
+    let how = std::env::var("PROBE_TAKE").unwrap_or_default();
+    tokio::spawn(async move {
+        if how.is_empty() || how == "refuse" {
+            from.stop();
+            let _ = s.got(got, n, false, "stopped").await;
+            return println!("{what}: refused (stopped)");
+        }
+        let kbps: u64 = how.parse().unwrap_or(0);
+        // PROBE_LATE=SECS: nothing read for that long, as the app's Ask reads
+        // nothing until Accept (the Zirah waits carry::back::SEND_WAIT for a file)
+        if let Some(late) = std::env::var("PROBE_LATE").ok().and_then(|v| v.parse::<u64>().ok()) {
+            println!("{what}: nothing read for {late} s (as if waiting for Accept)");
+            tokio::time::sleep(Duration::from_secs(late)).await;
+        }
+        let (t, mut total, mut buf) = (Instant::now(), 0u64, vec![0u8; 64 * 1024]);
+        let whole = loop {
+            match from.read(&mut buf).await {
+                Ok(Some(k)) => total += k as u64,
+                Ok(None) => break true,
+                Err(e) => {
+                    println!("{what}: cut after {} KB ({e})", total >> 10);
+                    break false;
+                }
+            }
+            if kbps > 0 {
+                let due = Duration::from_secs_f64(total as f64 / (kbps as f64 * 1024.0));
+                if due > t.elapsed() {
+                    tokio::time::sleep(due - t.elapsed()).await;
+                }
+            }
+        };
+        // PROBE_GOT_LATE=SECS: had whole, said only that long after (as an app
+        // slow to answer: the Zirah's part turned off meanwhile, the review's low 3)
+        if let Some(late) = std::env::var("PROBE_GOT_LATE").ok().and_then(|v| v.parse::<u64>().ok()).filter(|_| whole) {
+            println!("{what}: {} KB whole; saying so in {late} s", total >> 10);
+            tokio::time::sleep(Duration::from_secs(late)).await;
+        }
+        let _ = s.got(got, n, whole, if whole { "" } else { "short" }).await;
+        println!("{what}: {} KB in {:.1} s, {}", total >> 10, t.elapsed().as_secs_f64(), if whole { "whole" } else { "not whole" });
+    });
+}
+
 fn keep(k: &Kept) {
     std::fs::write(KEEP, serde_json::to_string_pretty(k).unwrap()).unwrap();
 }
@@ -174,6 +232,10 @@ async fn main() {
             let me = Identity::from_json(&k.me).unwrap();
             let z = k.zirah.expect("pair first");
             let secs: u64 = args.get(3).and_then(|a| a.parse().ok()).unwrap_or(10);
+            if std::env::var_os("PROBE_NEVER").is_some() {
+                zirah_remote::desk::app_never_back(vec![z.peer.id()]);
+                println!("NEVER: print and send not offered");
+            }
             let mut pw = String::new();
             std::io::stdin().read_to_string(&mut pw).unwrap();
             let pw = pw.trim_end_matches(['\n', '\r']).to_string();
@@ -183,6 +245,12 @@ async fn main() {
                 Err(e) => return println!("REFUSED {e:?}"),
             };
             println!("sealed in {} ms over {}: {} {}, rtt {:?}", t0.elapsed().as_millis(), s.path.name(), s.group, s.cipher, s.rtt());
+            // PROBE_RAW=1: this end's own checks skipped, as a changed app's would be
+            // (copies, files and the microphone sent whatever the Zirah said is off)
+            if std::env::var_os("PROBE_RAW").is_some() {
+                s.skip_own_checks();
+                println!("RAW: this end's own checks skipped");
+            }
             s.sign_in(&pw).await.unwrap();
             let (mut ev, input) = s.clone().run().await;
             let end = Instant::now() + Duration::from_secs(secs + 30);
@@ -226,7 +294,66 @@ async fn main() {
                     Event::Waiting { seconds } => println!("WAITING {seconds} s (a question on the Zirah's screen)"),
                     Event::Go { can, width, height, codec, encoder } => {
                         println!("GO can={can} {width}x{height} {codec} by {encoder}");
+                        // (what's for work now, and what the Zirah's rules keep off)
+                        println!("DESK {:?} OFF {:?}", s.desk_now(), s.turned_off());
                         live_at = Some(Instant::now());
+                        // PROBE_CLIP=TEXT: this computer's copy, to the Zirah, again and again
+                        if let Ok(text) = std::env::var("PROBE_CLIP") {
+                            let input = input.clone();
+                            tokio::spawn(async move {
+                                tokio::time::sleep(Duration::from_secs(4)).await;
+                                for i in 1u32.. {
+                                    if input.send(Input::Clipboard(format!("{text} {i}"))).await.is_err() {
+                                        return;
+                                    }
+                                    println!("COPIED to the Zirah: “{text} {i}”");
+                                    tokio::time::sleep(Duration::from_secs(5)).await;
+                                }
+                            });
+                        }
+                        // PROBE_PICTURE=1: a picture copied here, to the Zirah, again and again
+                        // (its word comes back as CLIP SET; the review's M1)
+                        if std::env::var_os("PROBE_PICTURE").is_some() {
+                            let input = input.clone();
+                            tokio::spawn(async move {
+                                tokio::time::sleep(Duration::from_secs(6)).await;
+                                // (a real PNG, 64×48 of one blue: the Zirah reads each one
+                                // and writes it again, so a made-up one gets ok=false)
+                                let png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x40\x00\x00\x00\x30\x08\x06\x00\x00\x00\xa1\x4b\x7c\x1f\
+\x00\x00\x00\x53IDAT\x78\xda\xed\xd0\x31\x01\x00\x00\x04\x00\x30\x71\xa4\x93\x53\x2b\x7a\xb0\x63\x05\x16\x59\x3d\x9f\x85\
+\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\
+\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x20\x40\x80\x00\x01\x02\x04\x08\x10\x70\xcf\x02\xa0\xc1\x5d\xa5\x22\x74\xa8\x76\
+\x00\x00\x00\x00IEND\xae\x42\x60\x82".to_vec();
+                                for n in 1u32.. {
+                                    if input.send(Input::Clip { n, what: 2, data: png.clone() }).await.is_err() {
+                                        return;
+                                    }
+                                    println!("PICTURE {n} copied to the Zirah");
+                                    tokio::time::sleep(Duration::from_secs(5)).await;
+                                }
+                            });
+                        }
+                        // PROBE_FILE=MB: a file dropped on the window, a while after GO
+                        if let Some(mb) = std::env::var("PROBE_FILE").ok().and_then(|v| v.parse::<u64>().ok()) {
+                            let s = s.clone();
+                            let at: u64 = std::env::var("PROBE_FILE_AT").ok().and_then(|v| v.parse().ok()).unwrap_or(3);
+                            tokio::spawn(async move {
+                                use tokio::io::AsyncReadExt as _;
+                                tokio::time::sleep(Duration::from_secs(at)).await;
+                                let size = mb << 20;
+                                let t = Instant::now();
+                                let last = std::sync::atomic::AtomicU64::new(0);
+                                let r = s
+                                    .send_file(1, "probe-file.bin", size, tokio::io::repeat(0x5a).take(size), |n| {
+                                        // (every 8 MB)
+                                        if n >> 23 != last.swap(n, std::sync::atomic::Ordering::Relaxed) >> 23 {
+                                            println!("FILE going: {} MB", n >> 20);
+                                        }
+                                    }, &std::sync::atomic::AtomicBool::new(false))
+                                    .await;
+                                println!("FILE sent {mb} MB: {r:?} after {:.1} s", t.elapsed().as_secs_f64());
+                            });
+                        }
                         // The app window's sizes (PROBE_VIEW), one after another
                         if let Ok(list) = std::env::var("PROBE_VIEW") {
                             let input = input.clone();
@@ -485,7 +612,8 @@ async fn main() {
                     }
                     Event::ComeBackKey { seconds, .. } => println!("COME-BACK KEY for {seconds} s"),
                     Event::Ends { seconds } => println!("ENDS in {seconds} s"),
-                    Event::Clipboard(_) | Event::ComeBack { .. } => {}
+                    Event::Clipboard(t) => println!("CLIPBOARD from the Zirah: {} chars, “{}”", t.chars().count(), t.chars().take(40).collect::<String>()),
+                    Event::ComeBack { .. } => {}
                     Event::Knock { secret } => kept_knock(&s, secret, "at sign-in").await,
                     Event::Stats(v) => {
                         if std::env::var_os("PROBE_STATS").is_some() {
@@ -517,6 +645,12 @@ async fn main() {
                             _ => println!("POINTER here (window {feed}, {t} ms)"),
                         }
                     }
+                    Event::TurnedOff(v) => println!("TURNED OFF {v:?}; desk now {:?}", s.desk_now()),
+                    Event::FileGot { n, ok, why } => println!("FILE GOT n={n} ok={ok} {why}"),
+                    Event::ClipSet { n, ok } => println!("CLIP SET n={n} ok={ok}"),
+                    // PROBE_TAKE: pages and Send-to files from the Zirah, read and answered
+                    Event::Print { n, title, copies, from } => take(s.clone(), zirah_remote::wire::kind::PRINT_GOT, n, format!("PAGES “{title}” ×{copies}"), from),
+                    Event::Sent { n, name, size, from } => take(s.clone(), zirah_remote::wire::kind::SEND_GOT, n, format!("SENT “{name}” {size} B"), from),
                     // (what's for work: nothing the probe looks at)
                     _ => {}
                 }

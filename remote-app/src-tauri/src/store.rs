@@ -6,12 +6,16 @@
 //!   zirahs.json    the Zirahs paired with it: their public keys (pinned at
 //!                  pairing), name, look, where they were last reached, the
 //!                  relay each says it has and the way the last line went,
-//!                  and each pairing's knock secret (CONTRACT.md "A knock of
-//!                  its own"), so it's kept as identity.json is
+//!                  each pairing's knock secret (CONTRACT.md "A knock of
+//!                  its own"), so it's kept as identity.json is, whether
+//!                  files and pages from it are asked about, taken or
+//!                  never taken, and what its rules kept off when last seen
 //!   knocks.json    the knock secrets again, each with its pairing (the
 //!                  Zirah and when it was paired): an app of 0.1.1 or
 //!                  older saves zirahs.json without what it doesn't know, so
 //!                  after going back to one and forward again they come from here
+//!   never.json     the Zirahs files and pages are never taken from, again
+//!                  (an older app writes zirahs.json back without that)
 //!   settings.json  the look the window is in
 use line::app::Zirah;
 use line::keys::{print_of, Identity};
@@ -40,11 +44,52 @@ pub struct Saved {
     /// at once next time, when it went through it)
     #[serde(default, rename = "lastPath", skip_serializing_if = "String::is_empty")]
     pub last_path: String,
+    /// Files and pages from this Zirah (the board A13, the person's own
+    /// choice under the Zirah's rules): "ask", "always" or "never"; none
+    /// kept (or one this doesn't know) is Ask
+    #[serde(default, rename = "fromZirah", skip_serializing_if = "String::is_empty")]
+    pub from_zirah: String,
+    /// What the Zirah's rules kept off, as the line names them, when it was
+    /// last reached (its card says so before connecting)
+    #[serde(default, rename = "rulesOff", skip_serializing_if = "Vec::is_empty")]
+    pub rules_off: Vec<String>,
+}
+
+/// Files and pages from a Zirah, the person's choice for it
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Takes {
+    /// Each file waits for Accept or Decline; pages for Print…
+    Ask,
+    /// Files go straight into Downloads; pages still wait for Print…
+    Always,
+    /// Neither: print and send aren't offered it, and what comes is refused
+    Never,
+}
+
+impl Takes {
+    pub fn of(s: &str) -> Takes {
+        match s {
+            "always" => Takes::Always,
+            "never" => Takes::Never,
+            _ => Takes::Ask,
+        }
+    }
+    pub fn word(self) -> &'static str {
+        match self {
+            Takes::Ask => "ask",
+            Takes::Always => "always",
+            Takes::Never => "never",
+        }
+    }
 }
 
 impl Saved {
     pub fn id(&self) -> String {
         self.zirah.peer.id()
+    }
+
+    pub fn from_zirah(&self) -> Takes {
+        Takes::of(&self.from_zirah)
     }
 
     /// What the page is shown (no keys, only their print)
@@ -63,6 +108,8 @@ impl Saved {
             "pairedAt": self.paired_at,
             "lastSeen": self.last_seen,
             "print": print,
+            "fromZirah": self.from_zirah().word(),
+            "rulesOff": self.rules_off,
         })
     }
 }
@@ -89,6 +136,19 @@ struct KnocksFile {
     knocks: Vec<Knock>,
 }
 
+/// never.json: the Zirahs Never is chosen for (their key ids). An older app
+/// (remote-v0.1.0, v0.1.1) reads zirahs.json and writes it back without
+/// `fromZirah`, but never opens this file, so a Never outlives going back to
+/// it and forward again (the coordinator's check, 2 Jan). Ask and Always
+/// need nothing of it: none kept is Ask, and Always turning into Ask only
+/// asks more
+#[derive(Serialize, Deserialize, Default)]
+struct NeverFile {
+    v: u32,
+    #[serde(default)]
+    never: Vec<String>,
+}
+
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Settings {
     #[serde(default)]
@@ -109,11 +169,27 @@ pub struct UpdateSeen {
 
 pub struct Store {
     dir: PathBuf,
+    /// Held for each change to zirahs.json, read to written: the Zirah can
+    /// make them come often (TURNED_OFF, coming back), and none is lost to
+    /// another at the same moment (the review's L2)
+    zirahs_lock: std::sync::Mutex<()>,
 }
 
 impl Store {
     pub fn new(dir: PathBuf) -> Self {
-        Self { dir }
+        Self { dir, zirahs_lock: std::sync::Mutex::new(()) }
+    }
+
+    /// One change to the paired Zirahs: read, changed by `f` (Ok(false): no
+    /// change, nothing written), written, with no other change between
+    fn change<T>(&self, f: impl FnOnce(&mut Vec<Saved>) -> Result<(T, bool), String>) -> Result<T, String> {
+        let _held = self.zirahs_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut all = self.zirahs();
+        let (out, changed) = f(&mut all)?;
+        if changed {
+            self.write_zirahs(&all)?;
+        }
+        Ok(out)
     }
 
     fn path(&self, name: &str) -> PathBuf {
@@ -150,14 +226,37 @@ impl Store {
                 }
             }
         }
+        // (Never in either file is Never: off wins)
+        let never = std::fs::read_to_string(self.path("never.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<NeverFile>(&t).ok())
+            .map(|f| f.never)
+            .unwrap_or_default();
+        for s in all.iter_mut().filter(|s| never.contains(&s.id())) {
+            s.from_zirah = Takes::Never.word().to_string();
+        }
         all
     }
 
     /// knocks.json first (a secret is never only in zirahs.json, which an app
-    /// of 0.1.1 or older saves without it), then zirahs.json; either not saved:
-    /// an error, so a secret just given isn't said to be kept
+    /// of 0.1.1 or older saves without it), then never.json, then zirahs.json;
+    /// one not saved: an error, so a secret just given isn't said to be kept.
+    /// One change at a time with the others (`change`)
     pub fn save_zirahs(&self, zirahs: &[Saved]) -> Result<(), String> {
+        let _held = self.zirahs_lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.write_zirahs(zirahs)
+    }
+
+    fn write_zirahs(&self, zirahs: &[Saved]) -> Result<(), String> {
         self.save_knocks(zirahs).map_err(|e| format!("the paired Zirahs can't be saved: {e}"))?;
+        // never.json first: stopped between the two, a Never is still in one
+        // of them. (One an older app forgot goes from it here; one it paired
+        // again stays Never: off wins)
+        let never = NeverFile { v: 1, never: zirahs.iter().filter(|s| s.from_zirah() == Takes::Never).map(|s| s.id()).collect() };
+        if !never.never.is_empty() || self.path("never.json").exists() {
+            let text = serde_json::to_vec_pretty(&never).map_err(|e| e.to_string())?;
+            write_private(&self.path("never.json"), &text).map_err(|e| format!("the paired Zirahs can't be saved: {e}"))?;
+        }
         let mut text = serde_json::to_vec_pretty(&ZirahsFile { v: 1, zirahs: zirahs.to_vec() }).map_err(|e| e.to_string())?;
         let written = write_private(&self.path("zirahs.json"), &text);
         // (it holds the knock secrets: no copy left about)
@@ -191,21 +290,22 @@ impl Store {
 
     /// A Zirah just paired: kept by its keys (pairing again replaces the old entry)
     pub fn add(&self, zirah: Zirah) -> Result<Saved, String> {
-        let mut all = self.zirahs();
-        let id = zirah.peer.id();
-        all.retain(|s| s.id() != id);
-        let saved = Saved { zirah, paired_at: now(), last_seen: now(), relay: String::new(), last_path: String::new() };
-        all.insert(0, saved.clone());
-        self.save_zirahs(&all)?;
-        Ok(saved)
+        self.change(|all| {
+            let id = zirah.peer.id();
+            all.retain(|s| s.id() != id);
+            // (paired anew: Ask again, and its rules not seen yet)
+            let saved = Saved { zirah, paired_at: now(), last_seen: now(), relay: String::new(), last_path: String::new(), from_zirah: String::new(), rules_off: Vec::new() };
+            all.insert(0, saved.clone());
+            Ok((saved, true))
+        })
     }
 
     /// Reached again: where (None: through its relay, whose address isn't
     /// the Zirah's), its name, look and relay now, and the way the line went
     /// (the keys never change here)
     pub fn seen(&self, id: &str, address: Option<&str>, name: &str, look: &str, relay: Option<&str>, path: &str) {
-        let mut all = self.zirahs();
-        if let Some(s) = all.iter_mut().find(|s| s.id() == id) {
+        let _ = self.change(|all| {
+            let Some(s) = all.iter_mut().find(|s| s.id() == id) else { return Ok(((), false)) };
             if let Some(address) = address {
                 s.zirah.addresses.retain(|a| a != address);
                 s.zirah.addresses.insert(0, address.to_string());
@@ -221,23 +321,53 @@ impl Store {
                 s.zirah.look = look.to_string();
             }
             s.last_seen = now();
-            let _ = self.save_zirahs(&all);
-        }
+            Ok(((), true))
+        });
+    }
+
+    /// Files and pages from this Zirah: Ask, Always or Never
+    pub fn set_from_zirah(&self, id: &str, choice: Takes) -> Result<(), String> {
+        self.change(|all| {
+            let s = all.iter_mut().find(|s| s.id() == id).ok_or_else(|| "That Zirah isn’t paired with this computer.".to_string())?;
+            s.from_zirah = choice.word().to_string();
+            Ok(((), true))
+        })
+    }
+
+    /// The Zirahs files and pages are never taken from (their key ids)
+    pub fn never_back(&self) -> Vec<String> {
+        self.zirahs().iter().filter(|s| s.from_zirah() == Takes::Never).map(|s| s.id()).collect()
+    }
+
+    /// What its rules keep off now, as it said (RULED's names only, each once)
+    pub fn rules_seen(&self, id: &str, off: &[String]) {
+        let mut off: Vec<String> = off.iter().filter(|n| line::desk::RULED.contains(&n.as_str())).cloned().collect();
+        off.dedup();
+        let _ = self.change(|all| {
+            let Some(s) = all.iter_mut().find(|s| s.id() == id) else { return Ok(((), false)) };
+            if s.rules_off == off {
+                return Ok(((), false));
+            }
+            s.rules_off = off;
+            Ok(((), true))
+        });
     }
 
     /// The knock secret this Zirah gave (KNOCK), kept with its pairing; Ok(false)
     /// when it isn't saved here (forgotten meanwhile): then it isn't said to be kept
     pub fn keep_knock(&self, id: &str, secret: &line::keys::KnockSecret) -> Result<bool, String> {
-        let mut all = self.zirahs();
-        let Some(s) = all.iter_mut().find(|s| s.id() == id) else { return Ok(false) };
-        s.zirah.peer.knock = secret.clone();
-        self.save_zirahs(&all).map(|_| true)
+        self.change(|all| {
+            let Some(s) = all.iter_mut().find(|s| s.id() == id) else { return Ok((false, false)) };
+            s.zirah.peer.knock = secret.clone();
+            Ok((true, true))
+        })
     }
 
     pub fn forget(&self, id: &str) -> Result<(), String> {
-        let mut all = self.zirahs();
-        all.retain(|s| s.id() != id);
-        self.save_zirahs(&all)
+        self.change(|all| {
+            all.retain(|s| s.id() != id);
+            Ok(((), true))
+        })
     }
 
     pub fn settings(&self) -> Settings {
@@ -284,8 +414,18 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
             let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
         }
     }
-    let tmp = path.with_extension("json.new");
-    let _ = std::fs::remove_file(&tmp);
+    // (a name of its own each time: two writes at once never share one; the review's L2)
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let tmp = path.with_extension(format!("json.{}-{}-{stamp}.new", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let written = write_then_rename(&tmp, path, bytes);
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written
+}
+
+fn write_then_rename(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -293,17 +433,18 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut f = options.open(&tmp)?;
+    let mut f = options.open(tmp)?;
     f.write_all(bytes)?;
     f.sync_all()?;
     drop(f);
-    std::fs::rename(&tmp, path)
+    std::fs::rename(tmp, path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use line::keys::{hex, Peer};
+    use std::sync::Arc;
 
     fn scratch(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("zirah-remote-test-{}-{name}", std::process::id()));
@@ -325,6 +466,131 @@ mod tests {
             let mode = std::fs::metadata(dir.join("identity.json")).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600);
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Changes at the same moment from several threads (the Zirah's
+    // TURNED_OFF and come-backs beside a click on Never): none is lost, the
+    // file always reads whole, and no temp file is left (the review's L2)
+    #[test]
+    fn changes_at_once_are_all_kept() {
+        let dir = scratch("at-once");
+        let store = Arc::new(Store::new(dir.clone()));
+        let make = |name: &str| {
+            let z = Identity::generate().unwrap();
+            Zirah {
+                peer: Peer { ed25519: hex(&z.ed25519), mldsa: hex(&z.mldsa_public), name: name.into(), system: "zirah".into(), ..Default::default() },
+                look: "Glass".into(),
+                addresses: vec!["192.168.1.20:4741".into()],
+                may: "use".into(),
+            }
+        };
+        let a = store.add(make("A")).unwrap().id();
+        let b = store.add(make("B")).unwrap().id();
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let reader = std::thread::spawn({
+            let (dir, done) = (dir.clone(), done.clone());
+            move || {
+                let mut reads = 0;
+                while !done.load(std::sync::atomic::Ordering::SeqCst) {
+                    let t = std::fs::read_to_string(dir.join("zirahs.json")).unwrap();
+                    assert_eq!(serde_json::from_str::<ZirahsFile>(&t).unwrap().zirahs.len(), 2, "read whole");
+                    reads += 1;
+                }
+                reads
+            }
+        });
+        let threads: Vec<_> = (0..4)
+            .map(|t| {
+                let (store, a, b) = (store.clone(), a.clone(), b.clone());
+                std::thread::spawn(move || {
+                    for i in 0..60 {
+                        match t {
+                            0 => store.seen(&a, Some(&format!("192.168.1.{}:4741", i % 200)), "A", "Glass", None, "udp"),
+                            1 => store.rules_seen(&a, &[if i % 2 == 0 { "print" } else { "send" }.to_string()]),
+                            2 => store.set_from_zirah(&b, if i % 2 == 0 { Takes::Always } else { Takes::Never }).unwrap(),
+                            _ => store.seen(&b, None, "B", "Glass", Some("relay.example.com:443"), "relay"),
+                        }
+                    }
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        done.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(reader.join().unwrap() > 0);
+        let all = store.zirahs();
+        let (za, zb) = (all.iter().find(|s| s.id() == a).unwrap(), all.iter().find(|s| s.id() == b).unwrap());
+        // (each thread's last word is there)
+        assert_eq!(za.zirah.addresses[0], "192.168.1.59:4741");
+        assert_eq!(za.rules_off, vec!["send".to_string()]);
+        assert_eq!(zb.from_zirah(), Takes::Never);
+        assert_eq!(zb.last_path, "relay");
+        let left: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".new")).collect();
+        assert!(left.is_empty(), "{left:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Going back to an older app (remote-v0.1.1, 8548c1f6) and forward
+    // again: it reads zirahs.json with its own Saved (below, as it is there)
+    // and, at its next connection, writes back only what that knows
+    #[test]
+    fn an_older_app_keeps_a_never() {
+        #[derive(Serialize, Deserialize)]
+        struct OlderSaved {
+            #[serde(flatten)]
+            zirah: Zirah,
+            #[serde(default, rename = "pairedAt")]
+            paired_at: u64,
+            #[serde(default, rename = "lastSeen")]
+            last_seen: u64,
+            #[serde(default, skip_serializing_if = "String::is_empty")]
+            relay: String,
+            #[serde(default, rename = "lastPath", skip_serializing_if = "String::is_empty")]
+            last_path: String,
+        }
+        #[derive(Serialize, Deserialize)]
+        struct OlderFile {
+            v: u32,
+            zirahs: Vec<OlderSaved>,
+        }
+        let older_app_connects = |dir: &Path| {
+            let f: OlderFile = serde_json::from_str(&std::fs::read_to_string(dir.join("zirahs.json")).unwrap()).expect("the older app reads it");
+            std::fs::write(dir.join("zirahs.json"), serde_json::to_vec_pretty(&f).unwrap()).unwrap();
+            f.zirahs.len()
+        };
+        let dir = scratch("older-app");
+        let store = Store::new(dir.clone());
+        let make = |name: &str| {
+            let z = Identity::generate().unwrap();
+            Zirah {
+                peer: Peer { ed25519: hex(&z.ed25519), mldsa: hex(&z.mldsa_public), name: name.into(), system: "zirah".into(), ..Default::default() },
+                look: "Glass".into(),
+                addresses: vec!["192.168.1.20:4741".into()],
+                may: "use".into(),
+            }
+        };
+        let (never, always, ask) = (store.add(make("Work")).unwrap().id(), store.add(make("Home")).unwrap().id(), store.add(make("Lab")).unwrap().id());
+        store.set_from_zirah(&never, Takes::Never).unwrap();
+        store.set_from_zirah(&always, Takes::Always).unwrap();
+        store.rules_seen(&never, &["print".into()]);
+        assert_eq!(older_app_connects(&dir), 3, "every Zirah still there for it");
+        assert!(!std::fs::read_to_string(dir.join("zirahs.json")).unwrap().contains("fromZirah"), "it wrote back without the choices");
+        let of = |id: &str| store.zirahs().into_iter().find(|s| s.id() == id).unwrap();
+        assert_eq!(of(&never).from_zirah(), Takes::Never, "Never outlives it");
+        assert_eq!(store.never_back(), vec![never.clone()]);
+        assert_eq!(of(&always).from_zirah(), Takes::Ask, "Always asks again: more, never less");
+        assert_eq!(of(&ask).from_zirah(), Takes::Ask);
+        assert!(of(&never).rules_off.is_empty(), "what its rules kept off: seen again at the next connection");
+        // Changed again here: both files say so; Never taken back, none kept
+        store.set_from_zirah(&never, Takes::Ask).unwrap();
+        older_app_connects(&dir);
+        assert!(store.never_back().is_empty());
+        store.set_from_zirah(&ask, Takes::Never).unwrap();
+        store.forget(&ask).unwrap();
+        let kept: NeverFile = serde_json::from_str(&std::fs::read_to_string(dir.join("never.json")).unwrap()).unwrap();
+        assert!(kept.never.is_empty(), "a forgotten Zirah's Never goes with it");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -357,6 +623,20 @@ mod tests {
         assert_eq!(store.zirahs()[0].relay, "");
         assert_eq!(back.zirah.peer.ed25519, hex(&z.ed25519));
         assert_eq!(back.view()["print"], print_of(&z.ed25519, &z.mldsa_public));
+        // Files and pages from it: Ask until the person says otherwise
+        assert_eq!(store.zirahs()[0].from_zirah(), Takes::Ask);
+        assert_eq!(store.zirahs()[0].view()["fromZirah"], "ask");
+        store.set_from_zirah(&saved.id(), Takes::Never).unwrap();
+        assert_eq!(store.zirahs()[0].from_zirah(), Takes::Never);
+        assert_eq!(store.never_back(), vec![saved.id()]);
+        store.set_from_zirah(&saved.id(), Takes::Always).unwrap();
+        assert!(store.never_back().is_empty());
+        assert!(store.set_from_zirah("0000000000000000", Takes::Never).is_err());
+        assert_eq!(Takes::of("sometimes"), Takes::Ask);
+        // What its rules kept off, as it said last
+        store.rules_seen(&saved.id(), &["print".into(), "send".into(), "webcam".into()]);
+        assert_eq!(store.zirahs()[0].rules_off, vec!["print".to_string(), "send".to_string()]);
+        assert_eq!(store.zirahs()[0].view()["rulesOff"], serde_json::json!(["print", "send"]));
         store.forget(&saved.id()).unwrap();
         assert!(store.zirahs().is_empty());
         let _ = std::fs::remove_dir_all(&dir);

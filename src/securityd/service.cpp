@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "service.h"
+// (Lend it safely's own word on who is lent this computer: header-only)
+#include "../lend/service/plan.h"
 #include "camerastrict.h"
 #include "incominggone.h"
 #include "linerules.h"
+#include "logfence.h"
 #include "localnet.h"
 #include "ludodoor.h"
 #include "netfilter.h"
@@ -116,13 +119,20 @@ void writeRuleFile(const QString &path, const QJsonDocument &doc)
     f.close();
 }
 
-void writeJson(const QString &path, const QJsonDocument &doc)
+// False when it couldn't be written (the file as it was stays)
+bool writeJson(const QString &path, const QJsonDocument &doc)
 {
     QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly)) return;
-    f.write(doc.toJson(QJsonDocument::Compact));
-    f.commit();
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    const QByteArray bytes = doc.toJson(QJsonDocument::Compact);
+    if (f.write(bytes) != bytes.size()) {
+        f.cancelWriting();
+        return false;
+    }
+    if (!f.commit()) return false;
     QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return true;
 }
 
 QString shortHash(const QString &s)
@@ -335,8 +345,18 @@ bool Service::start()
         emit Changed();
     });
     connect(&m_remote, &RemoteAccess::lookUp, this, &Service::lookUpRelay);
+    // Zirah Remote's rules: where its log goes, and its lines (remotelog.h)
+    connect(&m_remote, &RemoteAccess::rulesChanged, this, &Service::remoteRules);
+    connect(&m_remote, &RemoteAccess::workLine, this, [this](const QString &kind, const QString &text, bool warning, bool door) {
+        m_remoteLog.add(kind, text, warning ? RemoteLog::kWarning : RemoteLog::kNotice, door ? QStringLiteral("zirah-shell") : QStringLiteral("zirah-securityd"));
+    });
+    connect(&m_remoteLog, &RemoteLog::logged, this, [this](const QString &kind, const QString &text) { log(kind, text); });
+    connect(&m_remoteLog, &RemoteLog::lookUp, this, &Service::lookUpLog);
+    connect(&m_remoteLog, &RemoteLog::addressesChanged, this, &Service::logRules);
+    connect(&m_remoteLog, &RemoteLog::changed, this, [this] { emit Changed(); });
     m_remote.applyAtStart(m_level == QLatin1String("strict"));
     lineRules();
+    remoteRules();
 
     // The network's extras: VPNs, the hotspot, metered networks
     auto relayLog = [this](const QString &kind, const QString &text) { log(kind, text); };
@@ -426,6 +446,8 @@ bool Service::start()
         ++m_ticks;
         m_traffic.poll();
         m_remote.tick();
+        m_remoteLog.tick();
+        if (!m_logFenceSet && m_ticks % 30 == 0) logRules();
         {
             const auto net = currentNetwork();
             m_remote.relayTick(net.first);
@@ -2889,6 +2911,10 @@ QJsonObject Service::remoteStatus(uint caller, const QString &networkId, const Q
         relay.remove(QStringLiteral("address"));
         d.insert(QStringLiteral("relay"), relay);
     }
+    // (where the company's log is, and how it's going: remotelog.h)
+    QJsonObject rules = d.value(QLatin1String("rules")).toObject();
+    rules.insert(QStringLiteral("log"), m_remoteLog.status());
+    d.insert(QStringLiteral("rules"), rules);
     r.insert(QStringLiteral("desktop"), d);
     return r;
 }
@@ -2964,7 +2990,14 @@ void Service::OpenRemotePairing(const QString &may)
         return;
     }
     const uint uid = callerUid();
-    authorizeWhy(QStringLiteral("org.zirah.security.remote"), [this, uid, may] { return m_remote.openPairing(uid, may); }, true);
+    // Only administrators pair apps (the rules' adminPairs, on unless said):
+    // else the person signed in, with their own password (decided again once
+    // polkit answers: turned on meanwhile, it's the administrator's again)
+    const bool admin = m_remote.rules().adminPairs;
+    authorizeWhy(admin ? QStringLiteral("org.zirah.security.remote") : QStringLiteral("org.zirah.security.remote-pair"), [this, uid, may, admin] {
+        if (!admin && m_remote.rules().adminPairs) return QStringLiteral("Only administrators may pair an app now.");
+        return m_remote.openPairing(uid, may);
+    }, true);
 }
 
 void Service::CloseRemotePairing()
@@ -2987,6 +3020,10 @@ void Service::SetRemoteAppMay(const QString &key, const QString &may)
 
 void Service::SetRemoteComeBack(int seconds)
 {
+    if (m_remote.companySets(QStringLiteral("comeBack"))) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Your company’s rules set this, so it can’t be changed here."));
+        return;
+    }
     // Keeping a dropped session for less time is less: anyone at the computer.
     // Longer is more (its one-time key works longer): the administrator
     const int s = std::clamp(seconds, RemoteAccess::kComeBackLeast, RemoteAccess::kComeBackMost);
@@ -3003,6 +3040,10 @@ void Service::SetRemoteComeBack(int seconds)
 
 void Service::SetRemoteEndAfter(int seconds)
 {
+    if (m_remote.companySets(QStringLiteral("endAfter"))) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Your company’s rules set this, so it can’t be changed here."));
+        return;
+    }
     // Sessions ending sooner is less: anyone at the computer. Later, or never,
     // is more (someone stays in longer without the password): the administrator
     const int s = RemoteAccess::endAfterOf(seconds);
@@ -3014,6 +3055,116 @@ void Service::SetRemoteEndAfter(int seconds)
         m_remote.setEndAfter(s);
         return QString();
     }, true);
+}
+
+// ---- Zirah Remote's rules for work (remote.h, remoterules.h) -----------------------
+
+void Service::SetRemoteRules(const QString &json)
+{
+    // (its size before anything: a change is a few names, never this much)
+    if (json.size() > 4096) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("That isn’t a change to the rules."));
+        return;
+    }
+    // Someone this computer is lent to changes none of them (src/lend)
+    const uint uid = callerUid();
+    if (lend::isLentUid(uid)) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Someone this computer is lent to can’t change Zirah Remote’s rules."));
+        return;
+    }
+    // (read before polkit only to know which to ask: less, shorter or more)
+    const QJsonObject change = QJsonDocument::fromJson(json.toUtf8()).object();
+    remoterules::Rules to;
+    const QString why = m_remote.checkRules(change, &to);
+    if (!why.isEmpty()) {
+        sendErrorReply(QDBusError::Failed, why);
+        return;
+    }
+    // A part off: anyone at the computer (remote-off). A shorter come-back
+    // time or session limit ends sessions others kept: the person's own
+    // password (remote-shorter). Anything more: an administrator's
+    // (remote-rules). Decided again once polkit answers: changed meanwhile,
+    // what was less may now be more
+    const bool less = m_remote.rulesLess(to);
+    const bool shorter = less && m_remote.rulesShorter(to);
+    const QString action = !less ? QStringLiteral("org.zirah.security.remote-rules") : shorter ? QStringLiteral("org.zirah.security.remote-shorter")
+                                                                                              : QStringLiteral("org.zirah.security.remote-off");
+    authorizeWhy(action, [this, change, less, shorter, uid] {
+        remoterules::Rules now;
+        const QString why = m_remote.checkRules(change, &now);
+        if (!why.isEmpty()) return why;
+        if (less && !m_remote.rulesLess(now)) return QStringLiteral("The rules were changed meanwhile; this needs an administrator.");
+        if (less && !shorter && m_remote.rulesShorter(now)) return QStringLiteral("The rules were changed meanwhile; this needs your password.");
+        // (an administrator's yes ends "couldn't be read"; nothing is made
+        // that couldn't be saved)
+        return m_remote.setRules(now, uid, !less);
+    }, true);
+}
+
+void Service::SetRemoteCompanyKey(const QString &key)
+{
+    // (its size before anything; what it is, once polkit said yes: setCompanyKey)
+    if (key.size() > 1024) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("That isn’t a company’s key."));
+        return;
+    }
+    const uint uid = callerUid();
+    if (lend::isLentUid(uid)) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Someone this computer is lent to can’t change Zirah Remote’s rules."));
+        return;
+    }
+    authorizeWhy(QStringLiteral("org.zirah.security.remote-rules"), [this, key, uid] { return m_remote.setCompanyKey(key, uid); }, true);
+}
+
+void Service::remoteRules()
+{
+    const remoterules::Rules r = m_remote.rules();
+    QString host;
+    int port = 0;
+    if (!r.logTo.isEmpty() && !remoterules::logToWhy(r.logTo, &host, &port).isEmpty()) host.clear();
+    m_remoteLog.setTo(host, host.isEmpty() ? 0 : port);
+    logRules();
+}
+
+void Service::logRules()
+{
+    linerules::LogWant w;
+    w.program = QStringLiteral("/usr/libexec/zirah/zirah-remote-logsend");
+    w.ips = m_remoteLog.ips();
+    w.port = m_remoteLog.port();
+    w.host = m_remoteLog.host();
+    QDir().mkpath(kRules);
+    for (const auto &[name, want] : linerules::logRules(w)) {
+        const QString file = kRules + u'/' + name + QStringLiteral(".json");
+        if (want.isEmpty()) {
+            QFile::remove(file);
+            continue;
+        }
+        QJsonObject old = readJson(file);
+        old.remove(QStringLiteral("created"));
+        old.remove(QStringLiteral("updated"));
+        if (old == want) continue;
+        QJsonObject rule = want;
+        const QString stamp = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        rule.insert(QStringLiteral("created"), stamp);
+        rule.insert(QStringLiteral("updated"), stamp);
+        writeRuleFile(file, QJsonDocument(rule));
+    }
+    // (the kernel: set each time it changes; one systemd refused is asked
+    // again with the next change, or a minute later)
+    const qint64 t = QDateTime::currentSecsSinceEpoch();
+    if (w.ips == m_logFence && (m_logFenceSet || t - m_logFenceAt < 60)) return;
+    m_logFence = w.ips;
+    m_logFenceAt = t;
+    // (until systemd says it took it, it's not set: the unit's own
+    // IPAddressDeny=any holds the sender meanwhile; only the newest asked counts)
+    m_logFenceSet = false;
+    const quint64 asked = ++m_logFenceAsked;
+    logfence::set(w.ips, this, [this, asked](bool ok) {
+        if (asked != m_logFenceAsked) return;
+        m_logFenceSet = ok;
+        if (!ok) qWarning("zirah-securityd: Zirah Remote's log sender couldn't be held to its addresses (systemd refused IPAddressAllow)");
+    });
 }
 
 // ---- Zirah Remote's second step (remote.h, secondstep.h) --------------------------
@@ -3151,6 +3302,12 @@ void Service::RemoteDoorState(const QString &json)
     m_remote.doorState(callerUid(), QJsonDocument::fromJson(json.toUtf8()).object());
 }
 
+void Service::RemoteDoorLogAs(const QString &kind, const QString &text)
+{
+    if (!fromShell()) return;
+    m_remote.doorLog(callerUid(), text, kind);
+}
+
 void Service::RemoteDoorLog(const QString &text)
 {
     if (!fromShell()) return;
@@ -3186,6 +3343,16 @@ void Service::SetRemoteRelay(const QString &json)
 
 void Service::lookUpRelay(quint64 ask, const QString &host)
 {
+    lookUpName(host, [this, ask](const QList<QHostAddress> &found, const QString &error) { m_remote.lookedUp(ask, found, error); });
+}
+
+void Service::lookUpLog(quint64 ask, const QString &host)
+{
+    lookUpName(host, [this, ask](const QList<QHostAddress> &found, const QString &error) { m_remoteLog.lookedUp(ask, found, error); });
+}
+
+void Service::lookUpName(const QString &host, const std::function<void(const QList<QHostAddress> &, const QString &)> &answer)
+{
     // (this service has no internet sockets of its own: resolved asks, and
     // its answer comes back here as a call's reply, so nothing waits for it).
     // Over DNS alone (SD_RESOLVED_DNS), never LLMNR or mDNS, which anyone on
@@ -3196,11 +3363,11 @@ void Service::lookUpRelay(quint64 ask, const QString &host)
                                                     QStringLiteral("org.freedesktop.resolve1.Manager"), QStringLiteral("ResolveHostname"));
     m << 0 << host << 0 /* AF_UNSPEC */ << dnsOnly;
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 10000), this);
-    connect(w, &QDBusPendingCallWatcher::finished, this, [this, ask](QDBusPendingCallWatcher *w) {
+    connect(w, &QDBusPendingCallWatcher::finished, this, [answer](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusMessage r = w->reply();
         if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty()) {
-            m_remote.lookedUp(ask, {}, r.type() == QDBusMessage::ErrorMessage ? r.errorName() : QStringLiteral("none"));
+            answer({}, r.type() == QDBusMessage::ErrorMessage ? r.errorName() : QStringLiteral("none"));
             return;
         }
         QList<QHostAddress> found;
@@ -3218,7 +3385,7 @@ void Service::lookUpRelay(quint64 ask, const QString &host)
                 found << QHostAddress(reinterpret_cast<const quint8 *>(bytes.constData()));
         }
         arg.endArray();
-        m_remote.lookedUp(ask, found, QString());
+        answer(found, QString());
     });
 }
 
@@ -3547,7 +3714,15 @@ void Service::log(const QString &kind, const QString &text, qint64 uid)
     QJsonObject e{{"time", now()}, {"kind", kind}, {"text", text}};
     if (uid >= 0) e.insert(QStringLiteral("uid"), uid);   // (Activity: that person's, and root's)
     m_activity.prepend(e);
-    while (m_activity.size() > 200) m_activity.removeLast();
+    // Remote access has a share of its own (review L8): its lines can't push
+    // the rest of what happened out, nor the rest its lines
+    constexpr int kMostOther = 200, kMostRemote = 150;
+    int remote = 0, other = 0;
+    for (qsizetype i = 0; i < m_activity.size();) {
+        const bool r = m_activity.at(i).toObject().value(QLatin1String("kind")).toString() == QLatin1String("remote");
+        if (++(r ? remote : other) > (r ? kMostRemote : kMostOther)) m_activity.removeAt(i);
+        else ++i;
+    }
     writeJson(kState + QStringLiteral("/activity.json"), QJsonDocument(m_activity));
 }
 
@@ -3565,8 +3740,12 @@ void Service::loadState()
     m_quietUntil = s.value(QLatin1String("quietUntil")).toInteger();
     m_blocklists = s.value(QLatin1String("blocklists")).toObject(QJsonObject{{"malware", true}, {"trackers", false}});
     m_incoming = s.value(QLatin1String("incoming")).toArray();
-    m_remote.load(s.value(QLatin1String("remote")).toObject(), readJson(kRelayWhere));
+    // (Zirah Remote's rules for work in a file of their own, remote.h load;
+    // a damaged one is moved aside, and the rules all off are written at once)
+    m_remote.workFile = kState + QStringLiteral("/remote-work.json");
+    m_remote.load(s.value(QLatin1String("remote")).toObject(), readJson(kRelayWhere), m_remote.readWork());
     m_relayWhereWritten = readJson(kRelayWhere);
+    if (m_remote.workDamaged()) m_remote.saveWork();
     m_hotspot.load(s.value(QLatin1String("hotspot")).toObject());
     QFile a(kState + QStringLiteral("/activity.json"));
     if (a.open(QIODevice::ReadOnly)) m_activity = QJsonDocument::fromJson(a.readAll()).array();
@@ -3574,10 +3753,11 @@ void Service::loadState()
 
 void Service::saveState()
 {
-    writeJson(kState + QStringLiteral("/state.json"),
+    const bool ok = writeJson(kState + QStringLiteral("/state.json"),
               QJsonDocument(QJsonObject{{"level", m_level}, {"travel", m_travel.saved()}, {"offline", m_offline}, {"quietUntil", m_quietUntil},
                                         {"blocklists", m_blocklists}, {"incoming", m_incoming}, {"remote", m_remote.saved()},
                                         {"hotspot", m_hotspot.saved()}}));
+    if (!ok) qWarning("zirah-securityd: %s/state.json couldn't be written", qPrintable(kState));
     // (Zirah Remote's relay's where, in its own file: RemoteAccess::whereSaved)
     const QJsonObject where = m_remote.whereSaved();
     if (where != m_relayWhereWritten) {
@@ -3585,4 +3765,6 @@ void Service::saveState()
         else writeJson(kRelayWhere, QJsonDocument(where));
         m_relayWhereWritten = where;
     }
+    // (the rules for work: their changes are written before they're made, remote.h setRules)
+    m_remote.saveWork();
 }

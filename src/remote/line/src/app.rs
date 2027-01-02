@@ -60,6 +60,10 @@ struct HelloBack {
     /// What it does for work (desk.rs); a Zirah without any says nothing
     #[serde(default)]
     desk: serde_json::Value,
+    /// What its rules turned off (desk.rs RULED; CONTRACT.md "Rules"): not in
+    /// desk, and said so the page can tell why; an older Zirah says nothing
+    #[serde(default)]
+    off: serde_json::Value,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -135,6 +139,11 @@ pub enum Event {
     /// size, its bytes on `from`. Say what became of it with
     /// Session::got(kind::SEND_GOT, n, …)
     Sent { n: u32, name: String, size: u64, from: Incoming },
+    /// The Zirah's rules turned these parts off now, for the rest of this
+    /// connection (desk.rs RULED: "clipboard", "copy-from", "copy-to",
+    /// "files", "send", "print", "sound", "mic"); they stop here too
+    /// (`Session::has`, `copy_from`, `copy_to`)
+    TurnedOff(Vec<String>),
     Ended { why: String },
 }
 
@@ -222,10 +231,18 @@ pub struct Session {
     pub path: Path,
     /// The Zirah's relay as it said it ("host:port"), to keep with it
     pub relay: Option<String>,
-    /// What this Zirah does for work, as both ends said (desk.rs)
+    /// What this Zirah does for work, as both ends said (desk.rs); those
+    /// turned off since are in `cut` (ask `has`)
     pub desk: Agreed,
     /// This app said it takes a knock secret ("knock" in its offers)
     takes_knock: bool,
+    /// What the Zirah's rules had turned off when it answered (desk.rs RULED)
+    pub off: Vec<String>,
+    /// Parts turned off since (TURNED_OFF), for the rest of this connection
+    cut: desk::Cut,
+    /// This end's own checks on what it sends and takes (false only for a test
+    /// tool: skip_own_checks)
+    own_checks: std::sync::atomic::AtomicBool,
 }
 
 /// How a line goes (tcp.rs, relay.rs)
@@ -570,11 +587,13 @@ impl Session {
         let sig = proof::sign(identity, &transcript, true).map_err(failed)?;
         // (an app from before said no "knock")
         let offers: Vec<&str> = wire::OFFERS.iter().copied().filter(|o| takes || *o != "knock").collect();
+        // (to a Zirah the person takes no files or pages from: no print, no send)
+        let offer = desk::app_offer_to(known.map(|p| p.id()).as_deref());
         wire::write_json(
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }, "offers": offers, "desk": desk::app_offer()}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "offers": offers, "desk": offer}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -606,7 +625,13 @@ impl Session {
         let offers = wire::offered(&back.offers);
         // ("host:port", a name or an address: nothing else is kept)
         let relay = relay_reach(&back.relay);
-        let desk = Agreed::of(&back.desk, &desk::app_offer());
+        let desk = Agreed::of(&back.desk, &offer);
+        let off = desk::ruled(&back.off);
+        // (what HELLO_BACK said is off is known already: a Zirah's TURNED_OFF
+        // right after GO that says it again, for what its rules had off from
+        // the start, tells the page nothing new)
+        let cut = desk::Cut::default();
+        cut.add(&off);
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -631,7 +656,66 @@ impl Session {
             relay,
             desk,
             takes_knock: takes,
+            off,
+            cut,
+            own_checks: std::sync::atomic::AtomicBool::new(true),
         })
+    }
+
+    /// For test tools only (the whole-line check, the probe): from now on this
+    /// end skips its own checks on what it sends and takes, as a changed app
+    /// would, so a test sees only what the Zirah itself holds back
+    #[doc(hidden)]
+    pub fn skip_own_checks(&self) {
+        self.own_checks.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The connection itself, for the whole-line check's streams of its own
+    /// (check.rs: a picture sent in two parts, and whether the Zirah read it)
+    pub(crate) fn conn_for_checks(&self) -> &quinn::Connection {
+        &self.conn
+    }
+
+    /// One of this end's own checks: `ok`, unless a test tool skips them
+    fn ours(&self, ok: bool) -> bool {
+        ok || !self.own_checks.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// A part for work both ends agreed on and the Zirah hasn't turned off since
+    pub fn has(&self, what: &str) -> bool {
+        self.desk.has(what) && !self.cut.off(what)
+    }
+
+    /// Copying from this computer to the Zirah (the text clipboard, every
+    /// Zirah's): unless the Zirah's rules turned it off
+    pub fn copy_to(&self) -> bool {
+        !desk::off_in(&self.off, desk::COPY_TO) && !self.cut.off(desk::COPY_TO)
+    }
+
+    /// Copying from the Zirah to this computer: unless its rules turned it off
+    pub fn copy_from(&self) -> bool {
+        !desk::off_in(&self.off, desk::COPY_FROM) && !self.cut.off(desk::COPY_FROM)
+    }
+
+    /// The text clipboard, either way
+    pub fn clipboard(&self) -> bool {
+        self.copy_to() || self.copy_from()
+    }
+
+    /// What's on now, of what both ends agreed
+    pub fn desk_now(&self) -> Vec<String> {
+        self.desk.names().iter().filter(|n| self.has(n)).cloned().collect()
+    }
+
+    /// What the Zirah's rules turned off: when it answered, and since
+    pub fn turned_off(&self) -> Vec<String> {
+        let mut all = self.off.clone();
+        for n in self.cut.names() {
+            if !all.contains(&n) {
+                all.push(n);
+            }
+        }
+        all
     }
 
     /// Whether the Zirah offered this (wire::OFFERS; an older one offers none)
@@ -814,6 +898,8 @@ impl Session {
             let etx = etx.clone();
             let conn = self.conn.clone();
             let takes_knock = self.takes_knock;
+            let cut = self.cut.clone();
+            let me = self.clone();
             tokio::spawn(async move {
                 loop {
                     let mut m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -861,7 +947,9 @@ impl Session {
                         },
                         kind::STATS => Event::Stats(stats_of(&v)),
                         kind::POINTER_LOOK if crate::media::pointer_look(&m.1) => Event::Pointer { feed: m.1[0], look: m.1[1..].to_vec() },
-                        kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        // (none taken while copying from the Zirah is off: the review's L6)
+                        kind::CLIPBOARD if me.ours(me.copy_from()) => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::CLIPBOARD => continue,
                         kind::COME_BACK_KEY => {
                             // (the key moved out, its copies wiped)
                             let k = match v.get_mut("key") {
@@ -900,6 +988,14 @@ impl Session {
                             }
                             Event::Knock { secret }
                         }
+                        // (RULED's names only, each once: what's newly off)
+                        kind::TURNED_OFF => {
+                            let newly = cut.add(&desk::ruled(&v["off"]));
+                            if newly.is_empty() {
+                                continue;
+                            }
+                            Event::TurnedOff(newly)
+                        }
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -929,7 +1025,7 @@ impl Session {
                             let Ok(d) = d else { break };
                             // The Zirah's sound (sound.rs): straight to the page, never waited for
                             if d.first() == Some(&sound::SOUND) {
-                                if me.desk.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
+                                if me.ours(me.has(desk::SOUND)) && sound::read(sound::SOUND, &d).is_some()
                                     && etx.send(Event::Sound(d.to_vec())).await.is_err() { return; }
                                 continue;
                             }
@@ -988,7 +1084,8 @@ impl Session {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
                     let (reading, clips) = (reading.clone(), clips.clone());
-                    let (pictures, print, send) = (me.desk.has(desk::PICTURES), me.desk.has(desk::PRINT), me.desk.has(desk::SEND));
+                    let (pictures, print, send) = (me.ours(me.has(desk::PICTURES) && me.copy_from()), me.ours(me.has(desk::PRINT)), me.ours(me.has(desk::SEND)));
+                    let me = me.clone();
                     tokio::spawn(async move {
                         let Ok((k, len)) = carry::read_head(&mut s).await else { return };
                         let fits = match k {
@@ -1019,7 +1116,8 @@ impl Session {
                                 }
                             }
                             // A copy made on the Zirah (carry.rs), checked
-                            kind::CLIP if pictures => match carry::read_clip(&body) {
+                            // (and copying from the Zirah still on once it's all here: the review's L6)
+                            kind::CLIP if pictures && me.ours(me.copy_from()) => match carry::read_clip(&body) {
                                 Some((_, carry::TEXT, t)) => { let _ = etx.send(Event::Clipboard(String::from_utf8_lossy(t).into_owned())).await; }
                                 Some((_, _, png)) => { let _ = etx.send(Event::Picture(png.to_vec())).await; }
                                 None => {}
@@ -1106,7 +1204,8 @@ impl Session {
                                     wire::write_json(&mut *s, kind::SHOW, &json!({"feeds": feeds})).await
                                 }
                                 Input::Show(_) => Ok(()),
-                                Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(t) if me.ours(me.copy_to()) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(_) => Ok(()),
                                 // (for work: only to a Zirah that said it does it)
                                 Input::Layout { layout, variant, options } if me.desk.has(desk::LAYOUT) => {
                                     let mut v = json!({"layout": layout, "variant": variant});
@@ -1115,7 +1214,7 @@ impl Session {
                                     }
                                     wire::write_json(&mut *s, kind::LAYOUT, &v).await
                                 }
-                                Input::Text(t) if me.desk.has(desk::TEXT) => {
+                                Input::Text(t) if me.ours(me.has(desk::TEXT)) => {
                                     let mut r = Ok(());
                                     for p in desk::pieces(&t) {
                                         r = wire::write(&mut *s, kind::TEXT, p.as_bytes()).await;
@@ -1123,16 +1222,16 @@ impl Session {
                                     }
                                     r
                                 }
-                                Input::Power if me.desk.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
-                                Input::MicAsk(on) if me.desk.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
-                                Input::Mic(opus) if me.desk.has(desk::MIC) => {
+                                Input::Power if me.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
+                                Input::MicAsk(on) if me.ours(me.has(desk::MIC)) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
+                                Input::Mic(opus) if me.ours(me.has(desk::MIC)) => {
                                     // (a datagram: never waited for; one too big is dropped)
                                     if let Some(d) = mic.datagram(sound::MIC, &opus, true, me.conn.max_datagram_size().unwrap_or(1200)) {
                                         let _ = me.conn.send_datagram(d);
                                     }
                                     Ok(())
                                 }
-                                Input::Clip { n, what, data } if me.desk.has(desk::PICTURES) => {
+                                Input::Clip { n, what, data } if me.ours(me.has(desk::PICTURES) && me.copy_to()) => {
                                     // (a stream of its own, so the keys after it don't wait for it)
                                     let conn = me.conn.clone();
                                     tokio::spawn(async move {
@@ -1191,7 +1290,7 @@ impl Session {
     ) -> Result<(), String> {
         use std::sync::atomic::Ordering;
         use tokio::io::AsyncReadExt;
-        if !self.desk.has(desk::FILES) {
+        if !self.ours(self.has(desk::FILES)) {
             return Err("off".into());
         }
         let head = serde_json::to_vec(&carry::FileHead { n, name: carry::plain_name(name), size }).map_err(|e| e.to_string())?;
@@ -1219,9 +1318,12 @@ impl Session {
             sent(done);
         }
         s.finish().map_err(|e| e.to_string())?;
-        // Until the Zirah has all of it (or stops it)
-        let _ = s.stopped().await;
-        Ok(())
+        // Until the Zirah has all of it, or stops it (not taken: its word, if
+        // it asked the shell, comes as FileGot)
+        match s.stopped().await {
+            Ok(Some(_)) => Err("refused".into()),
+            _ => Ok(()),
+        }
     }
 }
 

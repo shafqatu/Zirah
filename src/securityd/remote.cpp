@@ -21,6 +21,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSysInfo>
+#include <QTimer>
 
 #include <pwd.h>
 #include <sys/stat.h>
@@ -60,11 +61,23 @@ QString plain(QString s)
 QString logLine(const QString &text)
 {
     static const QRegularExpression space(QStringLiteral("\\s+"));
-    static const QRegularExpression other(QStringLiteral("[^\\p{L}\\p{M}\\p{N} .,;:!?'’()\\-–…/+%·]"));
+    // (the quotes are the shell's, around an app's own name: its plainName keeps none)
+    static const QRegularExpression other(QStringLiteral("[^\\p{L}\\p{M}\\p{N} .,;:!?'’“”()\\-–…/+%·]"));
     QString s = text.left(400);
     s.replace(space, QStringLiteral(" "));
     s.remove(other);
     return s.left(200).trimmed();
+}
+
+// An app's own name (or system) in a line of the log, and so in the
+// company's: in quotes, so words it chose for itself can't pass for the
+// log's own
+QString quotedName(QString s)
+{
+    s.remove(u'“');
+    s.remove(u'”');
+    s.remove(u'"');
+    return u'“' + s.simplified().left(80) + u'”';
 }
 
 bool hexOf(const QString &s, int bytes)
@@ -112,7 +125,13 @@ QString addressOn(const QString &networkId)
 QHostAddress literal(const QString &host);
 }   // namespace
 
-RemoteAccess::RemoteAccess(QObject *parent) : QObject(parent) {}
+RemoteAccess::RemoteAccess(QObject *parent) : QObject(parent)
+{
+    startWork();
+}
+
+qint64 RemoteAccess::timeNow() { return now(); }
+QString RemoteAccess::nameOf(uint uid) { return userName(uid); }
 
 #ifdef ZIRAH_REMOTE_TESTS
 namespace remotetests {
@@ -129,7 +148,7 @@ static QJsonObject partJson(bool on, uint owner, qint64 until, int hours, const 
                        {"networks", networks}, {"choices", choices}};
 }
 
-void RemoteAccess::load(const QJsonObject &saved, const QJsonObject &whereFile)
+void RemoteAccess::load(const QJsonObject &saved, const QJsonObject &whereFile, const QJsonObject &work)
 {
     m_held = saved.value(QLatin1String("held")).toObject();
     for (auto [part, key] : {std::pair{&m_login, "login"}, std::pair{&m_desktop, "desktop"}}) {
@@ -171,8 +190,11 @@ void RemoteAccess::load(const QJsonObject &saved, const QJsonObject &whereFile)
         m_relay = r;
     }
     relayGone();
+    loadWork(work);
 }
 
+// (only names 0.9.13 knows, each as it takes it: see load; a new part
+// goes in savedWork's file, remotework.cpp)
 QJsonObject RemoteAccess::saved() const
 {
     return QJsonObject{
@@ -504,7 +526,9 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             {"on", m_desktop.on}, {"until", m_desktop.until}, {"hours", m_desktop.hours}, {"where", m_desktop.where},
             {"here", reachable(m_desktop, networkId)}, {"owner", userName(m_desktop.owner)}, {"ownerUid", qint64(m_desktop.owner)},
             {"can", dc.value(QLatin1String("can")).toString(QStringLiteral("use"))},
-            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(m_desktop.owner, appsOf(m_desktop.owner))}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter},
+            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(m_desktop.owner, appsOf(m_desktop.owner))}, {"comeBack", comeBack()}, {"endAfter", endAfter()},
+            // (what may go across in sessions, and who set it: remotework.cpp)
+            {"rules", rulesStatus()},
             {"pairing", QJsonObject{{"open", m_pairUntil > now()}, {"until", m_pairUntil}, {"may", m_pairMay}}},
             {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()},
             {"away", m_door.value(QLatin1String("away")).toArray()},
@@ -582,7 +606,10 @@ RemoteAccess::Part RemoteAccess::partFrom(const QJsonObject &choices, uint uid, 
 QString RemoteAccess::describe(const Part &p, const QString &networkName)
 {
     QString s = p.until > 0 ? QStringLiteral(", until %1").arg(clock(p.until)) : QStringLiteral(", with no end time");
-    s += p.where == QLatin1String("any") ? QStringLiteral(", on any network") : QStringLiteral(", only on %1").arg(networkName);
+    // (no name: the company's copy, which names no network)
+    s += p.where == QLatin1String("any") ? QStringLiteral(", on any network")
+       : networkName.isEmpty()           ? QStringLiteral(", only on the network it was turned on for")
+                                         : QStringLiteral(", only on %1").arg(networkName);
     return s;
 }
 
@@ -648,9 +675,15 @@ QString RemoteAccess::setDesktop(bool on, const QJsonObject &choices, uint uid, 
     m_desktop = partFrom(choices, uid, networkId);
     if (m_desktop.where == QLatin1String("trusted")) setTrusted(networkId, networkName, true);
     // (Zirah Remote: only paired apps, each with the password; no question on the screen)
-    emit logged(QStringLiteral("remote"), QStringLiteral("Remote desktop turned on by %1").arg(userName(uid)) + describe(m_desktop, networkName)
-                                              + (m_desktop.choices.value(QLatin1String("can")).toString() == QLatin1String("see") ? QStringLiteral(", for paired apps to see the screen")
-                                                                                       : QStringLiteral(", for paired apps to see and use the screen")));
+    const QString by = QStringLiteral("Remote desktop turned on by %1").arg(userName(uid));
+    const QString can = m_desktop.choices.value(QLatin1String("can")).toString() == QLatin1String("see") ? QStringLiteral(", for paired apps to see the screen")
+                                                                                                        : QStringLiteral(", for paired apps to see and use the screen");
+    // (here with the network's name; the company's copy without it: less of
+    // this computer's goes out, and "what's sent" on the page doesn't name it)
+    m_doorWork = true;
+    emit logged(QStringLiteral("remote"), by + describe(m_desktop, networkName) + can);
+    m_doorWork = false;
+    emit workLine(QStringLiteral("desktop"), by + describe(m_desktop, QString()) + can, false, false);
     emit changed();
     return {};
 }
@@ -793,6 +826,7 @@ void RemoteAccess::tick()
     }
     if (m_pairUntil > 0 && t >= m_pairUntil) closePairing(QStringLiteral("time"));
     forgetUnused(t);
+    readCompany();
     if (m_login.on || !m_sessions.isEmpty()) refreshSessions();
 }
 
@@ -815,7 +849,7 @@ void RemoteAccess::forgetUnused(qint64 t)
             any = true;
             wipeKnock(it.key().toUInt(), a.value(QLatin1String("ed25519")).toString());
             emit logged(QStringLiteral("remote"), QStringLiteral("Forgot %1: unused for 6 months, it can't connect with Zirah Remote any more")
-                                                      .arg(a.value(QLatin1String("name")).toString()));
+                                                      .arg(quotedName(a.value(QLatin1String("name")).toString())));
         }
         *it = apps;
     }
@@ -876,6 +910,8 @@ QString RemoteAccess::paired(uint uid, const QJsonObject &app)
     const QString ed = app.value(QLatin1String("ed25519")).toString(), mldsa = app.value(QLatin1String("mldsa")).toString();
     // (Ed25519: 32 bytes; ML-DSA-65's public key: 1952)
     if (!hexOf(ed, 32) || !hexOf(mldsa, 1952)) return QStringLiteral("That isn't an app's key.");
+    // (while the company's rules list it to be forgotten, it can't pair again)
+    if (forgotten(ed)) return QStringLiteral("Your company's rules don't let this app connect.");
     const QString name = plain(app.value(QLatin1String("name")).toString()), system = plain(app.value(QLatin1String("system")).toString());
     QJsonArray apps = appsOf(uid);
     for (qsizetype i = apps.size() - 1; i >= 0; --i)
@@ -890,8 +926,8 @@ QString RemoteAccess::paired(uint uid, const QJsonObject &app)
     wipeKnock(uid, ed);
     makeKnock(uid, ed, since);
     emit logged(QStringLiteral("remote"), QStringLiteral("Paired %1%2 with Zirah Remote; %3")
-                                              .arg(name.isEmpty() ? QStringLiteral("an app") : name,
-                                                   system.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(system),
+                                              .arg(name.isEmpty() ? QStringLiteral("an app") : quotedName(name),
+                                                   system.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(quotedName(system)),
                                                    m_pairMay == QLatin1String("see") ? QStringLiteral("it may only see the screen")
                                                                                      : QStringLiteral("it may see and use the screen")));
     emit changed();
@@ -908,7 +944,7 @@ bool RemoteAccess::forgetApp(const QString &key)
             apps.removeAt(i);
             *it = apps;
             wipeKnock(it.key().toUInt(), key);
-            emit logged(QStringLiteral("remote"), QStringLiteral("Forgot %1: it can't connect with Zirah Remote any more").arg(a.value(QLatin1String("name")).toString()));
+            emit logged(QStringLiteral("remote"), QStringLiteral("Forgot %1: it can't connect with Zirah Remote any more").arg(quotedName(a.value(QLatin1String("name")).toString())));
             emit changed();
             return true;
         }
@@ -928,8 +964,8 @@ bool RemoteAccess::setAppMay(const QString &key, const QString &may)
             a.insert(QStringLiteral("may"), m);
             apps.replace(i, a);
             *it = apps;
-            emit logged(QStringLiteral("remote"), m == QLatin1String("see") ? QStringLiteral("%1 may now only see the screen").arg(a.value(QLatin1String("name")).toString())
-                                                                            : QStringLiteral("%1 may now see and use the screen").arg(a.value(QLatin1String("name")).toString()));
+            emit logged(QStringLiteral("remote"), m == QLatin1String("see") ? QStringLiteral("%1 may now only see the screen").arg(quotedName(a.value(QLatin1String("name")).toString()))
+                                                                            : QStringLiteral("%1 may now see and use the screen").arg(quotedName(a.value(QLatin1String("name")).toString())));
             emit changed();
             return true;
         }
@@ -1209,11 +1245,65 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
     emit changed();
 }
 
-void RemoteAccess::doorLog(uint uid, const QString &text)
+void RemoteAccess::doorLog(uint uid, const QString &text, const QString &kind)
 {
     if (uid != m_desktop.owner || text.isEmpty()) return;
     const QString line = logLine(text);
-    if (!line.isEmpty()) emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: ") + line);
+    if (line.isEmpty()) return;
+    // (only the door's own kinds, CONTRACT.md "Rules": never one of this
+    // service's, and the line marked as the shell's)
+    static const QStringList doorKinds = {QStringLiteral("in"), QStringLiteral("out"), QStringLiteral("dropped"), QStringLiteral("refused"),
+                                          QStringLiteral("parts"), QStringLiteral("files"), QStringLiteral("send"), QStringLiteral("print"),
+                                          QStringLiteral("clipboard"), QStringLiteral("mic"), QStringLiteral("door")};
+    const QString k = doorKinds.contains(kind) ? kind : QStringLiteral("door");
+    // Refused tries and a microphone going on and off: a few a minute, then
+    // counted (the log's room is for what happened, not one thing again)
+    if (k == QLatin1String("refused") || k == QLatin1String("mic")) {
+        Fold &f = m_fold[k];
+        const qint64 t = QDateTime::currentMSecsSinceEpoch();
+        if (t - f.since >= foldWindowMs) {
+            foldSay(k);
+            f.since = t;
+            f.said = 0;
+        }
+        if (f.said >= kFoldAfter) {
+            ++f.more;
+            if (!m_foldTimer) {
+                m_foldTimer = new QTimer(this);
+                m_foldTimer->setSingleShot(true);
+                connect(m_foldTimer, &QTimer::timeout, this, [this] {
+                    for (const QString &kind : {QStringLiteral("refused"), QStringLiteral("mic")}) foldSay(kind);
+                });
+            }
+            if (!m_foldTimer->isActive()) m_foldTimer->start(int(std::max<qint64>(f.since + foldWindowMs - t, 0)) + 50);
+            return;
+        }
+        ++f.said;
+    }
+    doorLine(k, line, true);
+}
+
+void RemoteAccess::doorLine(const QString &kind, const QString &line, bool door)
+{
+    m_doorWork = true;
+    emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: ") + line);
+    m_doorWork = false;
+    emit workLine(kind, line, kind == QLatin1String("refused"), door);
+}
+
+// (the ones counted in the minute gone by, in one line of this service's)
+void RemoteAccess::foldSay(const QString &kind)
+{
+    auto f = m_fold.find(kind);
+    if (f == m_fold.end() || f->more == 0) return;
+    const int n = f->more;
+    f->more = 0;
+    // (the next minute starts afresh: its first few said again)
+    f->since = 0;
+    f->said = 0;
+    doorLine(kind, kind == QLatin1String("refused") ? (n == 1 ? QStringLiteral("1 more refused try in the same minute") : QStringLiteral("%1 more refused tries in the same minute").arg(n))
+                                                    : (n == 1 ? QStringLiteral("1 more microphone change in the same minute") : QStringLiteral("%1 more microphone changes in the same minute").arg(n)),
+             false);
 }
 
 // ---- Zirah Remote through a relay (CONTRACT.md "Through a relay") --------------------
@@ -1232,27 +1322,8 @@ QString hostWithPort(const QString &host, int port)
     return port == RemoteAccess::kRelayPort ? host : h + u':' + QString::number(port);
 }
 
-bool odd(const QHostAddress &a)
-{
-    // Not a relay anywhere (linerules::noRelayAt)
-    return linerules::noRelayAt(a);
-}
-
-// An IPv6 address that only carries an IPv4 one: that IPv4 address
-QHostAddress plainAddress(const QHostAddress &in)
-{
-    QHostAddress a = in;
-    a.setScopeId(QString());
-    if (a.protocol() != QAbstractSocket::IPv6Protocol) return a;
-    const Q_IPV6ADDR b = a.toIPv6Address();
-    bool head = true;
-    for (int i = 0; i < 10; ++i) head = head && b[i] == 0;
-    if (head && b[10] == 0xff && b[11] == 0xff)
-        return QHostAddress(quint32((b[12] << 24) | (b[13] << 16) | (b[14] << 8) | b[15]));
-    // (IPv4-compatible, long deprecated: never a relay's; "::" and "::1" stay what they are)
-    if (head && b[10] == 0 && b[11] == 0 && b[12] != 0) return QHostAddress();
-    return a;
-}
+using remoterules::odd;
+using remoterules::plainAddress;
 
 // "ip:port" or "[ip6]:port" as the line says it, written the same way; "" for anything else
 QString socketAddress(const QString &said)
@@ -1268,19 +1339,7 @@ QString socketAddress(const QString &said)
 }
 
 // A name or an address as typed (no brackets): the address, or null for a name
-QHostAddress literal(const QString &host)
-{
-    static const QRegularExpression quad(QStringLiteral("^(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\z"));
-    if (host.contains(u':')) {
-        QHostAddress a;
-        if (!a.setAddress(host) || a.protocol() != QAbstractSocket::IPv6Protocol || !a.scopeId().isEmpty()) return {};
-        return a;
-    }
-    const QRegularExpressionMatch m = quad.match(host);
-    if (!m.hasMatch()) return {};
-    for (int i = 1; i <= 4; ++i) if (m.captured(i).toInt() > 255) return {};
-    return QHostAddress(host);
-}
+using remoterules::literal;
 
 // This computer's own addresses now, as plainAddress makes them
 QList<QHostAddress> ownAddresses()
@@ -1290,30 +1349,8 @@ QList<QHostAddress> ownAddresses()
     return out;
 }
 
-// An Ed25519 public key no relay has: a point of small order (anyone can
-// sign as it), or y written as p or more (not how a key is written); its
-// sign bit (the last byte's top one) aside. libsodium's list
-// (ge25519_has_small_order), checked in tests/tst_remotesecond.cpp
-bool weakKey(const QByteArray &k)
-{
-    if (k.size() != 32) return true;
-    static const char *const small[] = {
-        "0000000000000000000000000000000000000000000000000000000000000000",   // 0 (order 4)
-        "0100000000000000000000000000000000000000000000000000000000000000",   // 1 (order 1)
-        "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",   // order 8
-        "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",   // order 8
-        "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",   // p-1 (order 2)
-    };
-    QByteArray plain = k;
-    plain[31] = char(uchar(plain[31]) & 0x7f);
-    for (const char *s : small)
-        if (plain == QByteArray::fromHex(s)) return true;
-    // y >= p = 2^255 - 19: ed..ff ff…ff 7f
-    if (uchar(plain[0]) < 0xed || uchar(plain[31]) != 0x7f) return false;
-    for (int i = 1; i < 31; ++i)
-        if (uchar(plain[i]) != 0xff) return false;
-    return true;
-}
+// An Ed25519 public key no relay has (remoterules.h, tested in tests/tst_remotesecond.cpp)
+using remoterules::weakKey;
 
 // The Ed25519 public key of a key pair kept as PKCS#8 (ring's: v2, with the
 // public key after the seed, which must agree; or v1, the seed alone)

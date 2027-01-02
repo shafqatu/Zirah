@@ -293,6 +293,8 @@ fn main() {
             identity,
             peers: peers_of(&mut v["peers"]),
             relay: zirah_remote::relay::Setting::from_json(&v["relay"]),
+            // (the Zirah's rules: what's off; none said, none: an older shell)
+            off: zirah_remote::desk::ruled(&v["off"]),
         };
         // (its keys and the pairings' knock secrets were in it: not left about)
         if let Some(serde_json::Value::String(k)) = v.get_mut("keys") {
@@ -385,6 +387,7 @@ fn main() {
                         "stop-all" => FromShell::StopAll { why: s("why") },
                         // (the same object as start's: {} or none for no relay)
                         "relay" => FromShell::Relay(zirah_remote::relay::Setting::from_json(v.get("relay").unwrap_or(&v))),
+                        "rules" => FromShell::Rules { off: zirah_remote::desk::ruled(&v["off"]) },
                         "off" => FromShell::Off,
                         _ => continue,
                     };

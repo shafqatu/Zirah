@@ -118,6 +118,7 @@ private:
         qint64 awayUntil = 0;              // State::Away: kept until then
         qint64 endsAt = 0;                 // the owner's limit ends it then (0: never); a come-back keeps it
         QStringList desk;                  // for work: what the app and the line both do (remotedesk.h)
+        QStringList off;                   // the rules' parts off for it: at let-in, and each turned off since (never fewer)
         bool screenLive = false, deskOn = false;
         int sound = -1;                    // see and use: the sound socket's end for the sound helper (remotesound.h), until it starts
         int clip = -1;                     // see and use: the clipboard socket's end (remoteclip.h), until it's live
@@ -129,7 +130,18 @@ private:
         QStringList twins;                 // covered: the twins it was last named (--screens, then "screens")
         QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
         bool forService = false;           // its line let go while the security service starts again: kept across (lineAwayForService)
+        // For the company's log: copies both ways (text and pictures), told
+        // every few minutes while they go and at the session's end, never
+        // what they were; its microphone as last said
+        int copiesIn = 0, copiesOut = 0, picturesIn = 0, picturesOut = 0;
+        int copiesSaid = 0;                // (of those, how many the last line counted)
+        qint64 copyBytesIn = 0, copyBytesOut = 0, pictureBytesIn = 0, pictureBytesOut = 0;
+        bool micWas = false;
     };
+    // (the lines of it: the parts it works with, the copies summed up)
+    void logParts(const QString &id);
+    void logCopies(Conn &c, bool soFar = false);
+    void countCopies();                    // every few minutes while copies go (m_copyCount)
 
     // the line
     void fetchDoor(bool start);
@@ -211,7 +223,10 @@ private:
     void wrongTry(const QString &id, bool numbers);
     // the security service
     void tellSecurity();
-    void log(const QString &text);
+    // A line for Security Center (and the company's log, with what it's
+    // about: in, out, refused, dropped, rules, files, send, print, clipboard,
+    // sound, mic; the security service's remotelog.h)
+    void log(const QString &text, const QString &kind = QStringLiteral("door"));
 
     bool m_wanted = false, m_on = false, m_fetching = false;
     qint64 m_until = 0;
@@ -222,7 +237,15 @@ private:
     QString m_can = QStringLiteral("use"), m_network, m_appsSeen, m_print;
     int m_keep = 600;                      // seconds a dropped session is kept (the security service's comeBack)
     int m_endAfter = 0;                    // seconds after sign-in a session ends (endAfter; 0: never)
+    // Zirah Remote's rules for work (the security service's desktop.rules,
+    // CONTRACT.md "Rules"): the parts off, as the line names them. The line
+    // hears them ("start", "rules") and offers none of them; here none of
+    // them starts for anyone, and turned off while someone is in, theirs
+    // stop at once. A part turned on again is for connections from then
+    QStringList m_off;
+    void rulesNow(const QStringList &off);
     QTimer *m_limit = nullptr;             // at the next session's end (limits())
+    QTimer *m_copyCount = nullptr;         // copies so far, every 5 minutes while any go
     bool m_secondSet = false;              // a second step is set up for this person (the security service's)
     quint64 m_asked = 0;                   // the last asking (Conn::asking)
     uint m_wrongNote = 0;                  // the notice: the password was typed, the six numbers weren't

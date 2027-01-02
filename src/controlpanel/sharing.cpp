@@ -16,6 +16,7 @@
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSysInfo>
@@ -161,7 +162,7 @@ void SharingStatus::call(const QString &method, const QVariantList &args, bool i
                 // (and for the second step lowered the same way)
                 : r.errorMessage() == QLatin1String("The second step was raised meanwhile; asking less needs an administrator")
                     ? tr("Nothing changed: the second step was raised meanwhile. Pick it again to give an administrator’s password.")
-                    : relayWords(secondWords(r.errorMessage()));
+                    : rulesWords(relayWords(secondWords(r.errorMessage())));
         refresh();
     });
 }
@@ -316,6 +317,58 @@ QString SharingStatus::relayWords(const QString &said)
         return tr("That’s this computer’s own key. The relay’s is the one zirah-relay key prints on the relay.");
     return said;
 }
+
+// The security service's words about the rules (remotework.cpp, remoterules.cpp, service.cpp)
+QString SharingStatus::rulesWords(const QString &said)
+{
+    if (said == QLatin1String("Nothing to change.")) return tr("Nothing to change.");
+    if (said == QLatin1String("That isn’t one of Zirah Remote’s rules.")) return tr("That isn’t one of Zirah Remote’s rules.");
+    if (said == QLatin1String("Your company’s rules set this, so it can’t be changed here."))
+        return tr("Your company’s rules set this, so it can’t be changed here.");
+    if (said == QLatin1String("The rules were changed meanwhile; this needs an administrator."))
+        return tr("Nothing changed: the rules were changed meanwhile. Pick it again to give an administrator’s password.");
+    if (said.startsWith(QLatin1String("logTo isn’t a log server’s address")))
+        return tr("That isn’t a log server’s address: a name like logs.example.com, or numbers, and a port if it isn’t 6514.");
+    if (said.startsWith(QLatin1String("That isn’t a company’s key")))
+        return tr("That isn’t a company’s key: it’s 64 digits and letters a to f, as zirah-remote-rules new-key prints it.");
+    if (said == QLatin1String("The company’s key couldn’t be kept.")) return tr("The company’s key couldn’t be kept.");
+    if (said == QLatin1String("The company’s key couldn’t be taken away.")) return tr("The company’s key couldn’t be taken away.");
+    if (said == QLatin1String("The rules couldn’t be saved, so nothing changed.")) return tr("The rules couldn’t be saved, so nothing changed.");
+    return said;
+}
+
+void SharingStatus::setRule(const QString &name, const QVariant &value)
+{
+    const QString json = QString::fromUtf8(QJsonDocument(QJsonObject{{name, QJsonValue::fromVariant(value)}}).toJson(QJsonDocument::Compact));
+    call(QStringLiteral("SetRemoteRules"), {json}, true);
+}
+
+QString SharingStatus::logToWhy(const QString &address) const
+{
+    if (address.trimmed().isEmpty()) return {};
+    QString host;
+    int port = 0;
+    if (!splitAddress(address, &host, &port)) return tr("A port is a number from 1 to 65535.");
+    // (the rest as the security service checks it, which says why after Save)
+    static const QRegularExpression allowed(QStringLiteral("^[A-Za-z0-9.:-]{1,253}\\.?\\z"));
+    if (!allowed.match(host).hasMatch() || host.startsWith(u'.') || host.contains(QLatin1String("..")))
+        return tr("That isn’t a log server’s address: a name like logs.example.com, or numbers, and a port if it isn’t 6514.");
+    return {};
+}
+
+QString SharingStatus::companyKeyWhy(const QString &key) const
+{
+    const QString k = plainKey(key);
+    if (k.isEmpty()) return {};
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]*\\z"));
+    if (!hex.match(k).hasMatch()) return tr("Only digits and the letters a to f.");
+    if (k.size() < 64) return tr("%1 of 64 so far.").arg(k.size());
+    if (k.size() > 64) return tr("%1 of 64: that’s too many.").arg(k.size());
+    return {};
+}
+
+void SharingStatus::setCompanyKey(const QString &key) { call(QStringLiteral("SetRemoteCompanyKey"), {plainKey(key)}, true); }
+void SharingStatus::removeCompanyKey() { call(QStringLiteral("SetRemoteCompanyKey"), {QString()}, true); }
 
 bool SharingStatus::splitAddress(const QString &address, QString *host, int *port)
 {
@@ -529,6 +582,7 @@ void SharingStatus::removeKey(const QString &line)
 void SharingStatus::copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
 
 QString SharingStatus::clock(qint64 secs) const { return QDateTime::fromSecsSinceEpoch(secs).toString(QStringLiteral("HH:mm")); }
+QString SharingStatus::when(qint64 secs) const { return QLocale().toString(QDateTime::fromSecsSinceEpoch(secs), QLocale::ShortFormat); }
 
 QString SharingStatus::left(qint64 secs) const
 {

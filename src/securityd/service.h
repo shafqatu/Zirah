@@ -5,6 +5,7 @@
 #include "identity.h"
 #include "netuse.h"
 #include "remote.h"
+#include "remotelog.h"
 #include "snitch.h"
 #include "traffic.h"
 #include "tailscale.h"
@@ -144,6 +145,15 @@ public slots:
     // Zirah Remote: sessions end this long after signing in (seconds, 3600..86400,
     // or 0: never): sooner is anyone's at the computer, later or never the administrator's
     void SetRemoteEndAfter(int seconds);
+    // Zirah Remote's rules for work (remote.h, CONTRACT.md "Rules"): a change
+    // to this Zirah's own, {name: value, …}. Less (a part off, sooner, fewer
+    // who may pair) is anyone's at the computer; more, and where the log goes,
+    // the administrator's. Rules the company's file sets can't be changed.
+    // Errors in plain words (Failed)
+    void SetRemoteRules(const QString &json);
+    // The company's key for its rules file ("Use a company key…"): 64 hex
+    // digits or a PEM public key; "" takes it away. The administrator's
+    void SetRemoteCompanyKey(const QString &key);
     // Zirah Remote through a relay a company runs itself (remote.h, CONTRACT.md
     // "Through a relay"): {host, port, key}, checked before anything is asked,
     // then the administrator's password; {} removes it, which anyone at the
@@ -175,6 +185,9 @@ public slots:
     void RemotePairingClosed(const QString &why);
     void RemoteDoorState(const QString &json);
     void RemoteDoorLog(const QString &text);
+    // The same with what it's about, for the company's log (remotelog.h):
+    // in, out, refused, files, send, print, clipboard, sound, mic…
+    void RemoteDoorLogAs(const QString &kind, const QString &text);
     // The shell's door only, for the person who turned remote desktop on: its
     // line, started (pid) in its own scope, is held in the kernel's firewall
     // too (linerules.h, its own table's remote_line): to the relay while one
@@ -370,6 +383,15 @@ private:
     // (written when they change)
     linerules::Want lineWant() const;
     void lineRules();
+    // Zirah Remote's log: where it goes, as the rules say (rulesChanged), and
+    // its sender's rules in the app firewall and the kernel (linerules.h
+    // logRules, logfence.h), written when they change
+    void remoteRules();
+    void logRules();
+    QStringList m_logFence;
+    bool m_logFenceSet = false;
+    quint64 m_logFenceAsked = 0;   // (logfence::set's answers: only the newest's counts)
+    qint64 m_logFenceAt = 0;
     // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
     // library wakes its thread with a datagram to one), each socket looked
     // at once (m_lineSelf: socket inode → its port, or 0 for another program's;
@@ -415,6 +437,9 @@ private:
     QTimer m_firewallLook;
     // The relay's host looked up by resolved, without waiting for it here
     void lookUpRelay(quint64 ask, const QString &host);
+    // Zirah Remote's log server's the same way (remotelog.h)
+    void lookUpLog(quint64 ask, const QString &host);
+    void lookUpName(const QString &host, const std::function<void(const QList<QHostAddress> &, const QString &)> &answer);
     bool isProgram(uint pid, const QString &program) const;
     bool isPhoneLinkDoor(const Listener &l) const;
     bool fromPhoneBridge();
@@ -464,6 +489,7 @@ private:
     Identities m_ids;
     Traffic m_traffic;
     RemoteAccess m_remote{this};
+    RemoteLog m_remoteLog{this};
     Vpns m_vpns{this};
     Hotspot m_hotspot{this};
     NetUse m_netUse{this};

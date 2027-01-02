@@ -1,4 +1,5 @@
 #include "remoteprint.h"
+#include "remoteparts.h"
 #include "notifications.h"
 #include "remotechecks.h"
 #include "remotefiles.h"
@@ -22,6 +23,7 @@
 #include <QTimer>
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <map>
@@ -53,6 +55,12 @@ constexpr qint64 kMostPrint = qint64(1) << 30;   // carry::MOST_PRINT
 constexpr qint64 kMostFile = qint64(16) << 30;   // carry::MOST_FILE
 constexpr int kMostFiles = 1000;                  // at once, and waiting
 constexpr int kMostJobs = 16;                     // print jobs waiting
+// How long a file sent (Send to) may wait at the app: for the person's Accept
+// before any of it is read, for room for each piece meanwhile, and for the
+// word after its end. carry::back::SEND_WAIT, the same (a test there reads
+// this line); pages wait 5 minutes for room for a piece, as before
+constexpr qint64 kSendWaitMs = 600000;
+constexpr qint64 kPrintPieceMs = 300000;
 
 int64_t nowMs()
 {
@@ -115,7 +123,7 @@ public:
         std::lock_guard<std::mutex> g(m_m);
         int jobs = 0, files = 0;
         for (const Item &q : m_queue) (q.print ? jobs : files)++;
-        if (m_stop || (i.print ? jobs >= kMostJobs : files >= kMostFiles)) return false;
+        if (m_stop || isOff(i.print) || (i.print ? jobs >= kMostJobs : files >= kMostFiles)) return false;
         m_queue.push_back(i);
         m_cv.notify_one();
         return true;
@@ -132,6 +140,44 @@ public:
         std::lock_guard<std::mutex> g(m_m);
         m_stop = true;
         m_cv.notify_one();
+    }
+    // Both parts turned off by the rules, the connection still there: one
+    // sent whole still waits for the app's word (and one said "off" for a
+    // late one), so the company's log hears if it got there; then it ends
+    void stopAfterWords()
+    {
+        std::lock_guard<std::mutex> g(m_m);
+        m_closing = true;
+        m_cv.notify_one();
+    }
+    // The Zirah's rules turned printing (or Send to) off: what's waiting of
+    // it never goes, and the one going stops between its pieces, or while it
+    // waits on the line (each "off")
+    void turnOff(bool print)
+    {
+        std::deque<Item> gone;
+        {
+            std::lock_guard<std::mutex> g(m_m);
+            (print ? m_noPrint : m_noSend) = true;
+            for (auto i = m_queue.begin(); i != m_queue.end();) {
+                if (i->print == print) {
+                    gone.push_back(*i);
+                    i = m_queue.erase(i);
+                } else {
+                    ++i;
+                }
+            }
+        }
+        for (Item &i : gone) {
+            if (i.print) answerBackend(i.fd, false, QStringLiteral("off"));
+            RemotePrint::Result r;
+            r.print = i.print;
+            r.why = QStringLiteral("off");
+            r.name = QString::fromUtf8(i.name);
+            r.batch = i.batch;
+            post(r);
+            if (i.fd >= 0) ::close(i.fd);
+        }
     }
     std::atomic<bool> locked{false};
     std::atomic<bool> busy{false};
@@ -156,6 +202,10 @@ private:
         std::lock_guard<std::mutex> g(m_m);
         return m_stop;
     }
+    bool isOff(bool print) const { return print ? m_noPrint.load() : m_noSend.load(); }
+    // Why the one going can't go on: the connection ends, or its part was turned off
+    bool cut() { return stopping() || (m_going >= 0 && isOff(m_going == 1)); }
+    QString whyCut(const char *otherwise) { return QString::fromLatin1(stopping() ? "gone" : m_going >= 0 && isOff(m_going == 1) ? "off" : otherwise); }
     void post(const RemotePrint::Result &r)
     {
         const QString id = m_id;
@@ -169,9 +219,13 @@ private:
     std::condition_variable m_cv;
     std::deque<Item> m_queue;
     bool m_stop = false;
+    bool m_closing = false;   // stopAfterWords()
+    std::atomic<bool> m_noPrint{false}, m_noSend{false};
+    std::atomic<int> m_going{-1};   // what's going: 1 pages, 0 a file, -1 nothing
     uint32_t m_next = 0;
     QByteArray m_in;
     std::map<uint32_t, std::pair<bool, std::string>> m_words;
+    remoteparts::AfterOff<RemotePrint::Result> m_afterOff;
 };
 
 void Courier::run()
@@ -180,13 +234,27 @@ void Courier::run()
         Item it;
         {
             std::unique_lock<std::mutex> g(m_m);
-            m_cv.wait(g, [this] { return m_stop || !m_queue.empty(); });
-            if (m_stop) break;
+            // (meanwhile, a word on one said "off" after it all went is read as it comes)
+            while (!m_stop && m_queue.empty()) {
+                if (m_afterOff.empty()) {
+                    if (m_closing) break;
+                    m_cv.wait(g);
+                } else if (m_cv.wait_for(g, std::chrono::seconds(1)) == std::cv_status::timeout) {
+                    g.unlock();
+                    pollfd p{m_out, POLLIN, 0};
+                    if (::poll(&p, 1, 0) > 0 && (p.revents & POLLIN)) readWords();
+                    m_afterOff.expire(nowMs());
+                    g.lock();
+                }
+            }
+            if (m_stop || m_queue.empty()) break;
             it = m_queue.front();
             m_queue.pop_front();
         }
         busy = true;
+        m_going = it.print ? 1 : 0;
         carry(it);
+        m_going = -1;
         busy = false;
         if (it.fd >= 0) ::close(it.fd);
     }
@@ -231,6 +299,15 @@ void Courier::readWords()
         m_in.remove(0, int(4 + len));
         if (kind != kGot || body.size() < 5) continue;
         const uint32_t n = (uint32_t(uint8_t(body[0])) << 24) | (uint32_t(uint8_t(body[1])) << 16) | (uint32_t(uint8_t(body[2])) << 8) | uint8_t(body[3]);
+        // (one said "off" for after all of it went: the app had it whole after all)
+        bool known = false;
+        RemotePrint::Result late;
+        if (m_afterOff.word(n, body[4] == 1, &late, &known)) {
+            late.ok = true;
+            late.why = QStringLiteral("late");
+            post(late);
+        }
+        if (known) continue;
         if (m_words.size() < 64) m_words[n] = {body[4] == 1, body.mid(5, 16).toStdString()};
     }
 }
@@ -248,7 +325,7 @@ bool Courier::put(const QByteArray &m, int64_t until)
             continue;
         }
         if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) return false;
-        if (stopping() || nowMs() > until) return false;
+        if (cut() || nowMs() > until) return false;
         pollfd p{m_out, POLLOUT | POLLIN, 0};
         ::poll(&p, 1, 500);
         if (p.revents & POLLIN) readWords();
@@ -270,7 +347,10 @@ void Courier::carry(Item &it)
         post(r);
     };
     if (locked) return finish(false, QStringLiteral("locked"));
+    if (isOff(it.print)) return finish(false, QStringLiteral("off"));
     const uint32_t n = ++m_next;
+    // (words on earlier ones are waited for no longer)
+    m_words.clear();
 
     QJsonObject head;
     if (it.print) {
@@ -305,7 +385,7 @@ void Courier::carry(Item &it)
         head = QJsonObject{{"what", "send"}, {"name", r.name}, {"size", it.size}};
     }
     const QByteArray start = QJsonDocument(head).toJson(QJsonDocument::Compact);
-    if (!put(frame(kStart, n, start.constData(), size_t(start.size())), nowMs() + 30000)) return finish(false, QString::fromLatin1(stopping() ? "gone" : "error"));
+    if (!put(frame(kStart, n, start.constData(), size_t(start.size())), nowMs() + 30000)) return finish(false, whyCut("error"));
 
     auto dropped = [&](const QString &why) {
         put(frame(kDrop, n, nullptr, 0), nowMs() + 5000);
@@ -315,8 +395,9 @@ void Courier::carry(Item &it)
     QByteArray piece(int(kPiece), Qt::Uninitialized);
     qint64 sent = 0;
     bool first = true;
+    remoteparts::PageCount pages;
     for (;;) {
-        if (stopping()) return dropped(QStringLiteral("gone"));
+        if (cut()) return dropped(whyCut("gone"));
         if (locked) return dropped(QStringLiteral("locked"));
         bool ok = false;
         std::string why;
@@ -338,8 +419,9 @@ void Courier::carry(Item &it)
             if (first && (got < 6 || memcmp(piece.constData() + 1, "%PDF-", 5) != 0)) return dropped(QStringLiteral("error"));
             first = false;
             sent += got - 1;
+            pages.add(piece.constData() + 1, got - 1);
             if (sent > kMostPrint) return dropped(QStringLiteral("big"));
-            if (!put(frame(kData, n, piece.constData() + 1, size_t(got - 1)), nowMs() + 300000)) return dropped(QString::fromLatin1(stopping() ? "gone" : "error"));
+            if (!put(frame(kData, n, piece.constData() + 1, size_t(got - 1)), nowMs() + kPrintPieceMs)) return dropped(whyCut("error"));
         } else {
             if (sent >= it.size) break;
             got = ::read(it.fd, piece.data(), size_t(qMin<qint64>(piece.size(), it.size - sent)));
@@ -348,17 +430,26 @@ void Courier::carry(Item &it)
             // (it got shorter while it went)
             if (got == 0) return dropped(QStringLiteral("short"));
             sent += got;
-            if (!put(frame(kData, n, piece.constData(), size_t(got)), nowMs() + 300000)) return dropped(QString::fromLatin1(stopping() ? "gone" : "error"));
+            // (Send to: the app reads none of it until the person accepts it)
+            if (!put(frame(kData, n, piece.constData(), size_t(got)), nowMs() + kSendWaitMs)) return dropped(whyCut("error"));
         }
     }
     r.bytes = sent;
-    if (!put(frame(kEnd, n, nullptr, 0), nowMs() + 300000)) return dropped(QString::fromLatin1(stopping() ? "gone" : "error"));
+    if (it.print && pages.pages > 0) r.pages = pages.pages;
+    if (!put(frame(kEnd, n, nullptr, 0), nowMs() + (it.print ? kPrintPieceMs : kSendWaitMs))) return dropped(whyCut("error"));
     // The app's word (or the line's), within 10 minutes of the end
-    const int64_t until = nowMs() + 600000;
+    const int64_t until = nowMs() + kSendWaitMs;
     while (nowMs() < until) {
         bool ok = false;
         std::string why;
-        if (word(n, &ok, &why)) return finish(ok, QString::fromStdString(why));
+        if (word(n, &ok, &why)) {
+            // (its part turned off as it finished: the app may have had all of it)
+            if (!ok && why == "off") m_afterOff.add(n, r, nowMs());
+            // (…or all of it was there already, and the app's word came after the off)
+            r.afterOff = ok && isOff(it.print);
+            return finish(ok, QString::fromStdString(why));
+        }
+        // (all of it went before the part was turned off: the app's word decides)
         if (stopping()) return finish(false, QStringLiteral("gone"));
         pollfd p{m_out, POLLIN, 0};
         if (::poll(&p, 1, 500) > 0) {
@@ -747,6 +838,21 @@ QString RemotePrint::queueLooked(const QString &id, const QStringList &paths, co
 
 void RemotePrint::done(const QString &id, const Result &r)
 {
+    if (r.why == QLatin1String("late")) {
+        // ("off" said before, then the app said it had it whole: the log says
+        // so; the person was told before, and its batch is counted)
+        qInfo("zirah-shell: remote desktop: %s the other computer after all as its part was turned off (%lld bytes)",
+              r.print ? "pages reached" : "a file reached", r.bytes);
+        emit arrivedAfterOff(id, r.print, r.bytes, r.pages);
+        return;
+    }
+    if (r.afterOff) {
+        qInfo("zirah-shell: remote desktop: %s the other computer whole before its part was turned off (%lld bytes)",
+              r.print ? "pages reached" : "a file reached", r.bytes);
+        emit arrivedAfterOff(id, r.print, r.bytes, r.pages);
+    } else if (r.why != QLatin1String("cancelled") && r.why != QLatin1String("gone")) {
+        emit went(id, r.print, r.ok, r.bytes, r.pages);
+    }
     auto it = m_conns.find(id);
     const QString computer = RemoteFiles::plainComputer(it == m_conns.end() ? QString() : it->computer);
     NotificationServer *n = NotificationServer::instance();
@@ -763,6 +869,8 @@ void RemotePrint::done(const QString &id, const Result &r)
                           : r.why == QLatin1String("room") ? tr("There’s no room on that computer.")
                           : r.why == QLatin1String("big") ? tr("It’s too big to go (1 GB at most).")
                           : r.why == QLatin1String("short") ? tr("The pages didn’t arrive whole.")
+                          // (that computer takes no pages from this Zirah now: its person chose so)
+                          : r.why == QLatin1String("stopped") ? tr("They were stopped on that computer.")
                           : tr("The pages didn’t get there.");
         const QString to = computer.isEmpty() ? tr("the other computer") : computer;
         const QString title = r.name.isEmpty() ? tr("Didn’t print on %1", "a printer of Zirah Remote's: on that computer").arg(to)
@@ -846,13 +954,54 @@ void RemotePrint::watchLock()
     if (!m_lock->isActive()) m_lock->start();
 }
 
+void RemotePrint::limit(const QString &id, bool print, bool send)
+{
+    auto it = m_conns.find(id);
+    if (it == m_conns.end()) return;
+    if ((!print || !it->print) && (!send || !it->send)) {
+        // (what's waiting never goes; one sent whole waits on for the app's word)
+        if (it->print) it->courier->turnOff(true);
+        if (it->send) it->courier->turnOff(false);
+        ended(id, false);
+        return;
+    }
+    if (it->print && !print) {
+        it->print = false;
+        it->courier->turnOff(true);
+        // (its printer goes with the helper's connection)
+        if (it->helperRead) {
+            it->helperRead->setEnabled(false);
+            it->helperRead->deleteLater();
+            it->helperRead = nullptr;
+        }
+        if (it->helper >= 0) {
+            ::send(it->helper, "off {}", 6, MSG_NOSIGNAL | MSG_DONTWAIT);
+            ::close(it->helper);
+            it->helper = -1;
+        }
+    }
+    if (it->send && !send) {
+        it->send = false;
+        it->courier->turnOff(false);
+        emit computersChanged();
+    }
+}
+
 void RemotePrint::ended(const QString &id)
+{
+    ended(id, true);
+}
+
+void RemotePrint::ended(const QString &id, bool now)
 {
     auto it = m_conns.find(id);
     if (it == m_conns.end()) return;
     Conn c = *it;
     m_conns.erase(it);
-    c.courier->stop();
+    if (now)
+        c.courier->stop();
+    else
+        c.courier->stopAfterWords();
     // (its printer goes with the helper's connection)
     if (c.helperRead) {
         c.helperRead->setEnabled(false);
