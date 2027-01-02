@@ -4,16 +4,28 @@
 //                                  "not proven" against Google's roots, genuine against DIR/test-root.pem,
 //                                  and refused when the nonce or the TLS certificate is swapped
 //   zirah-cast-tests units        protobuf, WebVTT shifting, ffprobe JSON and the plans,
-//                                  and Miracast's RTSP side going away with a display connected
+//                                  Miracast's RTSP side going away with a display connected,
+//                                  and Control Panel › Casting's switch (in this test's own home;
+//                                  refused over the bus to anyone but Control Panel and the desktop)
 #include "deviceauth.h"
 #include "media.h"
 #include "miracast/wfd.h"
 #include "pb.h"
+#include "service.h"
 
 #include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
 
@@ -97,6 +109,81 @@ bool goneQuietly(wfd::Source *src)
 // 2026: the display's socket is the listening socket's, which C++ takes
 // apart after the timers, and its "disconnected" ran fail(), which stopped
 // those freed timers; the finger broker's fault.)
+// Control Panel › Casting's switch (cast.json "on"): off lists and casts
+// nothing and looks for nothing, and keeps the screens added by address and
+// what else the file holds; forgetting one of those keeps the rest too
+void castingSwitch()
+{
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/cast.json");
+    QDir().mkpath(QFileInfo(path).path());
+    {
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            f.write(QJsonDocument(QJsonObject{{"addresses", QJsonArray{"192.0.2.9:8009"}}, {"sound", "both"}}).toJson());
+    }
+    auto saved = [&] { return QJsonDocument::fromJson(read(path)).object(); };
+    auto screens = [](CastService &svc) { return QJsonDocument::fromJson(svc.Screens().toUtf8()).array(); };
+    const QString id = QStringLiteral("googlecast:address-192.0.2.9-8009");
+    {
+        CastService svc;
+        const QJsonArray list = screens(svc);
+        check(svc.On() && list.size() == 1 && list[0].toObject().value(QLatin1String("id")).toString() == id
+                  && list[0].toObject().value(QLatin1String("manual")).toBool(),
+              "casting: on when cast.json doesn't say; a screen added by address is listed, marked so");
+        svc.SetOn(false);
+        const QJsonObject o = saved();
+        check(o.value(QLatin1String("on")) == QJsonValue(false) && o.value(QLatin1String("sound")) == QJsonValue(QStringLiteral("both"))
+                  && o.value(QLatin1String("addresses")).toArray().size() == 1,
+              "casting off: kept in cast.json, beside the screens added by address and the sound");
+        svc.Look(true);
+        check(screens(svc).isEmpty() && !svc.discovery()->active(), "casting off: no screen is listed and nothing is looked for");
+        check(svc.CastFile(id, path, {}).isEmpty() && svc.AddScreen(QStringLiteral("192.0.2.10")).isEmpty(),
+              "casting off: a cast, and a screen added by address, are refused");
+        check(QJsonDocument::fromJson(svc.Status().toUtf8()).object().value(QLatin1String("on")) == QJsonValue(false), "casting off: Status says so");
+    }
+    {
+        CastService svc;
+        check(!svc.On(), "casting off: still off when the service starts again");
+        svc.SetOn(true);
+        svc.Look(true);
+        check(svc.discovery()->active() && screens(svc).size() == 1, "casting on again: it looks, and lists the screen added by address");
+        svc.Look(false);
+        svc.ForgetScreen(id);
+        const QJsonObject o = saved();
+        check(screens(svc).isEmpty() && o.value(QLatin1String("addresses")).toArray().isEmpty()
+                  && o.value(QLatin1String("sound")) == QJsonValue(QStringLiteral("both")) && o.value(QLatin1String("on")) == QJsonValue(true),
+              "a screen added by address, forgotten: not listed or kept; the rest of cast.json stays");
+    }
+}
+
+// Only Control Panel and the shell turn casting on or off: asked over the
+// bus by anyone else (this test, on a connection of its own), SetOn is
+// refused and nothing changes, in the service or in cast.json
+void switchOnlyFromOwn()
+{
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/cast.json");
+    CastService svc;
+    if (!svc.registerOnBus()) {
+        check(false, "casting's switch: the service is on this test's bus");
+        return;
+    }
+    const bool before = svc.On();
+    const QByteArray file = read(path);
+    QDBusConnection other = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("someone-else"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Cast"), QStringLiteral("/org/zirah/Cast"),
+                                                    QStringLiteral("org.zirah.Cast"), QStringLiteral("SetOn"));
+    m << !before;
+    const QDBusPendingCall call = other.asyncCall(m, 5000);
+    waitFor([&] { return call.isFinished(); }, 6000);
+    const QDBusMessage reply = call.reply();
+    check(other.isConnected() && reply.type() == QDBusMessage::ErrorMessage && reply.errorName() == QLatin1String("org.zirah.Cast.Error.Refused")
+              && svc.On() == before && read(path) == file,
+          "casting's switch: refused over the bus to anyone but Control Panel and the desktop; nothing changes");
+    QDBusConnection::disconnectFromBus(QStringLiteral("someone-else"));
+    QDBusConnection::sessionBus().unregisterService(QStringLiteral("org.zirah.Cast"));
+    QDBusConnection::sessionBus().unregisterObject(QStringLiteral("/org/zirah/Cast"));
+}
+
 void miracastGoes()
 {
     // A free port on this computer's own address
@@ -212,6 +299,8 @@ int units()
               && media::plan(QStringLiteral("/x/a.mp4"), probeOf("mov,mp4", QByteArray(hevc4k) + "," + aac), gtv).how == media::Plan::AsIs,
           "4K HEVC: converted for a first Chromecast, as it is for Google TV");
     miracastGoes();
+    castingSwitch();
+    switchOnlyFromOwn();
     return failures ? 1 : 0;
 }
 }

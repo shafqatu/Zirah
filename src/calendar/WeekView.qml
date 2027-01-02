@@ -41,6 +41,8 @@ Item {
         return secs > dayStart && y === 0 ? 24 * hourH : y
     }
     function timeText(s) { return Cal.format(s, "HH:mm") }
+    // Where the now line is (none: far above), so the hour it's near gives way to its time
+    readonly property real nowLineY: todayIndex >= 0 ? hourY(now, dayStarts[todayIndex]) : -1000
 
     // All-day events (and holidays, birthdays) in rows
     readonly property var allDay: {
@@ -258,7 +260,8 @@ Item {
                     Rectangle { x: wv.gutter; width: parent.width - wv.gutter; height: 1; color: index === 0 ? "transparent" : Look.line }
                     Rectangle { x: wv.gutter; y: wv.hourH / 2; width: parent.width - wv.gutter; height: 1; color: Look.lineSoft; visible: !Look.mono }
                     Text {
-                        visible: index > 0
+                        // (hidden while the now line's time is over it: 01:06 on 01:00)
+                        visible: index > 0 && Math.abs(wv.nowLineY - index * wv.hourH) >= 14
                         x: 0; width: 44; y: -7
                         horizontalAlignment: Text.AlignRight
                         text: (index < 10 ? "0" : "") + index + ":00"

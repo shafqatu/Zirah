@@ -136,6 +136,10 @@ Item {
                 Column {
                     id: prefCol
                     width: parent.width
+                    // (the names' column as wide as the longest name, Finnish's "Valokuvat")
+                    FontMetrics { id: prefMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+                    readonly property real keyW: Math.min(96, Math.max(44, Math.ceil(Math.max(prefMetrics.advanceWidth(qsTr("Photos")),
+                                                  prefMetrics.advanceWidth(qsTr("Films")), prefMetrics.advanceWidth(qsTr("Sound")))) + 1))
                     Repeater {
                         model: [{ id: "photos", k: qsTr("Photos"), v: CameraApp.photoText }, { id: "films", k: qsTr("Films"), v: CameraApp.filmText },
                                 { id: "sound", k: qsTr("Sound"), v: CameraApp.soundText }]
@@ -145,8 +149,8 @@ Item {
                             width: prefCol.width; height: 30
                             color: sp.prefOpen === modelData.id ? Tokens.hover : (prefMouse.containsMouse ? Tokens.hover : "transparent")
                             Rectangle { visible: index > 0; width: parent.width; height: 1; color: Tokens.line }
-                            Text { x: 10; width: 44; anchors.verticalCenter: parent.verticalCenter; text: modelData.k; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
-                            Text { x: 56; width: parent.width - 56 - 22; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.v; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
+                            Text { x: 10; width: prefCol.keyW; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.k; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+                            Text { x: 12 + prefCol.keyW; width: parent.width - 12 - prefCol.keyW - 22; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.v; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                             PathIcon { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 2.4; path: Icons.chevron; color: Theme.c.muted }
                             MouseArea { id: prefMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sp.prefClicked(modelData.id) }
                         }

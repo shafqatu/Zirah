@@ -146,6 +146,12 @@ Column {
                     id: sizes
                     anchors.right: parent.right
                     spacing: 8
+                    // (tiles as wide as the longest name at the smallest letters, Hungarian's
+                    // "Alapértelmezett", when the page has room for it)
+                    FontMetrics { id: sizeWords; font.family: page.t.font; font.pixelSize: Theme.fs(8.5); font.weight: Font.DemiBold }
+                    readonly property real tileW: Math.max(84, Math.min(Math.floor((parent.width * 0.62 - 3 * 8) / 4),
+                        Math.ceil(Math.max(sizeWords.advanceWidth(qsTr("Small")), sizeWords.advanceWidth(qsTr("Default")),
+                                           sizeWords.advanceWidth(qsTr("Large")), sizeWords.advanceWidth(qsTr("Larger")))) + 14))
                     Accessible.role: Accessible.Grouping
                     Accessible.name: qsTr("Text size")
                     Repeater {
@@ -155,14 +161,17 @@ Column {
                             id: size
                             required property var modelData
                             readonly property bool on: (Appearance.textSize || "Default") === modelData.v
-                            width: 84; height: 62
+                            width: sizes.tileW; height: 62
                             radius: page.c.itemRadius
                             color: on ? (page.c.mono ? page.c.bg : Paint.alpha(page.c.accent, page.t.dark ? 0.16 : 0.08)) : (page.c.mono ? page.c.bg : page.c.card)
                             border.width: on ? 2 : 1
                             border.color: on ? (page.c.mono ? page.c.text : page.c.accent) : page.c.cardBorder
                             Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 23; text: "Aa"
                                    color: size.on ? (page.c.mono ? page.c.text : page.c.accent) : page.c.text; font.family: page.t.font; font.pixelSize: size.modelData.px; font.weight: Font.DemiBold }
+                            // (smaller letters for a name wider than the tile, Hungarian's "Alapértelmezett")
                             Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; text: size.modelData.label
+                                   width: Math.min(implicitWidth, parent.width - 8); horizontalAlignment: Text.AlignHCenter
+                                   fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(8.5)); elide: Text.ElideRight
                                    color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: size.on ? Font.DemiBold : Font.Normal }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ControlPanel.setTextSize(size.modelData.v) }
                             Accessible.role: Accessible.RadioButton

@@ -12,7 +12,9 @@ import Zirah.Clocks
 Window {
     id: win
     width: 1240; height: 800
-    minimumWidth: 1000; minimumHeight: 660
+    // (a small screen at 150 %, 1440 × 900: 960 × 566 between the top bar and
+    // the bottom; under 1000 the sidebar floats over the page)
+    minimumWidth: 760; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -41,6 +43,13 @@ Window {
     // alarms | timers | stopwatch | world | wake
     property string page: "alarms"
     readonly property var st: Clocks.state
+    // Under 1000 wide the sidebar isn't beside the page: the Sidebar button in the
+    // window's row floats it over the page (Control Panel's way); a pick, Esc or
+    // a click outside puts it away
+    readonly property bool narrow: width < 1000
+    property bool sideOpen: false
+    onNarrowChanged: sideOpen = false
+    onPageChanged: sideOpen = false
 
     function showPage(p) {
         if (!p) return
@@ -112,6 +121,9 @@ Window {
                 page("world", qsTr("World Clocks"), "Ctrl+4", qsTr("time zones cities")),
                 { separator: true, menu: "go" },
                 page("wake", qsTr("This Computer and Alarms"), "Ctrl+5", qsTr("sleep wake lid shut down")),
+                { separator: true, menu: "go" },
+                { id: "sidebar", menu: "go", label: qsTr("Sidebar"), checked: !win.narrow || win.sideOpen, enabled: win.narrow,
+                  reason: qsTr("Shown beside the page") },
 
                 { id: "editAlarm", menu: "alarm", label: qsTr("Change Alarm"), enabled: alarms.length > 0, reason: noAlarms, words: qsTr("edit"),
                   submenu: alarms.map((a, i) => ({ id: "editAlarm:" + i, label: alarmName(a) })) },
@@ -176,6 +188,7 @@ Window {
         case "newTimer": timerSheet.open(null); break
         case "addCity": citySheet.open(); break
         case "alarms": case "timers": case "stopwatch": case "world": case "wake": page = what; break
+        case "sidebar": sideOpen = narrow && !sideOpen; break
         case "editAlarm": if ((st.alarms || [])[i]) alarmSheet.open(st.alarms[i]); break
         case "alarmOn": {
             const a = (st.alarms || [])[i]
@@ -233,24 +246,37 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            leading: [
+                SideButton {
+                    visible: win.narrow
+                    ink: titleBar.ink
+                    checked: win.sideOpen
+                    commands: commands
+                    onClicked: win.run("sidebar")
+                }
+            ]
         }
 
         Panel {
             id: sidePanel
             kind: "side"
+            visible: !win.narrow || win.sideOpen
+            z: win.narrow ? 61 : 0
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: 236
             height: frame.height - y - frame.gap
             Sidebar {
                 anchors.fill: parent
                 current: win.page
-                onPicked: (p) => win.page = p
+                onPicked: (p) => { win.sideOpen = false; win.page = p }
             }
         }
 
+        SideShade { panel: sidePanel; shown: win.narrow && win.sideOpen; onDismissed: win.sideOpen = false }
+
         Panel {
             id: contentPanel
-            anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
+            anchors.left: win.narrow ? parent.left : sidePanel.right; anchors.leftMargin: frame.gap
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidePanel.y; height: sidePanel.height
 

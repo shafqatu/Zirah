@@ -31,13 +31,22 @@ Card {
             PathIcon { visible: !fx.available; anchors.centerIn: parent; size: 22; lineWidth: 2; color: cam.c.mono ? cam.c.text : "#0369A1"
                        path: "M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M16 10l5-3v10l-5-3" }
         }
+        // (the words stop before the counts, and show whole in a tip when cut short)
         Column {
             anchors.left: badge.right; anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            Text { text: qsTr("Camera: who may use it"); color: cam.c.text; font.family: cam.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
-            Text { text: qsTr("Who may use it, and who did. Nothing here leaves this computer."); color: cam.c.muted; font.family: cam.t.font; font.pixelSize: Theme.fs(11.5) }
+            width: Math.max(0, parent.width - badge.width - 12 - camCounts.width - 16)
+            Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Camera: who may use it"); color: cam.c.text; font.family: cam.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
+            Text {
+                id: camSub
+                width: parent.width; elide: Text.ElideRight
+                text: qsTr("Who may use it, and who did. Nothing here leaves this computer."); color: cam.c.muted; font.family: cam.t.font; font.pixelSize: Theme.fs(11.5)
+                HoverHandler { id: camSubHover }
+                HoverTip { target: camSub; hovered: camSubHover.hovered && camSub.truncated; text: camSub.text }
+            }
         }
         Row {
+            id: camCounts
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 14
             Repeater {

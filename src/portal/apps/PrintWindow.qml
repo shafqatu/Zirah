@@ -14,7 +14,7 @@ import Zirah.PortalApps
 Window {
     id: win
     width: 1000; height: 700
-    minimumWidth: 820; minimumHeight: 560
+    minimumWidth: 820; minimumHeight: 540
     visible: false
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

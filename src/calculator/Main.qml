@@ -13,7 +13,7 @@ Window {
     readonly property string firstMode: Calc.startMode !== "" ? Calc.startMode : String(Calc.setting("mode", "simple"))
     property string mode: firstMode === "advanced" ? "advanced" : "simple"
     readonly property bool simple: mode === "simple"
-    function minFor(m) { return m === "simple" ? Qt.size(320, 560) : Qt.size(900, 640) }
+    function minFor(m) { return m === "simple" ? Qt.size(320, 540) : Qt.size(900, 540) }
     function sizeFor(m) {
         const least = minFor(m)
         return Qt.size(Math.max(least.width, Number(Calc.setting(m + "/width", m === "simple" ? 360 : 1040))),

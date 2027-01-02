@@ -146,10 +146,14 @@ Rectangle {
             delegate: Column {
                 required property var modelData
                 y: 120
-                width: 90
+                // (a third of the arc each, so the three never meet: longer words,
+                // German's "Sonnenuntergang", get smaller letters, then are cut short)
+                width: Math.min(110, (sunBox.width - 12) / 3)
                 x: modelData.x === 0 ? 0 : modelData.x === 1 ? (sunBox.width - width) / 2 : sunBox.width - width
-                Text { width: parent.width; horizontalAlignment: modelData.al; text: modelData.a; color: card.sky.text; font.family: card.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
-                Text { width: parent.width; horizontalAlignment: modelData.al; text: modelData.b; color: card.sky.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11) }
+                Text { width: parent.width; horizontalAlignment: modelData.al; text: modelData.a; color: card.sky.text; font.family: card.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
+                       fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(9)); elide: Text.ElideRight }
+                Text { width: parent.width; horizontalAlignment: modelData.al; text: modelData.b; color: card.sky.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11)
+                       fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(8.5)); elide: Text.ElideRight }
             }
         }
     }

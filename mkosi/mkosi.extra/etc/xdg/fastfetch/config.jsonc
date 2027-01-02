@@ -1,0 +1,21 @@
+// Zirah's fastfetch: Zirah's round shield (never another system's logo), in
+// the terminal's own colours: the steel rim and boss in its white (grey on
+// the light schemes), the ring in its yellow. ~/.config/fastfetch/config.jsonc
+// goes over this.
+{
+    "logo": {
+        "type": "file",
+        "source": "/usr/share/zirah/fastfetch/shield.txt",
+        "color": { "1": "white", "2": "yellow" },
+        "padding": { "top": 1, "left": 1, "right": 3 }
+    },
+    "display": {
+        "color": { "keys": "blue", "title": "blue" },
+        "separator": "  "
+    },
+    "modules": [
+        "title", "separator", "os", "host", "kernel", "uptime", "packages", "shell",
+        "display", "wm", "terminal", "terminalfont", "cpu", "gpu", "memory", "swap",
+        "disk", "battery", "locale", "break", "colors"
+    ]
+}

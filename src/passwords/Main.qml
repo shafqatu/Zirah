@@ -13,8 +13,10 @@ Window {
     id: win
     readonly property var saved: Passwords.windowState()
     width: saved.width; height: saved.height
-    // (tall enough for the sidebar's seven tiles above the Locked card and its Import and Export)
-    minimumWidth: 900; minimumHeight: 610
+    // (tall enough for the sidebar's seven tiles above the lock card's line and its Import and
+    // Export: a small screen at 150 %, 960 × 566 between the top bar and the bottom; the card's
+    // words under its line wait for a taller window)
+    minimumWidth: 900; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

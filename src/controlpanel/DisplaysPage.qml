@@ -1137,15 +1137,19 @@ Column {
                     value: Math.round((5500 - (page.night.temperature || 4000)) / 25)
                     onMoved: (v) => Displays.setNight(page.night.mode, page.night.from, page.night.to, Math.round(5500 - v * 25))
                 }
-                Row {
-                    width: parent.width
-                    Text { text: qsTr("Less"); color: page.nd.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
-                    Item { width: parent.width - 60; height: 1 }
-                    Text { text: qsTr("More"); color: page.nd.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+                // (the two ends at the slider's ends, however long their words: Finnish's "Lisää")
+                Item {
+                    width: parent.width; height: warmLess.implicitHeight
+                    Text { id: warmLess; text: qsTr("Less"); color: page.nd.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+                    Text { anchors.right: parent.right; text: qsTr("More"); color: page.nd.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
                 }
             }
             // Sunset to sunrise, or set hours: a switch drawn for the night sky
+            // (each half at most half the card's side: Finnish's "Auringonlaskusta auringonnousuun"
+            // gets smaller letters, then "…", with its name whole in the tip)
             Rectangle {
+                id: nightSwitch
+                readonly property real most: parent.width
                 width: nightModes.implicitWidth + 4; height: 28
                 radius: page.c.square ? 0 : 7
                 color: page.nd.chip
@@ -1162,14 +1166,17 @@ Column {
                             id: modeBtn
                             required property var modelData
                             readonly property bool on: (page.night.mode || "sun") === modelData.value
-                            width: modeLabel.implicitWidth + 22; height: 24
+                            width: Math.min(modeLabel.implicitWidth + 22, Math.floor((nightSwitch.most - 6) / 2)); height: 24
                             radius: page.c.square ? 0 : 6
                             color: on ? (page.c.mono ? page.c.bg : "#FFFFFF") : "transparent"
                             Text { id: modeLabel; anchors.centerIn: parent; text: modeBtn.modelData.label
+                                   width: Math.min(implicitWidth, modeBtn.width - 10); horizontalAlignment: Text.AlignHCenter
+                                   fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(9)); elide: Text.ElideRight
                                    color: modeBtn.on ? (page.c.mono ? page.c.text : "#312E81") : page.nd.text
                                    font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: modeBtn.on ? Font.DemiBold : Font.Normal }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            MouseArea { id: modeMouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; hoverEnabled: true
                                         onClicked: if (!modeBtn.on) Displays.setNight(modeBtn.modelData.value, page.night.from, page.night.to, page.night.temperature) }
+                            HoverTip { target: modeBtn; hovered: modeMouse.containsMouse && modeLabel.truncated; text: modeBtn.modelData.label }
                             Accessible.role: Accessible.RadioButton
                             Accessible.name: modelData.label
                             Accessible.checked: on
@@ -1215,7 +1222,7 @@ Column {
                 id: castRow
                 anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
-                PushButton { text: qsTr("Sharing & Casting…"); onClicked: if (page.host) page.host.open("sharing") }
+                PushButton { text: qsTr("Casting…"); onClicked: if (page.host) page.host.open("casting") }
             }
         }
     }

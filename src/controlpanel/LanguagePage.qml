@@ -561,7 +561,7 @@ Column {
                         Accessible.role: Accessible.EditableText
                         Accessible.name: qsTr("A city or a country")
                     }
-                    Text { visible: search.text === ""; x: 12; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Type a city or a country"); color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(13) }
+                    Text { visible: search.text === ""; x: 12; width: parent.width - 24; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Type a city or a country"); color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(13) }
                 }
                 WorldMapView {
                     width: parent.width

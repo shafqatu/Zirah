@@ -1,15 +1,30 @@
 #!/bin/sh
-# Exits 0 when a real GPU driver is bound to the first graphics card, 1 when
-# the machine draws in software (virtual machines, simple framebuffers).
-# The shell, the greeter and the session scripts all use this one answer.
-for card in /sys/class/drm/card[0-9]*; do
+# Exits 0 when the graphics card the desktop draws on draws itself, 1 when
+# the processor draws (virtual machines, the firmware's framebuffer, USB
+# displays, servers' BMC chips, and the boot menu's "Zirah (safe graphics)").
+# The card is the one the computer started on (boot_vga), else the first with
+# a driver: a laptop's Intel and NVIDIA come in either order.
+# The session scripts use this answer; the shell, the login screen, the lock
+# screen and the apps give the same one (src/common/drawingcard.h, whose list
+# of drivers is this one: src/shell/tests/tst_drawingcard.cpp checks both).
+# ZIRAH_TEST_ROOT: a made-up / for those tests.
+root=${ZIRAH_TEST_ROOT:-}
+case " $(cat "$root/proc/cmdline" 2>/dev/null) " in
+    *" zirah.graphics=software "*) exit 1 ;;
+esac
+chosen=
+for card in "$root"/sys/class/drm/card[0-9]*; do
     [ -e "$card" ] || continue
-    case "$card" in *-*) continue ;; esac
+    case "${card##*/}" in *-*) continue ;; esac
     driver=$(basename "$(readlink -f "$card/device/driver" 2>/dev/null)" 2>/dev/null)
     [ -n "$driver" ] || continue
-    case "$driver" in
-        virtio_gpu|virtio-pci|bochs-drm|bochs|simpledrm|simple-framebuffer|vkms|cirrus|vboxvideo|vmwgfx) exit 1 ;;
-        *) exit 0 ;;
-    esac
+    if [ "$(cat "$card/device/boot_vga" 2>/dev/null)" = 1 ]; then
+        chosen=$driver
+        break
+    fi
+    [ -n "$chosen" ] || chosen=$driver
 done
-exit 1
+case "$chosen" in
+    ""|virtio_gpu|virtio-pci|bochs-drm|bochs|cirrus|cirrus-qemu|qxl|vboxvideo|vmwgfx|hyperv_drm|simpledrm|simple-framebuffer|vkms|ast|mgag200|hibmc-drm|udl|gud) exit 1 ;;
+esac
+exit 0

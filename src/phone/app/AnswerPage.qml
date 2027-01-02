@@ -96,18 +96,25 @@ Flickable {
             Row {
                 spacing: 14
                 width: parent.width
+                // (the drawn phone steps aside where the words beside it would have a word
+                // longer than their line, Finnish's "vastausmahdollisuudella": never broken in two)
+                FontMetrics { id: leadMetrics; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                readonly property real longestWord: Math.max(1, ...String(side.lead).split(/\s+/).map(w => leadMetrics.advanceWidth(w)))
                 PhoneMock {
                     id: mock
+                    visible: parent.width - 112 - 14 >= parent.longestWord + 2
                     width: 112; height: 214
                     screen: "#FFFFFF"; ink: "#0F172A"
                     Mini { people: side.people }
                 }
                 Column {
-                    width: parent.width - mock.width - 14; spacing: 8
+                    width: parent.width - (mock.visible ? mock.width + 14 : 0); spacing: 8
                     Row {
                         spacing: 6
+                        width: parent.width
                         PathIcon { size: 18; lineWidth: 2; path: side.glyph; color: page.c.text; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: side.title; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
+                        Text { width: Math.min(implicitWidth, parent.width - 24); elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(12))
+                               text: side.title; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                     }
                     // The verdict, on two lines when the card is narrow
                     TextMetrics { id: verdictWords; text: vt.text; font: vt.font }

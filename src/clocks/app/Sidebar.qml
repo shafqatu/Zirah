@@ -88,10 +88,12 @@ Item {
     }
 
     // "Will this computer wake for an alarm?": the way to its own page (Go › This Computer and
-    // Alarms), so that page is shown here, not as Alarms
+    // Alarms), so that page is shown here, not as Alarms. (In a window too short for it
+    // under the pages, a small screen at 150 %, it waits for more room: Go has its page.)
     Rectangle {
         id: can
         readonly property bool here: side.current === "wake"
+        visible: y >= topCol.y + topCol.height + 8
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.margins: 10
         height: canCol.implicitHeight + 22

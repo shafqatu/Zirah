@@ -15,7 +15,7 @@
 #     (systemd-hwdb-update) and the journal's message catalog; then
 #     systemd-update-done writes the two files again;
 #   - removes the copies of the build's caches in /var (fonts, Ghostscript's
-#     font map), so systemd-tmpfiles copies this version's from
+#     font map, man's index), so systemd-tmpfiles copies this version's from
 #     /usr/share/factory (tmpfiles.d/zirah-sealed.conf). Font folders have
 #     the same time in every version too, so fontconfig would otherwise take
 #     an older version's cache as this one's;
@@ -37,7 +37,7 @@ v=$(. /usr/lib/os-release 2>/dev/null; echo "${IMAGE_VERSION:-}")
 STAMP=/var/lib/zirah/version-set-up
 [ "$(cat "$STAMP" 2>/dev/null)" = "$v" ] && exit 0
 rm -f /etc/.updated /var/.updated
-rm -rf /var/cache/fontconfig /var/lib/ghostscript /var/cache/apparmor
+rm -rf /var/cache/fontconfig /var/lib/ghostscript /var/cache/apparmor /var/cache/man
 mkdir -p -m 0755 /var/cache/apparmor
 mkdir -p /var/lib/zirah
 printf '%s\n' "$v" > "$STAMP.new" && mv -f "$STAMP.new" "$STAMP"

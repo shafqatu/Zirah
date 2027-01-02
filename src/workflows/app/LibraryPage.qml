@@ -31,14 +31,18 @@ Item {
                 width: parent.width; height: 44
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
+                    // (the room left of the filter: longer words are cut short, not under it)
+                    width: parent.width - wfFilter.width - 12
                     spacing: 1
-                    Text { text: qsTr("Your workflows"); color: page.c.text; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold; font.family: page.t.font }
+                    Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Your workflows"); color: page.c.text; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold; font.family: page.t.font }
                     Text {
+                        width: parent.width; elide: Text.ElideRight
                         text: (page.week.count === 1 ? qsTr("1 workflow") : qsTr("%1 workflows").arg(page.week.count || 0)) + qsTr(" · %1 runs in the last 7 days").arg(page.week.total || 0)
                         color: page.c.muted; font.pixelSize: Theme.fs(12.5); font.family: page.t.font
                     }
                 }
                 Segmented {
+                    id: wfFilter
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     options: [{ value: "all", label: qsTr("All") }, { value: "today", label: qsTr("Ran today") }, { value: "look", label: qsTr("Need a look") }]
                     current: ["all", "today", "look"].indexOf(Workflows.filter) >= 0 ? Workflows.filter : ""

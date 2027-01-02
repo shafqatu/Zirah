@@ -66,7 +66,7 @@ Window {
     // Where the item clicked is, so its panel opens under it when it isn't at
     // the end of the bar (Popup.qml): the cell of a status item, or the item
     function place(action, from) {
-        if (["once", "travel", "activity", "network", "sharing", "updates"].indexOf(action) >= 0) return
+        if (["once", "travel", "activity", "network", "remote", "updates"].indexOf(action) >= 0) return
         let r = from.cellRect ? from.cellRect(action) : null
         const q = from.mapToItem(bar, r ? r.x : 0, 0)
         const w = r ? r.width : from.width
@@ -79,7 +79,7 @@ Window {
         if (action === "activity") Shell.openTaskManager()
         else if (action === "network") Security.openNetworkMonitor()
         else if (action === "power") Shell.togglePanel("power")
-        else if (action === "sharing") Shell.openSettingsPage("sharing")
+        else if (action === "remote") Shell.openSettingsPage("remote")
         else if (action === "screenshared") Shell.togglePanel("screenshared")
         else if (action === "updates") Shell.openSettingsPage("updates")
         else if (action !== "") Shell.togglePanel(action)

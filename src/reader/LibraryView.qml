@@ -68,7 +68,8 @@ Item {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - tools.width - 16
-            Text { text: lib.title(); color: lib.c.text; font.family: lib.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
+            Text { width: parent.width; elide: Text.ElideRight   // (cut short beside the search, not under it)
+                   text: lib.title(); color: lib.c.text; font.family: lib.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
             Text { width: parent.width; text: lib.subtitle(); elide: Text.ElideRight; color: lib.c.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(11) }
         }
         Row {
@@ -94,7 +95,9 @@ Item {
                     Accessible.name: qsTr("Search titles and authors")
                 }
                 Text {
-                    x: 30; anchors.verticalCenter: parent.verticalCenter
+                    // (inside the box in a narrow window: cut short, not under the buttons beside it)
+                    x: 30; width: parent.width - 38; elide: Text.ElideRight
+                    anchors.verticalCenter: parent.verticalCenter
                     visible: q.text === ""
                     text: lib.booksFilter ? qsTr("Titles and authors") : qsTr("Names")
                     color: lib.c.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(12)
@@ -219,9 +222,11 @@ Item {
             }
 
             Row {
+                width: parent.width
                 spacing: 8
-                Text { text: lib.filter === "all" ? qsTr("All books") : lib.title(); color: lib.c.text; font.family: lib.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                Text { anchors.baseline: parent.children[0].baseline; text: qsTr("by when you last read them"); color: lib.c.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(11) }
+                Text { id: sortHead; text: lib.filter === "all" ? qsTr("All books") : lib.title(); color: lib.c.text; font.family: lib.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                Text { anchors.baseline: parent.children[0].baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - sortHead.width - 8)); elide: Text.ElideRight
+                       text: qsTr("by when you last read them"); color: lib.c.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(11) }
             }
 
             // Covers

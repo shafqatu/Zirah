@@ -160,6 +160,9 @@ pkg-aac: ## AAC music for AirPods and other earbuds (again when Debian's PipeWir
 pkg-places: ## The offline places list for Weather and Clocks, from GeoNames
 	ZIRAH_BUILD_BY='$(BY)' scripts/build-places.sh
 
+pkg-tldr: ## tldr's pages for the Terminal, from tldr-pages (pinned release)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-tldr.sh
+
 pkg-rclone: ## rclone, behind cloud drives in Files
 	ZIRAH_BUILD_BY='$(BY)' scripts/build-rclone.sh $(ARCH)
 
@@ -333,7 +336,7 @@ site-offline: ## The same without asking GitHub: the page then says no release i
 
 .PHONY: help doctor status apps compile tests check-commands tests-intel lint check clean-dev image image-pc image-sealed anticheat-list \
 	image-stick image-release image-release-test addon addons branding dictionary-addons code-signing-roots pkg-mupdf \
-	pkg-obexd pkg-cage pkg-aac pkg-places pkg-rclone pkg-deltachat pkg-rosenpass pkg-xwayland pkg-windows check-pipewire run run-console \
+	pkg-obexd pkg-cage pkg-aac pkg-places pkg-tldr pkg-rclone pkg-deltachat pkg-rosenpass pkg-xwayland pkg-windows check-pipewire run run-console \
 	run-usb push usb-list usb vm-create vm-start vm-stop vm-shell vm-status space vm-trim vm-delete \
 	updates-publish updates-withdraw keys-create keys-mount keys-unmount keys-status keys-export \
 	keys-backup publish-add publish-withdraw publish-check publish-serve publish-how release vm-slots debian-check \

@@ -361,6 +361,7 @@ Column {
                             Accessible.name: qsTr("Try search")
                             Text {
                                 visible: tryInput.text === ""
+                                width: parent.width; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: qsTr("Try it: a word from a file")
                                 color: page.mono ? page.c.muted : Qt.alpha("#FFFFFF", 0.55); font.family: page.t.font; font.pixelSize: Theme.fs(12.5)

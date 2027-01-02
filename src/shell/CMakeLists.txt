@@ -417,6 +417,13 @@ add_executable(zirah-drivemounts-tests EXCLUDE_FROM_ALL tests/tst_drivemounts.cp
 target_include_directories(zirah-drivemounts-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-drivemounts-tests PRIVATE Qt6::Core Qt6::Test)
 
+# The card the desktop draws on and whether it draws itself (src/common/drawingcard.h
+# and mkosi's zirah-gpu-accelerated), on made-up computers (make tests APP=drawingcard)
+add_executable(zirah-drawingcard-tests EXCLUDE_FROM_ALL tests/tst_drawingcard.cpp ${CMAKE_SOURCE_DIR}/common/drawingcard.h)
+target_include_directories(zirah-drawingcard-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_compile_definitions(zirah-drawingcard-tests PRIVATE ZIRAH_SRC="${CMAKE_SOURCE_DIR}")
+target_link_libraries(zirah-drawingcard-tests PRIVATE Qt6::Core Qt6::Test)
+
 # The top bar's order and its rules, the same in C++ and in QML, and the
 # keyboard's flags (barlayout.h, ../ui/BarItems.qml, typingflags.h; make tests APP=barlayout)
 add_executable(zirah-barlayout-tests EXCLUDE_FROM_ALL tests/tst_barlayout.cpp barlayout.cpp barlayout.h typingflags.cpp typingflags.h

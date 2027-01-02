@@ -4,7 +4,7 @@
 // board W9 "What administrators need"): what may go across in a session, how
 // long sessions last, who may pair a computer, and where the log goes. One set
 // for the Zirah, kept by the security service (remote.h) with its other remote
-// settings; Control Panel › Sharing › Remote desktop › Rules shows them.
+// settings; Control Panel › Remote access › Remote desktop › Rules shows them.
 //
 // A company sets the same rules for many Zirahs at once with a file signed by
 // its own Ed25519 key, copied to each:

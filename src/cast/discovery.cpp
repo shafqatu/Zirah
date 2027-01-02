@@ -47,6 +47,11 @@ void Discovery::addManual(const Screen &s)
     emit changed();
 }
 
+void Discovery::removeManual(const QString &id)
+{
+    if (m_screens.remove(id)) emit changed();
+}
+
 void Discovery::onAvahiOwner(const QString &, const QString &, const QString &newOwner)
 {
     m_browsers.clear();

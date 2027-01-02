@@ -17,6 +17,7 @@
 #include "remoteunlock.h"
 #include "sessionlock.h"
 #include "texturesheets.h"
+#include "drawingcard.h"
 
 #include <QDir>
 #include <QFile>
@@ -91,23 +92,10 @@ void keepLocked()
     }
 }
 
-// True when a real GPU driver is bound to the first DRM card (as the login
-// screen decides): otherwise Qt Quick draws in software, which is faster and
-// more reliable than OpenGL on a CPU rasterizer, and a lock screen must draw
-bool gpuAccelerated()
-{
-    const QDir drm(QStringLiteral("/sys/class/drm"));
-    for (const QString &card : drm.entryList({QStringLiteral("card*")}, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        if (card.contains(u'-')) continue;
-        const QString driver = QFileInfo(QFile::symLinkTarget(drm.filePath(card + QStringLiteral("/device/driver")))).fileName();
-        if (driver.isEmpty()) continue;
-        static const QStringList software{QStringLiteral("virtio_gpu"), QStringLiteral("virtio-pci"), QStringLiteral("bochs-drm"),
-                                          QStringLiteral("bochs"), QStringLiteral("simpledrm"), QStringLiteral("simple-framebuffer"),
-                                          QStringLiteral("vkms"), QStringLiteral("cirrus"), QStringLiteral("vboxvideo"), QStringLiteral("vmwgfx")};
-        return !software.contains(driver);
-    }
-    return false;
-}
+// True when the card the screen is drawn on draws itself (drawingcard.h, as
+// the login screen decides): otherwise Qt Quick draws in software, which is
+// faster and more reliable than OpenGL on a CPU rasterizer, and a lock screen must draw
+bool gpuAccelerated() { return zirah::drawingcard::accelerated(); }
 
 // The lent account (uids 59000–59099, src/lend/CONTRACT.md) while it's lent, and no PIN set
 bool borrowerWithoutPin()

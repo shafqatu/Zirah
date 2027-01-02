@@ -2,7 +2,7 @@ import QtQuick
 import Zirah.Ui
 import Zirah.ControlPanel
 
-// Control Panel › Sharing › Help from a friend: get and give help, the switch
+// Control Panel › Remote access › Help from a friend: get and give help, the switch
 // for help between two homes, where the two computers meet, the name the
 // friend reads, and the way to the visits.
 Card {

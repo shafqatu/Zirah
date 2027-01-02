@@ -13,8 +13,10 @@ import Zirah.Calendar
 Window {
     id: win
     width: 1280; height: 820
-    // (a week across two years, "28 Dec 2026 – 3 Jan 2027", whole beside the views)
-    minimumWidth: 1110; minimumHeight: 660
+    // (a small screen at 150 %, 1440 × 900: 960 × 566 between the top bar and the
+    // bottom; under 1110 the sidebar floats over the page, so a week across two
+    // years, "28 Dec 2026 – 3 Jan 2027", stays whole beside the views)
+    minimumWidth: 860; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -75,6 +77,13 @@ Window {
         if (view === "agenda") return Cal.format(anchor, "dddd d MMMM") + qsTr(" onwards")
         return qsTr("Week %1").arg(Cal.isoWeek(anchor + 43200))
     }
+
+    // Under 1110 wide the sidebar isn't beside the page: the Sidebar button in the
+    // window's row floats it over the page (Control Panel's way); a pick, Esc or
+    // a click outside puts it away
+    readonly property bool narrow: width < 1110
+    property bool sideOpen: false
+    onNarrowChanged: sideOpen = false
 
     property var calendars: []
     // A sheet over the window: the commands wait for it (CommandList below)
@@ -354,6 +363,9 @@ Window {
                 { id: "showOnly", menu: "view", label: qsTr("Show Only"), submenu: each("only:", cals, false), enabled: cals.length > 0,
                   reason: qsTr("No calendars yet"), words: qsTr("hide others") },
 
+                { id: "sidebar", menu: "view", label: qsTr("Sidebar"), checked: !win.narrow || win.sideOpen, enabled: win.narrow,
+                  reason: qsTr("Shown beside the page") },
+                { separator: true, menu: "view" },
                 { id: "today", menu: "go", label: qsTr("Today"), shortcut: "Ctrl+T", words: qsTr("now") },
                 { id: "back", menu: "go", label: earlier, shortcut: "Ctrl+Left", words: qsTr("back earlier") },
                 { id: "forward", menu: "go", label: later, shortcut: "Ctrl+Right", words: qsTr("forward later") },
@@ -399,6 +411,7 @@ Window {
         case "joinCall": join(o.link); card.hide(); break
         case "openInContacts": Cal.openContact(o.person); card.hide(); break
         case "accounts": Cal.openAccounts(); break
+        case "sidebar": sideOpen = narrow && !sideOpen; break
         default: {
             const [kind, n] = id.split(":")
             const c = calendars[Number(n)]
@@ -450,11 +463,22 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
             commands: commands
+            leading: [
+                SideButton {
+                    visible: win.narrow
+                    ink: titleBar.ink
+                    checked: win.sideOpen
+                    commands: commands
+                    onClicked: win.run("sidebar")
+                }
+            ]
         }
 
         Panel {
             id: sidePanel
             kind: "side"
+            visible: !win.narrow || win.sideOpen
+            z: win.narrow ? 61 : 0
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: 240
             height: frame.height - y - frame.gap
@@ -467,16 +491,18 @@ Window {
                 bandFrom: win.view === "month" || win.view === "agenda" ? 0 : win.range[0]
                 bandTo: win.view === "month" || win.view === "agenda" ? 0 : win.range[1]
                 stamp: win.stamp
-                onNewEvent: win.run("newEvent")
-                onPickedDay: (s) => { win.anchor = s; if (win.view === "month" || win.view === "agenda") win.setView("day") }
-                onPickedWeek: (s) => { win.anchor = s; win.setView("week") }
+                onNewEvent: { win.sideOpen = false; win.run("newEvent") }
+                onPickedDay: (s) => { win.sideOpen = false; win.anchor = s; if (win.view === "month" || win.view === "agenda") win.setView("day") }
+                onPickedWeek: (s) => { win.sideOpen = false; win.anchor = s; win.setView("week") }
                 onCalendarMenu: (c, x, y) => { const p = menu.mapFromItem(null, x, y); win.calendarMenu(c, p.x, p.y) }
             }
         }
 
+        SideShade { panel: sidePanel; shown: win.narrow && win.sideOpen; onDismissed: win.sideOpen = false }
+
         Panel {
             id: contentPanel
-            anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
+            anchors.left: win.narrow ? parent.left : sidePanel.right; anchors.leftMargin: frame.gap
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidePanel.y; height: sidePanel.height
 

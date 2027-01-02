@@ -39,6 +39,7 @@ Item {
             Keys.onEscapePressed: { text = ""; Recordings.search = ""; focus = false }
             Text {
                 visible: input.text === ""
+                width: parent.width; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Search names, notes, markers")
                 color: list.c.muted

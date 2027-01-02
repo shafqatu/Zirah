@@ -1,9 +1,22 @@
 # The boot menu's "Zirah (safe graphics)": for PCs whose graphics driver
 # doesn't start the desktop (some NVIDIA cards with the open nouveau driver,
-# brand-new GPUs). nomodeset keeps the GPU's own driver from taking over the
-# screen, so the desktop draws on the firmware's framebuffer (simpledrm) in
-# software, as it does in a virtual machine: slower, but on any card.
+# brand-new GPUs). The card's own driver still shows the picture, but:
+# - nouveau.noaccel=1: nouveau leaves its drawing engine off, so Mesa can't
+#   draw with it and falls back to the processor (llvmpipe, as in a virtual
+#   machine: slower; not tried on an NVIDIA card, which QEMU doesn't have);
+# - zirah.graphics=software: the login screen, the desktop's shell, the lock
+#   screen and Zirah's apps draw in Qt's software renderer with the Basic
+#   effects (src/common/drawingcard.h, zirah-gpu-accelerated), and graphics
+#   add-ons such as NVIDIA's own driver are left out for this start
+#   (zirah-addons-link).
+# Not nomodeset (until 0.9.14): it keeps every card's own driver from
+# starting, and Debian's kernels build no simpledrm to show the firmware's
+# framebuffer instead, so there was no screen to draw on at all: the login
+# screen started and stopped until greetd gave up (seen in arm64 QEMU,
+# 2 Jan 2027). Nor Mesa's LIBGL_ALWAYS_SOFTWARE or a kms_swrast override
+# for everything: Debian 13's Mesa 25.0 crashed the login screen's
+# compositor (cage) with either, in the same QEMU.
 [UKIProfile]
 Profile=ID=safe-graphics
         TITLE=Zirah (safe graphics)
-Cmdline=nomodeset
+Cmdline=zirah.graphics=software nouveau.noaccel=1

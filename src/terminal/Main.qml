@@ -1514,6 +1514,7 @@ Window {
                                 Keys.onEnterPressed: (e) => win.runFind(!(e.modifiers & Qt.ShiftModifier))
                                 Text {
                                     visible: findInput.text === ""
+                                    width: parent.width; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                                     text: win.findRegex ? qsTr("A pattern, like err(or)?") : qsTr("Find in the output")
                                     color: Theme.c.muted
                                     font: findInput.font
@@ -1634,6 +1635,14 @@ Window {
                 look: win.look
                 radius: win.radius
                 onTypeCommand: (command) => win.typeCommand(command)
+                onPressKeys: (key, modifiers, text) => {
+                    win.closeTool(false)
+                    const v = win.current
+                    if (!v) return
+                    v.scrollToBottom()
+                    v.typeKey(key, modifiers, text)
+                    v.forceActiveFocus()
+                }
                 onRunAction: (id) => { win.closeTool(false); win.run(id) }
                 onOpenTab: (command) => { win.closeTool(false); win.newTab(win.current ? win.current.workingDirectory : "", command) }
                 onSetSetting: (key, value) => {

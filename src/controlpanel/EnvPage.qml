@@ -410,12 +410,14 @@ Column {
         Item {
             width: parent.width; height: 54
             PushButton {
+                id: addVar
                 x: 16; anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Add variable")
                 onClicked: { vars.append({ name: "", value: "", scope: "all" }); page.varsChanged = true }
             }
+            // (after the button, however long its words: German's "Variable hinzufügen")
             Text {
-                anchors.left: parent.left; anchors.leftMargin: 140
+                anchors.left: addVar.right; anchors.leftMargin: 12
                 anchors.right: varButtons.left; anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideMiddle

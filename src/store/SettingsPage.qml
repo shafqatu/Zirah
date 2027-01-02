@@ -24,7 +24,10 @@ Item {
         signal toggled(bool on)
         readonly property var wash: Look.heroOf(community ? "#B45309" : "#0369A1")
         readonly property var apps: Store.revision >= 0 ? Store.shelf(community) : []
-        height: 232
+        // (taller when its words need it, as tall as the one beside it: German in a narrow window)
+        property real pair: 0
+        readonly property real needs: shelfText.y + shelfText.implicitHeight + 10 + footRow.height + 12
+        height: Math.max(232, needs, pair)
         radius: Look.ir
         color: community ? Look.card : "transparent"
         gradient: community ? null : washGrad
@@ -50,8 +53,9 @@ Item {
         }
         Column {
             x: 52; y: 13
-            Text { text: shelf.title; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-            Text { text: shelf.sub; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+            width: parent.width - 52 - 64   // (cut short before the switch)
+            Text { width: parent.width; elide: Text.ElideRight; text: shelf.title; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+            Text { width: parent.width; elide: Text.ElideRight; text: shelf.sub; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
         }
         Toggle {
             anchors.right: parent.right; anchors.rightMargin: 14; y: 16
@@ -89,16 +93,18 @@ Item {
             opacity: shelf.community && !shelf.on ? 0.6 : 1
         }
         Text {
+            id: shelfText
             x: 16; y: 128; width: parent.width - 32
             wrapMode: Text.Wrap
             text: shelf.text
             color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
         }
         Row {
+            id: footRow
             x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
             spacing: 6
             PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons[shelf.footIcon] || ""; size: 13; lineWidth: 2.2; color: shelf.footInk }
-            Text { text: shelf.foot; color: shelf.footInk; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+            Text { width: Math.min(implicitWidth, shelf.width - 32 - 19); elide: Text.ElideRight; text: shelf.foot; color: shelf.footInk; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
         }
     }
 
@@ -113,7 +119,10 @@ Item {
         property bool busy: false
         property bool pill: false
         signal toggled(bool on)
-        height: 94
+        // (taller when its words need it, as tall as the one beside it)
+        property real pair: 0
+        readonly property real needs: scCol.implicitHeight + 26
+        height: Math.max(94, needs, pair)
         radius: Look.ir
         color: Look.card
         border.width: 1; border.color: Look.cardBorder
@@ -124,10 +133,11 @@ Item {
             PathIcon { anchors.centerIn: parent; path: Look.icons[sc.icon]; size: 16; lineWidth: 2.2; color: Look.mono ? Look.ink : (Look.dark ? Look.mix(sc.hue, "#FFFFFF", 0.4) : sc.hue) }
         }
         Column {
+            id: scCol
             x: 52; y: 13
             width: parent.width - 52 - (sc.hasSwitch ? 64 : (sc.pill ? 110 : 16))
             spacing: 3
-            Text { text: sc.title; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+            Text { width: parent.width; elide: Text.ElideRight; text: sc.title; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
             Text { width: parent.width; wrapMode: Text.Wrap; text: sc.text; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.1 }
         }
         Toggle {
@@ -164,14 +174,16 @@ Item {
             Row {
                 spacing: 12
                 Shelf {
-                    width: col.half
+                    id: checkedShelf
+                    width: col.half; pair: communityShelf.needs
                     title: qsTr("Checked publishers"); sub: qsTr("Always on")
                     on: true; locked: true
                     text: qsTr("Flathub has confirmed who publishes these apps. They install for everyone with no password, since their walls keep them from changing the system.")
                     foot: qsTr("No label: checked is the normal case"); footIcon: "check"; footInk: Look.tone("ok").ink
                 }
                 Shelf {
-                    width: col.half
+                    id: communityShelf
+                    width: col.half; pair: checkedShelf.needs
                     community: true
                     title: qsTr("Community apps")
                     sub: Store.communityOn ? qsTr("On · shown with a Community label") : qsTr("Off · shown with a Community label")
@@ -187,14 +199,16 @@ Item {
             Row {
                 spacing: 12
                 SettingCard {
-                    width: col.half
+                    id: updateCard
+                    width: col.half; pair: reviewsCard.needs
                     title: qsTr("Update apps by themselves"); icon: "refresh"; hue: "#059669"
                     text: qsTr("In the background, a few at a time, and never on a metered network. Any update can be undone in Updates.")
                     hasSwitch: true; on: Store.autoUpdate; busy: !!Store.jobs["*autoupdate"] || Store.lent
                     onToggled: (v) => Store.setAutoUpdate(v)
                 }
                 SettingCard {
-                    width: col.half
+                    id: reviewsCard
+                    width: col.half; pair: updateCard.needs
                     title: qsTr("Show reviews"); icon: "star"; hue: "#D97706"
                     text: qsTr("Read from ODRS, the open reviews service, by the app’s name. Writing a review is up to you.")
                     hasSwitch: true; on: Store.showReviews
@@ -204,13 +218,15 @@ Item {
             Row {
                 spacing: 12
                 SettingCard {
-                    width: col.half
+                    id: proprietaryCard
+                    width: col.half; pair: whereCard.needs
                     title: qsTr("Proprietary apps"); icon: "copyright"; hue: "#64748B"
                     text: qsTr("Shown with this label, so you know their source code isn’t shared. Nothing is hidden.")
                     pill: true
                 }
                 SettingCard {
-                    width: col.half
+                    id: whereCard
+                    width: col.half; pair: proprietaryCard.needs
                     title: qsTr("Where apps live"); icon: "box"; hue: "#2563EB"
                     text: qsTr("/var/lib/flatpak on the encrypted data disk: one copy for every account, untouched by Zirah’s own updates.")
                 }

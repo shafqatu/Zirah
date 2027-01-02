@@ -322,17 +322,23 @@ Window {
                 font.family: item.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold
             }
         }
+        // A word longer than the rail ("Käynnistyksestä", "Szolgáltatások") makes the
+        // words a little smaller rather than run past the rail's edge
+        FontMetrics { id: railMetrics; font.family: item.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold }
+        readonly property real longestWord: Math.max(1, ...item.label.split(/\s+/).map(w => railMetrics.advanceWidth(w)))
         Text {
             id: words
             anchors.horizontalCenter: parent.horizontalCenter
             y: pic.y + pic.height + 4
-            width: parent.width - 8
+            width: parent.width - 2
             horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
             maximumLineCount: 2
+            elide: Text.ElideRight
             text: item.label
             color: item.on ? item.t.selText : item.t.sideText
-            font.family: item.t.font; font.pixelSize: Theme.fs(11); font.weight: item.on ? Font.Bold : Font.DemiBold
+            font.family: item.t.font; font.weight: item.on ? Font.Bold : Font.DemiBold
+            font.pixelSize: Math.max(Theme.fs(8.5), Math.min(Theme.fs(11), Math.floor(Theme.fs(11) * (width - 1) / item.longestWord)))
             lineHeight: 0.95
         }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: item.activated() }
@@ -368,7 +374,12 @@ Window {
             id: rail
             kind: "side"
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
-            width: 84
+            // (a little wider in a language whose longest word wouldn't fit even in the
+            // rail's smallest letters, Finnish's "Käynnistyksestä": never broken in two)
+            FontMetrics { id: railFit; font.family: win.t.font; font.pixelSize: Theme.fs(8.5); font.weight: Font.Bold }
+            readonly property real longestWord: Math.max(...[qsTr("Running now"), qsTr("Services"), qsTr("Since start-up"), qsTr("Performance")]
+                                                         .map(l => Math.max(...l.split(/\s+/).map(w => railFit.advanceWidth(w)))))
+            width: Math.max(84, Math.ceil(longestWord) + 20)
             height: frame.height - y - frame.gap
             Column {
                 x: 6; y: 12

@@ -11,7 +11,7 @@ import Zirah.Chat
 Window {
     id: win
     width: 1120; height: 760
-    minimumWidth: 860; minimumHeight: 560
+    minimumWidth: 860; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

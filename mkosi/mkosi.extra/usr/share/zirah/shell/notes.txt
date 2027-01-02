@@ -1,0 +1,70 @@
+# The Terminal's shell notes in Zirah's languages (tools.sh's _zirah_note):
+# language, note, words, separated by tabs; English is in tools.sh itself.
+ur	tldr-update	tldr: اس کے صفحات زرہ کی اپ ڈیٹس کے ساتھ آتے ہیں، اس لیے کچھ لانے کی ضرورت نہیں۔
+ur	tldr-none	tldr: اس زرہ میں ابھی tldr کے صفحات نہیں ہیں۔ کمانڈ کا --help آزمائیں، یا man۔
+ps	tldr-update	tldr: د دې پاڼې د زره د اپ ډېټس سره راځي، نو د راوړلو څۀ نشته.
+ps	tldr-none	tldr: په دې زره کښې لا د tldr پاڼې نشته. د کمانډ --help وازمايئ، يا man.
+sv	tldr-update	tldr: sidorna kommer med Zirahs uppdateringar, så det finns inget att hämta.
+sv	tldr-none	tldr: den här Zirah har inga sidor för tldr än. Prova kommandots --help, eller man.
+da	tldr-update	tldr: siderne kommer med Zirahs opdateringer, så der er intet at hente.
+da	tldr-none	tldr: denne Zirah har endnu ingen sider til tldr. Prøv kommandoens --help, eller man.
+nb	tldr-update	tldr: sidene kommer med oppdateringene til Zirah, så det er ingenting å hente.
+nb	tldr-none	tldr: denne Zirah har ingen sider for tldr ennå. Prøv --help for kommandoen, eller man.
+fi	tldr-update	tldr: sen sivut tulevat Zirahin päivitysten mukana, joten mitään ei tarvitse hakea.
+fi	tldr-none	tldr: tässä Zirahissa ei vielä ole sivuja tldr:lle. Kokeile komennon --help-valitsinta tai man-komentoa.
+de	tldr-update	tldr: Die Seiten kommen mit den Updates von Zirah, es gibt also nichts herunterzuladen.
+de	tldr-none	tldr: Dieses Zirah hat noch keine Seiten für tldr. Versuch es mit --help des Befehls oder mit man.
+nl	tldr-update	tldr: de pagina’s komen met de updates van Zirah, dus er valt niets op te halen.
+nl	tldr-none	tldr: deze Zirah heeft nog geen pagina’s voor tldr. Probeer --help van de opdracht, of man.
+fr	tldr-update	tldr: ses pages arrivent avec les mises à jour de Zirah, il n’y a donc rien à télécharger.
+fr	tldr-none	tldr: ce Zirah n’a pas encore de pages pour tldr. Essayez l’option --help de la commande, ou man.
+es	tldr-update	tldr: sus páginas llegan con las actualizaciones de Zirah, así que no hay nada que descargar.
+es	tldr-none	tldr: este Zirah aún no tiene páginas de tldr. Prueba con --help del comando, o con man.
+ca	tldr-update	tldr: les seves pàgines arriben amb les actualitzacions de Zirah, així que no cal baixar res.
+ca	tldr-none	tldr: aquest Zirah encara no té pàgines de tldr. Proveu l’opció --help de l’ordre, o man.
+it	tldr-update	tldr: le sue pagine arrivano con gli aggiornamenti di Zirah, quindi non c’è niente da scaricare.
+it	tldr-none	tldr: questo Zirah non ha ancora pagine per tldr. Prova --help del comando, oppure man.
+pt	tldr-update	tldr: as páginas chegam com as atualizações do Zirah, por isso não há nada a transferir.
+pt	tldr-none	tldr: este Zirah ainda não tem páginas do tldr. Experimente o --help do comando, ou man.
+pt_BR	tldr-update	tldr: as páginas vêm com as atualizações do Zirah, então não há nada para baixar.
+pt_BR	tldr-none	tldr: este Zirah ainda não tem páginas do tldr. Tente o --help do comando, ou man.
+pl	tldr-update	tldr: jego strony przychodzą z aktualizacjami Zirah, więc nie ma czego pobierać.
+pl	tldr-none	tldr: ten Zirah nie ma jeszcze stron dla tldr. Spróbuj --help danego polecenia albo man.
+cs	tldr-update	tldr: jeho stránky přicházejí s aktualizacemi Zirahu, takže není co stahovat.
+cs	tldr-none	tldr: tento Zirah zatím nemá stránky pro tldr. Zkuste --help daného příkazu nebo man.
+sk	tldr-update	tldr: jeho stránky prichádzajú s aktualizáciami Zirahu, takže nie je čo sťahovať.
+sk	tldr-none	tldr: tento Zirah zatiaľ nemá stránky pre tldr. Skúste --help daného príkazu alebo man.
+hu	tldr-update	tldr: az oldalai a Zirah frissítéseivel érkeznek, így nincs mit letölteni.
+hu	tldr-none	tldr: ebben a Zirahban még nincsenek oldalak a tldr-hez. Próbálja ki a parancs --help kapcsolóját vagy a man-t.
+ro	tldr-update	tldr: paginile lui vin cu actualizările Zirah, deci nu e nimic de descărcat.
+ro	tldr-none	tldr: acest Zirah nu are încă pagini pentru tldr. Încercați --help al comenzii sau man.
+hr	tldr-update	tldr: njegove stranice dolaze sa Zirahovim ažuriranjima, pa nema što preuzimati.
+hr	tldr-none	tldr: ovaj Zirah još nema stranica za tldr. Pokušajte --help te naredbe ili man.
+sl	tldr-update	tldr: njegove strani pridejo z Zirahovimi posodobitvami, zato ni kaj prenesti.
+sl	tldr-none	tldr: ta Zirah še nima strani za tldr. Poskusite --help tega ukaza ali man.
+et	tldr-update	tldr: selle lehed tulevad koos Zirahi uuendustega, nii et pole midagi alla laadida.
+et	tldr-none	tldr: selles Zirahis pole veel tldr-i lehti. Proovige käsu --help-i või man-i.
+lv	tldr-update	tldr: tā lapas nāk ar Zirah atjauninājumiem, tāpēc nekas nav jālejupielādē.
+lv	tldr-none	tldr: šajā Zirah vēl nav tldr lapu. Izmēģiniet komandas --help vai man.
+lt	tldr-update	tldr: jo puslapiai ateina su Zirah atnaujinimais, todėl nieko nereikia atsisiųsti.
+lt	tldr-none	tldr: šiame Zirah dar nėra tldr puslapių. Pabandykite komandos --help arba man.
+tr	tldr-update	tldr: sayfaları Zirah güncellemeleriyle gelir, bu yüzden indirilecek bir şey yok.
+tr	tldr-none	tldr: bu Zirah’ta henüz tldr sayfaları yok. Komutun --help seçeneğini ya da man’i deneyin.
+id	tldr-update	tldr: halamannya datang bersama pembaruan Zirah, jadi tidak ada yang perlu diunduh.
+id	tldr-none	tldr: Zirah ini belum punya halaman untuk tldr. Coba --help perintah itu, atau man.
+ms	tldr-update	tldr: halamannya datang bersama kemas kini Zirah, jadi tiada apa yang perlu dimuat turun.
+ms	tldr-none	tldr: Zirah ini belum mempunyai halaman untuk tldr. Cuba --help arahan itu, atau man.
+vi	tldr-update	tldr: các trang của nó đi kèm bản cập nhật của Zirah, nên không cần tải gì.
+vi	tldr-none	tldr: Zirah này chưa có trang nào cho tldr. Hãy thử --help của lệnh đó, hoặc man.
+fil	tldr-update	tldr: kasama ng mga update ng Zirah ang mga page nito, kaya walang kailangang i-download.
+fil	tldr-none	tldr: wala pang page para sa tldr ang Zirah na ito. Subukan ang --help ng command, o ang man.
+sw	tldr-update	tldr: kurasa zake huja pamoja na masasisho ya Zirah, kwa hivyo hakuna cha kupakua.
+sw	tldr-none	tldr: Zirah hii bado haina kurasa za tldr. Jaribu --help ya amri hiyo, au man.
+af	tldr-update	tldr: sy bladsye kom saam met Zirah se bywerkings, so daar is niks om af te laai nie.
+af	tldr-none	tldr: hierdie Zirah het nog geen bladsye vir tldr nie. Probeer die opdrag se --help, of man.
+zh_CN	tldr-update	tldr: 它的页面随 Zirah 更新一起提供，无需下载。
+zh_CN	tldr-none	tldr: 此 Zirah 还没有 tldr 页面。试试该命令的 --help，或 man。
+ar	tldr-update	tldr: صفحاته تأتي مع تحديثات زره، فلا شيء لتنزيله.
+ar	tldr-none	tldr: لا توجد صفحات للأمر tldr في نظام زره هذا بعد. جرّب --help الخاص بالأمر، أو man.
+hi	tldr-update	tldr: इसके पेज Zirah के अपडेट के साथ आते हैं, इसलिए कुछ डाउनलोड नहीं करना है।
+hi	tldr-none	tldr: इस Zirah में अभी tldr के पेज नहीं हैं। कमांड का --help या man आज़माएँ।

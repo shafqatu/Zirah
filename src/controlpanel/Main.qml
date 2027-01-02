@@ -85,6 +85,7 @@ Window {
     // own window (Task Manager…) just open. goingBack: don't add this place
     // to the trail.
     function open(id, goingBack, sure) {
+        id = Items.current(id)                  // (an old name: "sharing" is Remote access now)
         let sub = ""
         const slash = id.indexOf("/")
         if (slash > 0) { sub = id.slice(slash + 1); id = id.slice(0, slash) }
@@ -417,7 +418,7 @@ Window {
                             const files = { appearance: "AppearancePage.qml", fonts: "FontsPage.qml", env: "EnvPage.qml",
                                             hardware: "HardwarePage.qml", drivers: "DriversPage.qml", security: "SecurityPage.qml",
                                             software: "SoftwarePage.qml", displays: "DisplaysPage.qml", about: "AboutPage.qml",
-                                            wallpaper: "WallpaperPage.qml", certificates: "CertificatesPage.qml", sharing: "SharingPage.qml",
+                                            wallpaper: "WallpaperPage.qml", certificates: "CertificatesPage.qml", remote: "RemotePage.qml", casting: "CastingPage.qml",
                                             network: "NetworkPage.qml", bluetooth: "BluetoothPage.qml", sound: "SoundPage.qml",
                                             users: "UsersPage.qml", power: "PowerPage.qml", input: "KeyboardPage.qml",
                                             screenshot: "ScreenshotPage.qml",

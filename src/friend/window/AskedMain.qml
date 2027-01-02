@@ -80,7 +80,7 @@ FriendWindow {
                   words: qsTr("one window instead of the whole screen") },
                 { id: "helpAFriend", menu: "tools", label: qsTr("Help a Friend"), words: qsTr("their screen type a code") },
                 { id: "pastVisits", menu: "tools", label: qsTr("Past Visits"), words: qsTr("security center history") },
-                { id: "openSharing", menu: "tools", label: qsTr("Open Sharing"), words: qsTr("control panel") },
+                { id: "openSharing", menu: "tools", label: qsTr("Open Remote access"), words: qsTr("control panel") },
                 { id: "openNetwork", menu: "tools", label: qsTr("Open Network"), words: qsTr("control panel") },
                 { id: "how", menu: "help", label: qsTr("How the Two of You Meet"), checked: p === "how" },
                 { id: "responsible", menu: "help", label: qsTr("Who’s Responsible"), words: qsTr("liable liability warranty law legal scam") }

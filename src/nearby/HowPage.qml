@@ -98,9 +98,18 @@ Item {
         }
     }
 
-    Column {
+    // (the cards scroll when the window is too short for them: German at the least size)
+    Flickable {
+        id: cardsFlick
         x: diagram.width + 14; y: diagram.y
-        width: parent.width - x
+        width: parent.width - x; height: parent.height - y
+        contentWidth: width; contentHeight: cardsCol.implicitHeight
+        clip: contentHeight > height + 0.5
+        interactive: contentHeight > height + 0.5
+        boundsBehavior: Flickable.StopAtBounds
+    Column {
+        id: cardsCol
+        width: cardsFlick.width - (cardsFlick.interactive ? 14 : 0)
         spacing: 12
         Repeater {
             model: [
@@ -126,11 +135,24 @@ Item {
                     id: box
                     x: 14; y: 11; width: parent.width - 28
                     spacing: 6
+                    // The names' column: as wide as its longest word (German's "vertrauenswürdiges");
+                    // where that would leave the words beside it less than 55 %, each name goes
+                    // over its words instead, in a narrow window
+                    FontMetrics { id: keyMetrics; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+                    readonly property real longestKey: Math.max(1, ...modelData.rows.map(r => Math.max(...String(r[0]).split(/\s+/).map(w => keyMetrics.advanceWidth(w)))))
+                    readonly property real keyW: Math.max(104, Math.ceil(longestKey) + 2)
+                    readonly property bool stacked: keyW + 10 > width * 0.45
                     Item {
                         width: parent.width; height: 20
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 16; lineWidth: 2.2; path: modelData.d; color: win.tone(modelData.kind) }
-                        Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold }
+                        // (before the pill: smaller letters, then cut short)
+                        Text { id: howTitle; x: 24; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold
+                               width: Math.max(0, Math.min(implicitWidth, parent.width - 24 - howPill.width - 8))
+                               elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(Theme.fs(10.5))
+                               HoverHandler { id: howTitleHover }
+                               HoverTip { target: howTitle; hovered: howTitleHover.hovered && howTitle.truncated; text: howTitle.text } }
                         Rectangle {
+                            id: howPill
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             width: pt.implicitWidth + 16; height: 20; radius: win.c.square ? 0 : 10
                             color: win.soft(modelData.kind); border.width: win.mono ? 1 : 0; border.color: page.c.text
@@ -139,15 +161,19 @@ Item {
                     }
                     Repeater {
                         model: modelData.rows
-                        delegate: Row {
+                        delegate: Item {
                             required property var modelData
-                            spacing: 10
-                            Text { width: 104; text: modelData[0]; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
-                            Text { width: box.width - 114; wrapMode: Text.Wrap; text: modelData[1]; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                            width: box.width
+                            height: box.stacked ? rowKey.height + 2 + rowWords.height : Math.max(rowKey.height, rowWords.height)
+                            Text { id: rowKey; width: box.stacked ? box.width : box.keyW; wrapMode: Text.Wrap; text: modelData[0]; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+                            Text { id: rowWords; x: box.stacked ? 0 : box.keyW + 10; y: box.stacked ? rowKey.height + 2 : 0
+                                   width: box.stacked ? box.width : box.width - box.keyW - 10; wrapMode: Text.Wrap; text: modelData[1]; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                         }
                     }
                 }
             }
         }
     }
+    }
+    ScrollBar { flickable: cardsFlick; anchors.right: parent.right; anchors.top: cardsFlick.top; anchors.bottom: cardsFlick.bottom }
 }

@@ -88,7 +88,9 @@ Flickable {
             // The room: this computer in the middle, phones heard around it
             Rectangle {
                 id: room
-                width: parent.width - 250 - 16 - mock.width - 16; height: 430
+                width: parent.width - 250 - 16 - (mock.visible ? mock.width + 16 : 0); height: 430
+                // The middle: lower in a narrow room, where the door card below is tall
+                readonly property real cy: Math.max(60, Math.min(170, door.y - 118))
                 radius: page.c.radius
                 color: page.win.soft("teal", page.win.dark ? 0.12 : 0.08); border.width: 1; border.color: page.win.soft("teal", 0.3)
                 Repeater {
@@ -96,12 +98,14 @@ Flickable {
                     Rectangle {
                         required property int index
                         readonly property real r: 60 + index * 55
-                        x: room.width / 2 - r; y: 170 - r; width: r * 2; height: r * 2; radius: r
+                        x: room.width / 2 - r; y: room.cy - r; width: r * 2; height: r * 2; radius: r
                         color: "transparent"; border.width: 1; border.color: Qt.alpha(page.win.teal, 0.25 - index * 0.06)
                     }
                 }
                 Column {
-                    x: room.width / 2 - width / 2; y: 170 - 26; spacing: 4
+                    // (left out where the door card below reaches up to it: a very narrow room)
+                    visible: y + height + 6 <= door.y
+                    x: room.width / 2 - width / 2; y: room.cy - 26; spacing: 4
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; radius: 20; color: page.c.card; border.width: 1; border.color: page.c.cardBorder
                                 PathIcon { anchors.centerIn: parent; size: 20; lineWidth: 2; path: G.laptop; color: page.c.text } }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: page.st.name || ""; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
@@ -124,12 +128,13 @@ Flickable {
                     }
                 }
                 Text {
-                    visible: page.heard.length === 0
-                    x: room.width / 2 - width / 2; y: 250; width: room.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+                    visible: page.heard.length === 0 && y + height + 8 <= door.y
+                    x: room.width / 2 - width / 2; y: room.cy + 80; width: room.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                     text: qsTr("Looking for phones with KDE Connect open…"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                 }
                 // Where the door is open
                 Rectangle {
+                    id: door
                     x: 12; y: room.height - height - 12; width: room.width - 24; height: dc.implicitHeight + 16
                     radius: page.c.square ? 0 : 8
                     readonly property bool open: !!(page.st.network && page.st.network.open)
@@ -142,9 +147,11 @@ Flickable {
                                                         : qsTr("%1 isn’t a network you trust, so phones can’t reach this computer here. Control Panel › Phones › Where it works can open it for an hour.").arg(page.cap(page.st.network && page.st.network.name) || qsTr("This network")) }
                         Text { width: parent.width; wrapMode: Text.Wrap; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
                                text: qsTr("Not showing up? Some routers block the search. Type the phone’s address (KDE Connect › Settings) here:") }
-                        Row {
+                        // (the button goes under the box in a narrow room)
+                        Flow {
+                            width: parent.width
                             spacing: 6
-                            Field { id: addr; width: 150; mono: true; placeholder: "192.168.1.24"; onAccepted: go.clicked() }
+                            Field { id: addr; width: Math.min(150, parent.width); mono: true; placeholder: "192.168.1.24"; onAccepted: go.clicked() }
                             FButton { id: go; text: qsTr("Find it"); onClicked: Phone.addAddress(addr.text.trim()) }
                         }
                     }
@@ -152,6 +159,9 @@ Flickable {
             }
             PhoneMock {
                 id: mock
+                // (the drawn phone steps aside when the room beside it would be too narrow
+                // for its door card's words: a small window)
+                visible: parent.width - 250 - 16 - width - 16 >= 260
                 caption: qsTr("On the phone: KDE Connect")
                 Column {
                     width: parent.width; spacing: 6

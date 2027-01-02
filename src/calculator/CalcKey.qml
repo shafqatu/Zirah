@@ -122,6 +122,7 @@ Item {
                 border.color: k.c.side
             }
             Text {
+                id: keyWords
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: k.pal.bevel && k.down ? 1 : 0
                 width: parent.width - 8
@@ -143,5 +144,6 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: k.clicked() }
-    HoverTip { target: k; hovered: mouse.containsMouse && k.tip !== ""; text: k.tip }
+    // (a name cut short, Hungarian's "Mértékegységek" on a narrow window's tab, shows whole in the tip)
+    HoverTip { target: k; hovered: mouse.containsMouse && (k.tip !== "" || keyWords.truncated); text: k.tip !== "" ? k.tip : k.label }
 }

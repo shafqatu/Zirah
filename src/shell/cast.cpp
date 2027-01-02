@@ -14,7 +14,9 @@
 #include <QDBusUnixFileDescriptor>
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -50,6 +52,11 @@ QDBusMessage call(const QString &method, const QVariantList &args = {})
     return m;
 }
 
+QString settingsPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/cast.json");
+}
+
 QString thumbDir()
 {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-cast-thumbs");
@@ -67,6 +74,15 @@ CastAgent::CastAgent(QObject *parent)
     connect(&m_poll, &QTimer::timeout, this, &CastAgent::refresh);
     m_thumbTimer.setInterval(2000);
     connect(&m_thumbTimer, &QTimer::timeout, this, &CastAgent::takeThumbnails);
+    // Control Panel › Casting's choices: read here, so nothing starts the
+    // service to ask (the file is written whole, a new one each time: the
+    // folder is watched too)
+    m_settingsWatch = new QFileSystemWatcher(this);
+    QDir().mkpath(QFileInfo(settingsPath()).path());
+    m_settingsWatch->addPath(QFileInfo(settingsPath()).path());
+    connect(m_settingsWatch, &QFileSystemWatcher::directoryChanged, this, &CastAgent::readSettings);
+    connect(m_settingsWatch, &QFileSystemWatcher::fileChanged, this, &CastAgent::readSettings);
+    readSettings();
     // A cast left running by a shell that restarted shows its light again
     QTimer::singleShot(3000, this, [this] {
         QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
@@ -104,7 +120,24 @@ void CastAgent::watch(bool on)
 
 void CastAgent::onChanged()
 {
+    readSettings();
     refresh();
+}
+
+void CastAgent::readSettings()
+{
+    QFile f(settingsPath());
+    const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+    if (f.exists() && !m_settingsWatch->files().contains(settingsPath())) m_settingsWatch->addPath(settingsPath());
+    const bool on = o.value(QLatin1String("on")).toBool(true);
+    const QString sound = o.value(QLatin1String("sound")).toString();
+    const QString start = sound == QLatin1String("both") || sound == QLatin1String("here") ? sound : QStringLiteral("tv");
+    const bool pointer = o.value(QLatin1String("pointer")).toBool(true);
+    if (on == m_on && start == m_startSound && pointer == m_pointer) return;
+    m_on = on;
+    m_startSound = start;
+    m_pointer = pointer;
+    emit settingsChanged();
 }
 
 void CastAgent::refresh()

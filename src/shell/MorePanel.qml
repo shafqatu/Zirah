@@ -20,7 +20,7 @@ Item {
         if (action === "activity") Shell.openTaskManager()
         else if (action === "network") Security.openNetworkMonitor()
         else if (action === "power") Shell.togglePanel("power")
-        else if (action === "sharing") Shell.openSettingsPage("sharing")
+        else if (action === "remote") Shell.openSettingsPage("remote")
         else if (action === "screenshared") Shell.togglePanel("screenshared")
         else if (action === "updates") Shell.openSettingsPage("updates")
         else Shell.togglePanel(action)
