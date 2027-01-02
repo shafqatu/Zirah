@@ -84,6 +84,10 @@
 #   scripts/publish.sh mirror-login
 #       Signs in to SourceForge the way mirror does and lists the project's
 #       files: does the upload key work yet? (Needs the key image open.)
+#   scripts/publish.sh mirror-remove VERSION
+#       Takes an older release's folder vVERSION/ off the mirror, as its GitHub
+#       page goes (two image releases are kept there too; latest/ stays). It
+#       refuses either of the two newest version folders. (Key image open.)
 #   scripts/publish.sh mirror-check VERSION
 #       Does the mirror serve images/vVERSION's SHA256SUMS, at vVERSION/ and
 #       at latest/, and every file a description sends there, at its size?
@@ -1232,6 +1236,25 @@ for f in sys.argv[1:]:
         [ "$i" = 30 ] || { echo "  not yet ($(date +%H:%M)); again in a minute"; sleep 60; }
     done
     fx_die "After 30 minutes the mirror still doesn't serve images/v$V as it is here"
+    ;;
+mirror-remove)
+    V="${2:-}"
+    [[ "$V" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { usage; exit 1; }
+    [ "$MODE" = release ] || fx_die "The mirror takes real releases only"
+    P=$(mirror_project)
+    [ -n "$P" ] || fx_die "scripts/release.conf names no mirror (Mirror=)"
+    sf_login
+    # The version folders there, newest first (sftp echoes its commands: only vN… names count)
+    mirror_versions() { printf 'ls -1 /home/frs/project/%s\n' "$P" | $SFTP -q -b - frs.sourceforge.net | sed -n 's|.*/||; /^v[0-9][0-9.]*$/p' | sort -V -r; }
+    HAVE=$(mirror_versions) || fx_die "Couldn't list the project $P on SourceForge"
+    printf '%s\n' "$HAVE" | grep -qx "v$V" || { echo "The mirror has no v$V/: nothing to take off ($(echo $HAVE))"; exit 0; }
+    printf '%s\n' "$HAVE" | head -n 2 | grep -qx "v$V" && fx_die "v$V is one of the two newest folders on the mirror ($(echo $HAVE)): it stays"
+    echo "Taking v$V/ off the mirror (the folders there: $(echo $HAVE)):"
+    printf 'rm /home/frs/project/%s/v%s/*\nrmdir /home/frs/project/%s/v%s\n' "$P" "$V" "$P" "$V" | $SFTP -q -b - frs.sourceforge.net \
+        || fx_die "SourceForge didn't take v$V/ off"
+    LEFT=$(mirror_versions) || LEFT="?"
+    printf '%s\n' "$LEFT" | grep -qx "v$V" && fx_die "v$V/ is still on the mirror"
+    echo "Done: the mirror keeps $(echo $LEFT), and latest/"
     ;;
 mirror-login)
     [ "$MODE" = release ] || fx_die "The mirror takes real releases only"
