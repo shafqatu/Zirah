@@ -564,7 +564,7 @@ Column {
                                         color: page.c.mono ? page.c.bg : "#FFFFFF"; border.width: 1; border.color: page.c.mono ? page.c.text : Qt.rgba(0.06, 0.09, 0.16, 0.2)
                                         Text { id: keyText; anchors.centerIn: parent; text: qsTr("Super"); color: page.c.mono ? page.c.text : "#0F172A"; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                                     }
-                                    Text { height: 20; verticalAlignment: Text.AlignVCenter; text: qsTr("and turn the mouse wheel, anywhere"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                    Text { width: Math.min(implicitWidth, parent.width); height: Math.max(20, implicitHeight); wrapMode: Text.Wrap; verticalAlignment: Text.AlignVCenter; text: qsTr("and turn the mouse wheel, anywhere"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                                 }
                             }
                         }

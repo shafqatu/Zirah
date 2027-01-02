@@ -54,6 +54,10 @@ function sizeOf(name) { return SIZES[name] || SIZES.standard; }
 function build(d) {
     var z = sizeOf(d.size);
     var P = PALETTES[d.themeStyle] || PALETTES.frosted;
+    // Glass by day is a clear pane with dark words (0.9.14): the light bar's
+    // colours, Frosted's (Glass's own are made for the dark bar, below; the
+    // calm shield was near white on the day pill)
+    if (d.themeStyle === "glass" && !d.night) P = PALETTES.frosted;
     // Dark versions: the colours made for Glass's dark bar (the classic themes
     // keep their flat drawing); Mono Inverted draws in white
     if (d.night) {

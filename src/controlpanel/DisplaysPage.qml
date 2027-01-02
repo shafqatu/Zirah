@@ -621,9 +621,12 @@ Column {
         padding: 16
         spacing: 12
         Row {
+            id: vmHead
+            width: parent.width
             spacing: 10
-            Text { text: qsTr("Sizes this virtual machine offers"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
-            Small { anchors.baseline: parent.children[0].baseline; text: qsTr("Drawn to scale. The one you pick stays, even if the machine's window offers another.") }
+            Text { id: vmTitle; text: qsTr("Sizes this virtual machine offers"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+            // Wraps beside the title on a narrow window (it ran past the card)
+            Small { anchors.baseline: vmTitle.baseline; width: Math.max(0, Math.min(implicitWidth, vmHead.width - vmTitle.width - vmHead.spacing)); text: qsTr("Drawn to scale. The one you pick stays, even if the machine's window offers another.") }
         }
         Row {
             id: vmSizes

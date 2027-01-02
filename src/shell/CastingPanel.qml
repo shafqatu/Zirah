@@ -233,7 +233,7 @@ Item {
         width: Math.min(implicitWidth, actions.x - x - 12)
         elide: Text.ElideRight
         text: qsTr("Casting settings…")
-        color: panel.t.style === "glass" ? "#FFFFFF" : panel.mono || Theme.name === "Unix Classic" ? panel.t.text : panel.t.accentInk
+        color: panel.t.style === "glass" && panel.t.dark === true ? "#FFFFFF" : panel.mono || Theme.name === "Unix Classic" ? panel.t.text : panel.t.accentInk
         font.family: panel.t.font; font.pixelSize: Theme.fs(12)
         font.underline: panel.mono || Theme.name === "Unix Classic" || settingsMouse.containsMouse
         Accessible.role: Accessible.Link
